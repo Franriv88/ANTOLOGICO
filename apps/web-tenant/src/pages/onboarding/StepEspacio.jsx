@@ -50,12 +50,16 @@ export default function StepEspacio({ onNext, onBack, accumulated }) {
         return;
       }
 
-      const key = await espacioApi.create({
-        nombre:             nombre.trim(),
-        rubroId:            null,
-        rubroPersonalizado: selectedRubro,
-      });
-      onNext({ espacioId: key.id, espacioNombre: nombre.trim() });
+      const datos = { nombre: nombre.trim(), rubroId: null, rubroPersonalizado: selectedRubro };
+      const existentes = await espacioApi.list();
+      let espacioId;
+      if (existentes?.length) {
+        espacioId = existentes[0].id;
+        await espacioApi.update(espacioId, datos);
+      } else {
+        espacioId = (await espacioApi.create(datos)).id;
+      }
+      onNext({ espacioId, espacioNombre: nombre.trim() });
     } catch (err) {
       setError(err.message);
     } finally {
@@ -68,7 +72,7 @@ export default function StepEspacio({ onNext, onBack, accumulated }) {
       <div>
         <h2 className="font-display text-xl text-ink mb-1">Tu espacio</h2>
         <p className="text-sm text-ink-muted">
-          Un "espacio" es tu negocio o proyecto. Podés crear más de uno después.
+          Un "espacio" es tu negocio o proyecto. Cada cuenta tiene un espacio.
         </p>
       </div>
 

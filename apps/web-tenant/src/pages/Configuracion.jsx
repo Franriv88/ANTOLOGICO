@@ -6,7 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import { useEspacio } from '../context/EspacioContext';
 import { espacios as espacioApi, reservas as reservasApi, suscripcion as suscripcionApi } from '../services/api';
 import { useTrialDays } from '../hooks/useTrialDays';
-import { trialInfo, esPlanEstudio } from '../lib/suscripcion';
+import { trialInfo } from '../lib/suscripcion';
 import { RUBROS, fetchRubros } from '../lib/rubros';
 import { httpsCallable } from 'firebase/functions';
 import { doc, getDoc, updateDoc, increment } from 'firebase/firestore';
@@ -378,88 +378,6 @@ function EliminarEspacioModal({ espacio, reservasActivas, phase, loading, error,
             </div>
           </>
         )}
-      </div>
-    </div>
-  );
-}
-
-// ── Modal: eliminar espacio adicional ────────────────────────────────────────
-
-function DeleteEspacioModal({ espacio, espacioQueQueda, loading, error, onConfirm, onClose }) {
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={() => !loading && onClose()}>
-      <div className="absolute inset-0 bg-ink/20 backdrop-blur-[2px]" />
-      <div className="relative bg-surface-0 border border-border rounded-xl shadow-2xl p-6 max-w-md w-full" onClick={e => e.stopPropagation()}>
-        <h3 className="font-display text-lg text-ink mb-2">¿Eliminar el espacio <em>{espacio?.nombre}</em>?</h3>
-        <p className="text-sm text-ink-muted mb-1.5">
-          Se darán de baja todos los talleres y reservas asociados a este espacio. Esta acción no se puede deshacer.
-        </p>
-        <p className="text-sm text-ink-muted mb-5">
-          Tu facturación volverá al <strong className="text-ink">100% del plan Estudio</strong> para tu espacio <strong className="text-ink">{espacioQueQueda?.nombre}</strong> a partir del <strong className="text-ink">{firstDayOfNextMonth()}</strong>.
-        </p>
-        {error && <p className="mb-4 text-xs text-danger">{error}</p>}
-        <div className="flex justify-end gap-3">
-          <button onClick={onClose} disabled={loading} className="px-4 py-2 text-sm font-medium text-ink hover:bg-surface-200 rounded-md border border-border disabled:opacity-50">Cancelar</button>
-          <button onClick={onConfirm} disabled={loading} className="px-4 py-2 text-sm font-semibold text-white bg-danger hover:bg-danger/90 rounded-md disabled:opacity-50">
-            {loading ? 'Eliminando…' : 'Eliminar espacio'}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ── Modal: agregar espacio adicional ─────────────────────────────────────────
-
-function AgregarEspacioModal({ userId, onSuccess, onClose }) {
-  const [nombre,  setNombre]  = useState('');
-  const [loading, setLoading] = useState(false);
-  const [error,   setError]   = useState('');
-
-  async function handleSubmit(e) {
-    e.preventDefault();
-    if (!nombre.trim()) return;
-    setLoading(true); setError('');
-    try {
-      await espacioApi.create({
-        userId,
-        nombre: nombre.trim(),
-        estado: 'ACTIVO',
-        cancelacionPendiente: false,
-      });
-      onSuccess();
-    } catch (err) { setError(err.message || 'Ocurrió un error.'); }
-    finally { setLoading(false); }
-  }
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={() => !loading && onClose()}>
-      <div className="absolute inset-0 bg-ink/20 backdrop-blur-[2px]" />
-      <div className="relative bg-surface-0 border border-border rounded-xl shadow-2xl p-6 max-w-md w-full" onClick={e => e.stopPropagation()}>
-        <h3 className="font-display text-lg text-ink mb-2">Agregar espacio adicional</h3>
-        <p className="text-sm text-ink-muted mb-5">
-          Incluido en tu plan Estudio sin costo adicional.
-        </p>
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <div>
-            <label className="text-xs font-medium text-ink mb-1.5 block">Nombre del espacio</label>
-            <input
-              value={nombre}
-              onChange={e => setNombre(e.target.value)}
-              placeholder="Ej: Studio Norte, Espacio Palermo…"
-              className="w-full px-3 py-2 border border-border rounded-md text-sm text-ink bg-surface-100 focus:outline-none focus:border-primary"
-              required
-              autoFocus
-            />
-          </div>
-          {error && <p className="text-xs text-danger">{error}</p>}
-          <div className="flex justify-end gap-3 mt-1">
-            <button type="button" onClick={onClose} disabled={loading} className="px-4 py-2 text-sm font-medium text-ink hover:bg-surface-200 rounded-md border border-border disabled:opacity-50">Cancelar</button>
-            <button type="submit" disabled={loading || !nombre.trim()} className="px-4 py-2 text-sm font-semibold bg-primary text-white rounded-md hover:bg-primary/90 disabled:opacity-50">
-              {loading ? 'Creando…' : 'Crear espacio'}
-            </button>
-          </div>
-        </form>
       </div>
     </div>
   );
@@ -2210,8 +2128,6 @@ function TabSuscripcion({ espacio, espacios, refresh }) {
   const [loading,         setLoading]         = useState(false);
   const [cancelOpen,      setCancelOpen]      = useState(false);
   const [cambiarPlanOpen, setCambiarPlanOpen] = useState(false);
-  const [deleteTarget,    setDeleteTarget]    = useState(null);
-  const [agregarOpen,     setAgregarOpen]     = useState(false);
   const [error,           setError]           = useState('');
   const [periodo,      setPeriodo]      = useState('mensual');
   const [cuponInput,   setCuponInput]   = useState('');
@@ -2233,7 +2149,6 @@ function TabSuscripcion({ espacio, espacios, refresh }) {
 
   const isSuperAdmin   = !!espacio.isSuperAdmin;
   const pendiente      = espacio.cancelacionPendiente;
-  const isEstudio      = esPlanEstudio(espacio);
 
   const trial          = trialInfo(espacio, trialDays);
   const trialActivo    = trial.activa;
@@ -2257,9 +2172,7 @@ function TabSuscripcion({ espacio, espacios, refresh }) {
     return byNombre ?? sqlPlan;
   })();
   const periodoActivo   = espacio.periodoFacturacion ?? 'mensual';
-  const otrosEspacios   = espacios.filter(e => e.id !== espacio.id);
 
-  // Precio plano: espacios adicionales incluidos en el plan Estudio, sin recargo
   const precioBase   = precioConPeriodo(planActivo, periodoActivo);
   const totalMensual = precioBase;
 
@@ -2354,16 +2267,6 @@ function TabSuscripcion({ espacio, espacios, refresh }) {
     finally { setLoading(false); }
   }
 
-  async function handleEliminarEspacio() {
-    setLoading(true); setError('');
-    try {
-      await espacioApi.eliminar(deleteTarget.id);
-      await refresh();
-      setDeleteTarget(null);
-    } catch (e) { setError(e.message || 'Ocurrió un error.'); }
-    finally { setLoading(false); }
-  }
-
   return (
     <div className="max-w-lg flex flex-col gap-6">
 
@@ -2449,7 +2352,6 @@ function TabSuscripcion({ espacio, espacios, refresh }) {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-0.5 flex-wrap">
                       <p className="text-sm font-semibold text-ink">{plan.nombre}</p>
-                      {plan.id === 'estudio' && <span className="text-xs px-1.5 py-0.5 bg-primary/10 text-primary rounded font-medium">Multi-espacio</span>}
                       {dto > 0 && <span className="text-xs px-1.5 py-0.5 bg-success/10 text-success rounded font-medium">−{dto}%</span>}
                     </div>
                     <ul className="flex flex-col gap-0.5 mt-1">
@@ -2625,46 +2527,6 @@ function TabSuscripcion({ espacio, espacios, refresh }) {
         </div>
       )}
 
-      {/* ── Espacios adicionales (solo plan Estudio, fuera del trial) ── */}
-      {isEstudio && suscripta && (
-        <div className="bg-surface-100 border border-border rounded-xl p-5">
-          <h2 className="font-semibold text-sm text-ink mb-1">Espacios adicionales</h2>
-          <p className="text-xs text-ink-muted mb-3">
-            El plan Estudio incluye hasta 2 espacios adicionales sin costo extra.
-          </p>
-          {otrosEspacios.length > 0 && (
-            <div className="flex flex-col gap-3 mb-3">
-              {otrosEspacios.map(esp => (
-                <div key={esp.id} className="flex items-center gap-3 p-3 bg-surface-100 border border-border rounded-lg">
-                  <EspacioLogoThumb esp={esp} />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-ink truncate">{esp.nombre}</p>
-                    <p className="text-xs text-ink-muted">Incluido en el plan Estudio</p>
-                  </div>
-                  <button
-                    onClick={() => { setDeleteTarget(esp); setError(''); }}
-                    className="shrink-0 text-xs text-danger hover:underline"
-                  >
-                    Eliminar
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-          {otrosEspacios.length < 2 ? (
-            <button
-              onClick={() => setAgregarOpen(true)}
-              className="self-start px-4 py-2 text-sm font-semibold bg-primary text-white rounded-md hover:bg-primary/90 transition-colors"
-            >
-              + Agregar espacio
-            </button>
-          ) : (
-            <p className="text-xs text-ink-muted italic">Alcanzaste el máximo de espacios adicionales del plan Estudio.</p>
-          )}
-        </div>
-      )}
-
-
       {/* ── Estado de la suscripción (solo con plan activo, no admin) ── */}
       {!isSuperAdmin && suscripta && <div className="bg-surface-100 border border-border rounded-xl p-5">
         <h2 className="font-semibold text-sm text-ink mb-3">Estado de la suscripción</h2>
@@ -2704,23 +2566,6 @@ function TabSuscripcion({ espacio, espacios, refresh }) {
           error={error}
           onConfirm={handleCancelar}
           onClose={() => { setCancelOpen(false); setError(''); }}
-        />
-      )}
-      {deleteTarget && (
-        <DeleteEspacioModal
-          espacio={deleteTarget}
-          espacioQueQueda={espacio}
-          loading={loading}
-          error={error}
-          onConfirm={handleEliminarEspacio}
-          onClose={() => { setDeleteTarget(null); setError(''); }}
-        />
-      )}
-      {agregarOpen && (
-        <AgregarEspacioModal
-          userId={user?.uid}
-          onSuccess={async () => { await refresh(); setAgregarOpen(false); }}
-          onClose={() => setAgregarOpen(false)}
         />
       )}
       {cambiarPlanOpen && activa && planActivo && (

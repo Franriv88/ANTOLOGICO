@@ -453,7 +453,7 @@ export default function Layout({ children }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const [showInstructivo, setShowInstructivo] = useState(false);
 
-  const trialExpired = !!activeEspacio && !accesoVigente(activeEspacio, espacios, trialDays);
+  const trialExpired = !!activeEspacio && !accesoVigente(activeEspacio, trialDays);
   const [subCheck, setSubCheck] = useState(null);
   const subRefHandled = useRef(null);
 

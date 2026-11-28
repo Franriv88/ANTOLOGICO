@@ -53,7 +53,7 @@ type Profesional @table(name: "profesionales", key: "uid", singular: "profesiona
 
 type Espacio @table(name: "espacios", singular: "espacio", plural: "espacios")
   @index(fields: ["profesionalUid"]) {
-  profesional:        Profesional!
+  profesional:        Profesional! @unique   # un solo espacio por cuenta
   nombre:             String!    @col(dataType: "varchar(200)")
   rubro:              Rubro                              # null si eligió "Otro"
   rubroPersonalizado: String     @col(dataType: "varchar(200)")  # texto libre cuando rubro == null

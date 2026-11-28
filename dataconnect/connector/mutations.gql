@@ -92,11 +92,19 @@ mutation UpdateCuponAplicado(
   )
 }
 
+# Cada cuenta tiene un único espacio: la suscripción, el cobro y las
+# cancelaciones se manejan por espacio.
 mutation CreateEspacio(
   $nombre:             String!
   $rubroId:            UUID
   $rubroPersonalizado: String
-) @auth(level: USER) {
+) @auth(level: USER) @transaction {
+  query @redact {
+    espacios(where: { profesionalUid: { eq_expr: "auth.uid" } }, limit: 1)
+      @check(expr: "this.size() == 0", message: "Tu cuenta ya tiene un espacio. Cada cuenta puede tener un solo espacio.") {
+      id
+    }
+  }
   espacio_insert(data: {
     profesionalUid_expr: "auth.uid"
     nombre:              $nombre

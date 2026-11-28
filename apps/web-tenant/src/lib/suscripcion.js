@@ -8,10 +8,6 @@ export function trialInfo(espacio, trialDays = 14) {
   return { activa: diasRestantes > 0, fin, diasRestantes };
 }
 
-export function esPlanEstudio(espacio) {
-  return (espacio?.plan?.nombre || '').toLowerCase().includes('estudio');
-}
-
 // Suscripción paga en curso: ACTIVA, o pausada/cancelada con el período ya pagado sin terminar.
 export function periodoPagoVigente(espacio) {
   const estado = espacio?.suscripcionEstado;
@@ -22,11 +18,10 @@ export function periodoPagoVigente(espacio) {
   return false;
 }
 
-export function accesoVigente(espacio, espacios = [], trialDays = 14) {
+// Cada espacio necesita su propia suscripción (una cuenta = un espacio).
+export function accesoVigente(espacio, trialDays = 14) {
   if (!espacio) return true;
   if (espacio.isSuperAdmin) return true;
   if (trialInfo(espacio, trialDays).activa) return true;
-  if (periodoPagoVigente(espacio)) return true;
-  // Espacio adicional incluido en el plan Estudio de otro espacio del mismo tenant.
-  return espacios.some(e => e.id !== espacio.id && esPlanEstudio(e) && periodoPagoVigente(e));
+  return periodoPagoVigente(espacio);
 }
