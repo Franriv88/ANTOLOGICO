@@ -3,7 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useEspacio } from '../../context/EspacioContext';
 import { espacios as espacioApi } from '../../services/api';
-import { precioConPeriodo, proximaRenovacion } from '../../hooks/usePlanes';
+import { precioConPeriodo } from '../../hooks/usePlanes';
 import StepPerfil   from './StepPerfil';
 import StepEspacio  from './StepEspacio';
 import StepPlan     from './StepPlan';
@@ -33,11 +33,11 @@ export default function Onboarding() {
     const isUuid = (s) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
     if (planId && data.espacioId && isUuid(planId) && plan) {
       try {
-        await espacioApi.activarPlan(data.espacioId, {
+        // Solo queda como plan elegido para la prueba; el cobro se pide al suscribirse.
+        await espacioApi.elegirPlan(data.espacioId, {
           planId,
           periodoFacturacion: periodo,
           precioActual: precioConPeriodo(plan, periodo),
-          proximaRenovacion: proximaRenovacion(periodo),
         });
       } catch (e) {
         console.error('Error al guardar el plan:', e);

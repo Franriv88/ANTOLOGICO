@@ -83,62 +83,6 @@ exports.upsertProfesional = function upsertProfesional(dcOrVars, vars) {
 }
 ;
 
-const activarPlanRef = (dcOrVars, vars) => {
-  const { dc: dcInstance, vars: inputVars} = validateArgs(connectorConfig, dcOrVars, vars, true);
-  dcInstance._useGeneratedSdk();
-  return mutationRef(dcInstance, 'ActivarPlan', inputVars);
-}
-activarPlanRef.operationName = 'ActivarPlan';
-exports.activarPlanRef = activarPlanRef;
-
-exports.activarPlan = function activarPlan(dcOrVars, vars) {
-  const { dc: dcInstance, vars: inputVars } = validateArgs(connectorConfig, dcOrVars, vars, true);
-  return executeMutation(activarPlanRef(dcInstance, inputVars));
-}
-;
-
-const agendarDowngradeRef = (dcOrVars, vars) => {
-  const { dc: dcInstance, vars: inputVars} = validateArgs(connectorConfig, dcOrVars, vars, true);
-  dcInstance._useGeneratedSdk();
-  return mutationRef(dcInstance, 'AgendarDowngrade', inputVars);
-}
-agendarDowngradeRef.operationName = 'AgendarDowngrade';
-exports.agendarDowngradeRef = agendarDowngradeRef;
-
-exports.agendarDowngrade = function agendarDowngrade(dcOrVars, vars) {
-  const { dc: dcInstance, vars: inputVars } = validateArgs(connectorConfig, dcOrVars, vars, true);
-  return executeMutation(agendarDowngradeRef(dcInstance, inputVars));
-}
-;
-
-const cancelarDowngradeRef = (dcOrVars, vars) => {
-  const { dc: dcInstance, vars: inputVars} = validateArgs(connectorConfig, dcOrVars, vars, true);
-  dcInstance._useGeneratedSdk();
-  return mutationRef(dcInstance, 'CancelarDowngrade', inputVars);
-}
-cancelarDowngradeRef.operationName = 'CancelarDowngrade';
-exports.cancelarDowngradeRef = cancelarDowngradeRef;
-
-exports.cancelarDowngrade = function cancelarDowngrade(dcOrVars, vars) {
-  const { dc: dcInstance, vars: inputVars } = validateArgs(connectorConfig, dcOrVars, vars, true);
-  return executeMutation(cancelarDowngradeRef(dcInstance, inputVars));
-}
-;
-
-const updateCuponAplicadoRef = (dcOrVars, vars) => {
-  const { dc: dcInstance, vars: inputVars} = validateArgs(connectorConfig, dcOrVars, vars, true);
-  dcInstance._useGeneratedSdk();
-  return mutationRef(dcInstance, 'UpdateCuponAplicado', inputVars);
-}
-updateCuponAplicadoRef.operationName = 'UpdateCuponAplicado';
-exports.updateCuponAplicadoRef = updateCuponAplicadoRef;
-
-exports.updateCuponAplicado = function updateCuponAplicado(dcOrVars, vars) {
-  const { dc: dcInstance, vars: inputVars } = validateArgs(connectorConfig, dcOrVars, vars, true);
-  return executeMutation(updateCuponAplicadoRef(dcInstance, inputVars));
-}
-;
-
 const createEspacioRef = (dcOrVars, vars) => {
   const { dc: dcInstance, vars: inputVars} = validateArgs(connectorConfig, dcOrVars, vars, true);
   dcInstance._useGeneratedSdk();
@@ -304,34 +248,6 @@ exports.deleteWorkshopRef = deleteWorkshopRef;
 exports.deleteWorkshop = function deleteWorkshop(dcOrVars, vars) {
   const { dc: dcInstance, vars: inputVars } = validateArgs(connectorConfig, dcOrVars, vars, true);
   return executeMutation(deleteWorkshopRef(dcInstance, inputVars));
-}
-;
-
-const solicitarCancelacionEspacioRef = (dcOrVars, vars) => {
-  const { dc: dcInstance, vars: inputVars} = validateArgs(connectorConfig, dcOrVars, vars, true);
-  dcInstance._useGeneratedSdk();
-  return mutationRef(dcInstance, 'SolicitarCancelacionEspacio', inputVars);
-}
-solicitarCancelacionEspacioRef.operationName = 'SolicitarCancelacionEspacio';
-exports.solicitarCancelacionEspacioRef = solicitarCancelacionEspacioRef;
-
-exports.solicitarCancelacionEspacio = function solicitarCancelacionEspacio(dcOrVars, vars) {
-  const { dc: dcInstance, vars: inputVars } = validateArgs(connectorConfig, dcOrVars, vars, true);
-  return executeMutation(solicitarCancelacionEspacioRef(dcInstance, inputVars));
-}
-;
-
-const reactivarSuscripcionEspacioRef = (dcOrVars, vars) => {
-  const { dc: dcInstance, vars: inputVars} = validateArgs(connectorConfig, dcOrVars, vars, true);
-  dcInstance._useGeneratedSdk();
-  return mutationRef(dcInstance, 'ReactivarSuscripcionEspacio', inputVars);
-}
-reactivarSuscripcionEspacioRef.operationName = 'ReactivarSuscripcionEspacio';
-exports.reactivarSuscripcionEspacioRef = reactivarSuscripcionEspacioRef;
-
-exports.reactivarSuscripcionEspacio = function reactivarSuscripcionEspacio(dcOrVars, vars) {
-  const { dc: dcInstance, vars: inputVars } = validateArgs(connectorConfig, dcOrVars, vars, true);
-  return executeMutation(reactivarSuscripcionEspacioRef(dcInstance, inputVars));
 }
 ;
 
@@ -556,6 +472,34 @@ exports.markReservaUnpaidRef = markReservaUnpaidRef;
 exports.markReservaUnpaid = function markReservaUnpaid(dcOrVars, vars) {
   const { dc: dcInstance, vars: inputVars } = validateArgs(connectorConfig, dcOrVars, vars, true);
   return executeMutation(markReservaUnpaidRef(dcInstance, inputVars));
+}
+;
+
+const elegirPlanRef = (dcOrVars, vars) => {
+  const { dc: dcInstance, vars: inputVars} = validateArgs(connectorConfig, dcOrVars, vars, true);
+  dcInstance._useGeneratedSdk();
+  return mutationRef(dcInstance, 'ElegirPlan', inputVars);
+}
+elegirPlanRef.operationName = 'ElegirPlan';
+exports.elegirPlanRef = elegirPlanRef;
+
+exports.elegirPlan = function elegirPlan(dcOrVars, vars) {
+  const { dc: dcInstance, vars: inputVars } = validateArgs(connectorConfig, dcOrVars, vars, true);
+  return executeMutation(elegirPlanRef(dcInstance, inputVars));
+}
+;
+
+const adminActualizarSuscripcionRef = (dcOrVars, vars) => {
+  const { dc: dcInstance, vars: inputVars} = validateArgs(connectorConfig, dcOrVars, vars, true);
+  dcInstance._useGeneratedSdk();
+  return mutationRef(dcInstance, 'AdminActualizarSuscripcion', inputVars);
+}
+adminActualizarSuscripcionRef.operationName = 'AdminActualizarSuscripcion';
+exports.adminActualizarSuscripcionRef = adminActualizarSuscripcionRef;
+
+exports.adminActualizarSuscripcion = function adminActualizarSuscripcion(dcOrVars, vars) {
+  const { dc: dcInstance, vars: inputVars } = validateArgs(connectorConfig, dcOrVars, vars, true);
+  return executeMutation(adminActualizarSuscripcionRef(dcInstance, inputVars));
 }
 ;
 
@@ -916,5 +860,50 @@ exports.adminGetEspacioOwner = function adminGetEspacioOwner(dcOrVars, varsOrOpt
   
   const { dc: dcInstance, vars: inputVars, options: inputOpts } = validateArgsWithOptions(connectorConfig, dcOrVars, varsOrOptions, options, true, true);
   return executeQuery(adminGetEspacioOwnerRef(dcInstance, inputVars), inputOpts && { fetchPolicy: inputOpts.fetchPolicy });
+}
+;
+
+const adminGetEspacioSuscripcionRef = (dcOrVars, vars) => {
+  const { dc: dcInstance, vars: inputVars} = validateArgs(connectorConfig, dcOrVars, vars, true);
+  dcInstance._useGeneratedSdk();
+  return queryRef(dcInstance, 'AdminGetEspacioSuscripcion', inputVars);
+}
+adminGetEspacioSuscripcionRef.operationName = 'AdminGetEspacioSuscripcion';
+exports.adminGetEspacioSuscripcionRef = adminGetEspacioSuscripcionRef;
+
+exports.adminGetEspacioSuscripcion = function adminGetEspacioSuscripcion(dcOrVars, varsOrOptions, options) {
+  
+  const { dc: dcInstance, vars: inputVars, options: inputOpts } = validateArgsWithOptions(connectorConfig, dcOrVars, varsOrOptions, options, true, true);
+  return executeQuery(adminGetEspacioSuscripcionRef(dcInstance, inputVars), inputOpts && { fetchPolicy: inputOpts.fetchPolicy });
+}
+;
+
+const adminListEspaciosConSuscripcionRef = (dc) => {
+  const { dc: dcInstance} = validateArgs(connectorConfig, dc, undefined);
+  dcInstance._useGeneratedSdk();
+  return queryRef(dcInstance, 'AdminListEspaciosConSuscripcion');
+}
+adminListEspaciosConSuscripcionRef.operationName = 'AdminListEspaciosConSuscripcion';
+exports.adminListEspaciosConSuscripcionRef = adminListEspaciosConSuscripcionRef;
+
+exports.adminListEspaciosConSuscripcion = function adminListEspaciosConSuscripcion(dcOrOptions, options) {
+  
+  const { dc: dcInstance, vars: inputVars, options: inputOpts } = validateArgsWithOptions(connectorConfig, dcOrOptions, options, undefined,false, false);
+  return executeQuery(adminListEspaciosConSuscripcionRef(dcInstance, inputVars), inputOpts && { fetchPolicy: inputOpts.fetchPolicy });
+}
+;
+
+const adminListPlanesSqlRef = (dc) => {
+  const { dc: dcInstance} = validateArgs(connectorConfig, dc, undefined);
+  dcInstance._useGeneratedSdk();
+  return queryRef(dcInstance, 'AdminListPlanesSql');
+}
+adminListPlanesSqlRef.operationName = 'AdminListPlanesSql';
+exports.adminListPlanesSqlRef = adminListPlanesSqlRef;
+
+exports.adminListPlanesSql = function adminListPlanesSql(dcOrOptions, options) {
+  
+  const { dc: dcInstance, vars: inputVars, options: inputOpts } = validateArgsWithOptions(connectorConfig, dcOrOptions, options, undefined,false, false);
+  return executeQuery(adminListPlanesSqlRef(dcInstance, inputVars), inputOpts && { fetchPolicy: inputOpts.fetchPolicy });
 }
 ;

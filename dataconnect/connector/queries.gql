@@ -69,7 +69,7 @@ query ListMyEspacios @auth(level: USER) {
     trialStartedAt isSuperAdmin slug bloqueado
     logoUrl logoShape logoScale logoPosition brandColors brandFont redesSociales cobros direcciones
     terminosCondiciones tycEnabled
-    periodoFacturacion precioActual proximaRenovacion downgradePendiente cuponAplicado
+    periodoFacturacion precioActual proximaRenovacion downgradePendiente cuponAplicado suscripcionEstado
     rubro { id nombre }
     rubroPersonalizado
     plan { id nombre precioMensual precioAnual features }
@@ -89,7 +89,7 @@ query GetMyEspacio($id: UUID!) @auth(level: USER) {
     trialStartedAt isSuperAdmin slug bloqueado
     logoUrl logoShape logoScale logoPosition brandColors brandFont redesSociales cobros direcciones
     terminosCondiciones tycEnabled
-    periodoFacturacion precioActual proximaRenovacion downgradePendiente cuponAplicado
+    periodoFacturacion precioActual proximaRenovacion downgradePendiente cuponAplicado suscripcionEstado
     rubro { id nombre }
     rubroPersonalizado
     plan { id nombre precioMensual precioAnual features }
@@ -371,4 +371,24 @@ query AdminListReservasByPago($pagoExternoId: String!) @auth(level: NO_ACCESS) {
 
 query AdminGetEspacioOwner($id: UUID!) @auth(level: NO_ACCESS) {
   espacio(id: $id) { id profesional { uid } }
+}
+
+# ─── Suscripciones (solo Cloud Functions) ───────────────────────────────────
+
+query AdminGetEspacioSuscripcion($id: UUID!) @auth(level: NO_ACCESS) {
+  espacio(id: $id) {
+    id nombre estado isSuperAdmin trialStartedAt createdAt
+    suscripcionEstado mpPreapprovalId periodoFacturacion precioActual proximaRenovacion
+    cancelacionPendiente cuponAplicado downgradePendiente
+    plan { id nombre }
+    profesional { uid nombre email }
+  }
+}
+
+query AdminListEspaciosConSuscripcion @auth(level: NO_ACCESS) {
+  espacios(where: { mpPreapprovalId: { isNull: false } }, limit: 1000) { id }
+}
+
+query AdminListPlanesSql @auth(level: NO_ACCESS) {
+  planes { id nombre }
 }

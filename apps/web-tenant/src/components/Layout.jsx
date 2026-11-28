@@ -1,25 +1,21 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { NavLink, Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useEspacio } from '../context/EspacioContext';
 import { IconAntologico, LogoAntologico } from './LogoAntologico';
 import { InstructivoModal } from './Instructivo';
-import { usePlanes, precioConPeriodo, proximaRenovacion } from '../hooks/usePlanes';
+import { usePlanes, precioConPeriodo } from '../hooks/usePlanes';
 import { useTrialDays } from '../hooks/useTrialDays';
 import { useTheme } from '../hooks/useTheme';
-import { espacios as espacioApi } from '../services/api';
+import { suscripcion as suscripcionApi } from '../services/api';
 import { trackSuscripcion } from '../lib/analytics';
-
-const MP_WORKER_URL = 'https://antologico-mp.franriv2388.workers.dev';
+import { accesoVigente, trialInfo } from '../lib/suscripcion';
 
 function TrialBanner({ espacio, trialDays }) {
-  if (!espacio?.trialStartedAt) return null;
-  if (espacio?.planId) return null;
+  if (!espacio || espacio.isSuperAdmin) return null;
+  if (espacio.suscripcionEstado === 'ACTIVA' || espacio.suscripcionEstado === 'PAUSADA') return null;
 
-  const maxDays = trialDays || 14;
-  const daysElapsed = Math.floor((Date.now() - new Date(espacio.trialStartedAt)) / 86_400_000);
-  const daysLeft    = Math.max(0, maxDays - daysElapsed);
-
+  const daysLeft = trialInfo(espacio, trialDays || 14).diasRestantes;
   if (daysLeft === 0) return null;
   const isUrgent  = daysLeft <= 3;
 
@@ -37,11 +33,44 @@ function TrialBanner({ espacio, trialDays }) {
     <div className={`border-b px-5 py-2 flex items-center justify-between gap-4 shrink-0 ${bgCls}`}>
       <p className={`text-xs font-medium ${textCls}`}>{message}</p>
       <Link
-        to="/config"
+        to="/config?tab=suscripcion"
         className={`shrink-0 text-xs font-semibold px-3 py-1 rounded-md transition-colors ${btnCls}`}
       >
-        Activar plan
+        Suscribirme
       </Link>
+    </div>
+  );
+}
+
+const SUB_FASES = {
+  verificando: { titulo: 'Confirmando con Mercado Pago…', texto: 'Estamos verificando tu suscripción. Esto tarda unos segundos.' },
+  ok:          { titulo: 'Suscripción activa', texto: 'Listo, tu plan quedó activo.' },
+  programado:  { titulo: 'Cambio de plan programado', texto: 'Autorizaste el nuevo débito. El cambio se aplica en tu próxima renovación, sin cobros hasta esa fecha.' },
+  pendiente:   { titulo: 'Seguimos esperando a Mercado Pago', texto: 'Si completaste el pago, tu plan se activa solo en unos minutos. Si cerraste Mercado Pago antes de terminar, podés volver a intentarlo.' },
+  error:       { titulo: 'No se pudo activar la suscripción', texto: 'Mercado Pago no confirmó el pago o el monto no coincide. No se activó ningún plan; si se te cobró, se devuelve automáticamente.' },
+};
+
+function SuscripcionEstadoModal({ estado, onClose }) {
+  const cfg = SUB_FASES[estado.fase] ?? SUB_FASES.error;
+  const busy = estado.fase === 'verificando';
+  const texto = estado.fase === 'ok' && estado.planNombre ? `Listo, tu plan ${estado.planNombre} quedó activo.` : cfg.texto;
+  return (
+    <div className="fixed inset-0 z-[110] flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-ink/30 backdrop-blur-[2px]" onClick={busy ? undefined : onClose} />
+      <div className="relative bg-surface-0 border border-border rounded-xl shadow-2xl p-6 max-w-sm w-full text-center">
+        {busy && (
+          <svg className="animate-spin mx-auto mb-3" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#E85D4A" strokeWidth="2.5" strokeLinecap="round">
+            <path d="M21 12a9 9 0 1 1-6.22-8.56" />
+          </svg>
+        )}
+        <h3 className="font-display text-lg text-ink mb-1">{cfg.titulo}</h3>
+        <p className="text-sm text-ink-muted leading-relaxed">{texto}</p>
+        {!busy && (
+          <button onClick={onClose} className="mt-5 w-full px-4 py-2 text-sm font-semibold text-white bg-primary hover:bg-primary/90 rounded-md">
+            Entendido
+          </button>
+        )}
+      </div>
     </div>
   );
 }
@@ -98,42 +127,12 @@ function TrialExpiredOverlay({ espacio, trialDays, onSelectPlan, user }) {
     setLoadingPlan(plan.id);
     setError('');
     try {
-      const precio = precioConPeriodo(plan, periodo);
-      const meses = periodo === 'trimestral' ? 3 : periodo === 'anual' ? 12 : 1;
-      const total = precio * meses;
-
-      sessionStorage.setItem('mp_pending_sub', JSON.stringify({
-        espacioId: espacio.id,
-        planId: plan.id,
-        plan,
-        periodo,
-      }));
-
-      const backUrl = window.location.origin + '/workshops?mp_sub=back';
-      const res = await fetch(`${MP_WORKER_URL}/crear-suscripcion`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          reason: `Plan ${plan.nombre} — ${periodo}`,
-          amount: total,
-          frequency: meses,
-          frequencyType: 'months',
-          payerEmail: user.email,
-          externalReference: `sub|${espacio.id}|${plan.id}|${periodo}`,
-          backUrl,
-        }),
-      });
-      const data = await res.json();
-      if (data.error) { setError(data.error); setLoadingPlan(null); return; }
-      if (data.initPoint) {
-        trackSuscripcion({ planId: plan.id, periodo, monto: total });
-        window.location.href = data.initPoint;
-      } else {
-        setError('No se pudo obtener el enlace de suscripción.');
-        setLoadingPlan(null);
-      }
-    } catch {
-      setError('Error al crear la suscripción.');
+      const data = await suscripcionApi.crear(espacio.id, { planId: plan.id, periodo });
+      if (!data?.initPoint) throw new Error('No se pudo obtener el enlace de suscripción.');
+      trackSuscripcion({ planId: plan.id, periodo, monto: data.montoPeriodo });
+      window.location.href = data.initPoint;
+    } catch (err) {
+      setError(err?.code === 'functions/internal' ? 'Error al crear la suscripción.' : (err?.message || 'Error al crear la suscripción.'));
       setLoadingPlan(null);
     }
   }
@@ -153,10 +152,10 @@ function TrialExpiredOverlay({ espacio, trialDays, onSelectPlan, user }) {
             <LogoAntologico theme="light" width={220} />
           </div>
           <h2 className="font-display text-xl text-ink mb-1">
-            Tu período de prueba de {trialDays} días ha finalizado
+            {espacio?.suscripcionEstado ? 'Tu suscripción finalizó' : `Tu período de prueba de ${trialDays} días ha finalizado`}
           </h2>
           <p className="text-sm text-ink-muted">
-            Para seguir usando Antológico, elegí un plan y completá el pago.
+            Para seguir usando Antológico, elegí un plan y suscribite con Mercado Pago.
           </p>
         </div>
 
@@ -454,55 +453,62 @@ export default function Layout({ children }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const [showInstructivo, setShowInstructivo] = useState(false);
 
-  const trialRef = activeEspacio?.trialStartedAt ?? activeEspacio?.createdAt;
-  const daysElapsed = trialRef ? Math.floor((Date.now() - new Date(trialRef)) / 86_400_000) : 0;
-  const trialExpired = trialRef && daysElapsed >= trialDays && !activeEspacio?.planId;
+  const trialExpired = !!activeEspacio && !accesoVigente(activeEspacio, espacios, trialDays);
+  const [subCheck, setSubCheck] = useState(null);
+  const subRefHandled = useRef(null);
 
 
+  // Al volver de Mercado Pago el plan no se activa acá: se consulta al servidor,
+  // que lo activa solo si Mercado Pago autorizó la suscripción o el pago.
   useEffect(() => {
-    const mpSub = searchParams.get('mp_sub');
-    const preapprovalId = searchParams.get('preapproval_id');
-    if (!mpSub && !preapprovalId) return;
-
+    const ref = searchParams.get('sub_ref');
+    if (!ref || subRefHandled.current === ref) return;
+    subRefHandled.current = ref;
     const newParams = new URLSearchParams(searchParams);
-    newParams.delete('mp_sub');
-    newParams.delete('preapproval_id');
+    ['sub_ref', 'preapproval_id', 'collection_id', 'collection_status', 'payment_id', 'status',
+     'external_reference', 'payment_type', 'merchant_order_id', 'preference_id', 'site_id',
+     'processing_mode', 'merchant_account_id'].forEach(k => newParams.delete(k));
     setSearchParams(newParams, { replace: true });
 
-    const pending = (() => { try { return JSON.parse(sessionStorage.getItem('mp_pending_sub')); } catch { return null; } })();
-    if (!pending) return;
-
-    if (preapprovalId) {
-      fetch(`${MP_WORKER_URL}/suscripcion-status?preapprovalId=${preapprovalId}`)
-        .then(r => r.json())
-        .then(data => {
-          if (data.status === 'authorized' || data.status === 'pending') {
-            sessionStorage.removeItem('mp_pending_sub');
-            espacioApi.activarPlan(pending.espacioId, {
-              planId: pending.planId,
-              periodoFacturacion: pending.periodo,
-              precioActual: precioConPeriodo(pending.plan, pending.periodo),
-              proximaRenovacion: proximaRenovacion(pending.periodo),
-            }).then(() => refresh()).catch(console.error);
-          }
-        })
-        .catch(console.error);
-    } else if (mpSub === 'back') {
-      sessionStorage.removeItem('mp_pending_sub');
-      espacioApi.activarPlan(pending.espacioId, {
-        planId: pending.planId,
-        periodoFacturacion: pending.periodo,
-        precioActual: precioConPeriodo(pending.plan, pending.periodo),
-        proximaRenovacion: proximaRenovacion(pending.periodo),
-      }).then(() => refresh()).catch(console.error);
+    let cancelled = false;
+    let timer;
+    let intento = 0;
+    setSubCheck({ fase: 'verificando' });
+    async function tick() {
+      intento++;
+      try {
+        const r = await suscripcionApi.estado(ref);
+        if (cancelled) return;
+        if (r.estado === 'APLICADA' || r.estado === 'AUTORIZADA') {
+          await refresh();
+          setSubCheck({ fase: r.estado === 'AUTORIZADA' ? 'programado' : 'ok', planNombre: r.planNombre, tipo: r.tipo });
+          return;
+        }
+        if (['RECHAZADA', 'DESCARTADA', 'REEMBOLSADA', 'CANCELADA'].includes(r.estado)) {
+          setSubCheck({ fase: 'error', motivo: r.motivo });
+          return;
+        }
+      } catch (err) {
+        if (cancelled) return;
+        if (err?.code === 'functions/not-found' || err?.code === 'functions/permission-denied') {
+          setSubCheck({ fase: 'error' });
+          return;
+        }
+      }
+      if (intento < 20) { timer = setTimeout(tick, intento < 5 ? 2000 : 3000); return; }
+      setSubCheck({ fase: 'pendiente' });
     }
+    tick();
+    return () => { cancelled = true; clearTimeout(timer); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
 
   return (
     <div className="flex h-screen overflow-hidden">
 
       {/* Overlay bloqueante cuando la prueba venció */}
-      {trialExpired && <TrialExpiredOverlay espacio={activeEspacio} trialDays={trialDays} user={user} />}
+      {trialExpired && subCheck?.fase !== 'verificando' && <TrialExpiredOverlay espacio={activeEspacio} trialDays={trialDays} user={user} />}
+      {subCheck && <SuscripcionEstadoModal estado={subCheck} onClose={() => setSubCheck(null)} />}
 
       {/* ── Sidebar ── */}
       <aside className="w-56 shrink-0 bg-surface-100 border-r border-border flex flex-col h-screen">

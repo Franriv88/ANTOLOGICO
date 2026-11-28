@@ -11,13 +11,14 @@ mutation UpsertProfesional($nombre: String!, $email: String!) @auth(level: USER)
 
 # ─── Espacios ─────────────────────────────────────────────────────────────────
 
+# Retirada: el plan solo lo activa el servidor al confirmarse el pago.
 mutation ActivarPlan(
   $id:                 UUID!
   $planId:             UUID!
   $periodoFacturacion: String!
   $precioActual:       Float!
   $proximaRenovacion:  Timestamp!
-) @auth(level: USER) {
+) @auth(level: NO_ACCESS) @retired {
   espacio_update(
     first: {
       where: {
@@ -37,10 +38,11 @@ mutation ActivarPlan(
   )
 }
 
+# Retirada: el plan solo lo activa el servidor al confirmarse el pago.
 mutation AgendarDowngrade(
   $id:                 UUID!
   $downgradePendiente: Any!
-) @auth(level: USER) {
+) @auth(level: NO_ACCESS) @retired {
   espacio_update(
     first: {
       where: {
@@ -55,7 +57,8 @@ mutation AgendarDowngrade(
   )
 }
 
-mutation CancelarDowngrade($id: UUID!) @auth(level: USER) {
+# Retirada: el plan solo lo activa el servidor al confirmarse el pago.
+mutation CancelarDowngrade($id: UUID!) @auth(level: NO_ACCESS) @retired {
   espacio_update(
     first: {
       where: {
@@ -70,10 +73,11 @@ mutation CancelarDowngrade($id: UUID!) @auth(level: USER) {
   )
 }
 
+# Retirada: el plan solo lo activa el servidor al confirmarse el pago.
 mutation UpdateCuponAplicado(
   $id:            UUID!
   $cuponAplicado: Any
-) @auth(level: USER) {
+) @auth(level: NO_ACCESS) @retired {
   espacio_update(
     first: {
       where: {
@@ -393,7 +397,8 @@ mutation DeleteWorkshop($id: UUID!, $espacioId: UUID!) @auth(level: USER) @trans
 
 # ─── Suscripciones de Espacio ────────────────────────────────────────────────
 
-mutation SolicitarCancelacionEspacio($id: UUID!) @auth(level: USER) {
+# Retirada: el plan solo lo activa el servidor al confirmarse el pago.
+mutation SolicitarCancelacionEspacio($id: UUID!) @auth(level: NO_ACCESS) @retired {
   espacio_update(
     first: {
       where: {
@@ -408,7 +413,8 @@ mutation SolicitarCancelacionEspacio($id: UUID!) @auth(level: USER) {
   )
 }
 
-mutation ReactivarSuscripcionEspacio($id: UUID!) @auth(level: USER) {
+# Retirada: el plan solo lo activa el servidor al confirmarse el pago.
+mutation ReactivarSuscripcionEspacio($id: UUID!) @auth(level: NO_ACCESS) @retired {
   espacio_update(
     first: {
       where: {
@@ -801,3 +807,70 @@ mutation MarkReservaUnpaid($id: UUID!) @auth(level: USER) @transaction {
   })
 }
 
+# ─── Suscripciones de tenants ───────────────────────────────────────────────
+
+# Elegir (sin pagar) el plan con el que se usa la prueba. Solo se permite si
+# el espacio no tiene una suscripción paga vigente.
+mutation ElegirPlan(
+  $id:                 UUID!
+  $planId:             UUID!
+  $periodoFacturacion: String!
+  $precioActual:       Float!
+) @auth(level: USER) {
+  espacio_update(
+    first: {
+      where: {
+        _and: [
+          { id: { eq: $id } }
+          { profesionalUid: { eq_expr: "auth.uid" } }
+          { _or: [
+            { suscripcionEstado: { isNull: true } }
+            { _and: [
+              { suscripcionEstado: { eq: "CANCELADA" } }
+              { _or: [
+                { proximaRenovacion: { isNull: true } }
+                { proximaRenovacion: { lt_expr: "request.time" } }
+              ] }
+            ] }
+          ] }
+        ]
+      }
+    }
+    data: {
+      planId:             $planId
+      periodoFacturacion: $periodoFacturacion
+      precioActual:       $precioActual
+      updatedAt_expr:     "request.time"
+    }
+  )
+}
+
+# Solo Cloud Functions. Las variables omitidas no se modifican.
+mutation AdminActualizarSuscripcion(
+  $id:                   UUID!
+  $suscripcionEstado:    String
+  $mpPreapprovalId:      String
+  $planId:               UUID
+  $periodoFacturacion:   String
+  $precioActual:         Float
+  $proximaRenovacion:    Timestamp
+  $cancelacionPendiente: Boolean
+  $cuponAplicado:        Any
+  $downgradePendiente:   Any
+) @auth(level: NO_ACCESS) {
+  espacio_update(
+    id: $id
+    data: {
+      suscripcionEstado:    $suscripcionEstado
+      mpPreapprovalId:      $mpPreapprovalId
+      planId:               $planId
+      periodoFacturacion:   $periodoFacturacion
+      precioActual:         $precioActual
+      proximaRenovacion:    $proximaRenovacion
+      cancelacionPendiente: $cancelacionPendiente
+      cuponAplicado:        $cuponAplicado
+      downgradePendiente:   $downgradePendiente
+      updatedAt_expr:       "request.time"
+    }
+  )
+}

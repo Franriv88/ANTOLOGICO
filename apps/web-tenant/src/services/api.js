@@ -1,17 +1,14 @@
+import { httpsCallable } from 'firebase/functions';
+import { functions } from '../lib/firebase';
 import {
   listMyEspacios,
   getMyEspacio,
   createEspacio,
   updateEspacio,
-  activarPlan,
-  agendarDowngrade,
-  cancelarDowngrade,
-  updateCuponAplicado,
+  elegirPlan,
   updateEspacioIdentidad,
   updateEspacioRedes,
   updateEspacioCobros,
-  solicitarCancelacionEspacio,
-  reactivarSuscripcionEspacio,
   listRubros,
   listMyWorkshops,
   listMyWorkshopsByEstado,
@@ -153,35 +150,12 @@ export const espacios = {
     const { data } = await updateEspacioCobros({ id, cobros });
     return data.espacio_update;
   },
-  activarPlan: async (id, { planId, periodoFacturacion, precioActual, proximaRenovacion }) => {
-    const { data } = await activarPlan({
-      id,
-      planId,
-      periodoFacturacion,
-      precioActual,
-      proximaRenovacion: proximaRenovacion.toISOString(),
-    });
-    return data.espacio_update;
-  },
-  agendarDowngrade: async (id, downgradePendiente) => {
-    const { data } = await agendarDowngrade({ id, downgradePendiente });
-    return data.espacio_update;
-  },
-  cancelarDowngrade: async (id) => {
-    const { data } = await cancelarDowngrade({ id });
-    return data.espacio_update;
-  },
-  updateCuponAplicado: async (id, cuponAplicado) => {
-    const { data } = await updateCuponAplicado({ id, cuponAplicado });
-    return data.espacio_update;
-  },
-  solicitarCancelacion: async (id) => {
-    const { data } = await solicitarCancelacionEspacio({ id });
-    return data.espacio_update;
-  },
-  reactivarSuscripcion: async (id) => {
-    const { data } = await reactivarSuscripcionEspacio({ id });
-    return data.espacio_update;
+  // Plan con el que se usa la prueba; no cobra ni activa una suscripción.
+  elegirPlan: async (id, { planId, periodoFacturacion, precioActual }) => {
+    const result = await elegirPlan({ id, planId, periodoFacturacion, precioActual });
+    if (result.errors?.length) throw new Error(result.errors.map(e => e.message).join(' | '));
+    if (!result.data?.espacio_update) throw new Error('No se puede cambiar el plan elegido mientras tengas una suscripción vigente.');
+    return result.data.espacio_update;
   },
   getUsuariosBloqueados: async () => {
     // TODO: migrar blacklist a Data Connect (tabla dedicada)
@@ -259,4 +233,19 @@ export const workshops = {
     const { data } = await listReservasByWorkshop({ workshopId }, { fetchPolicy: 'SERVER_ONLY' });
     return data.reservas ?? [];
   },
+};
+
+// Suscripción a Antológico: todo cambio pasa por el servidor y Mercado Pago.
+async function callSuscripcion(name, payload) {
+  const { data } = await httpsCallable(functions, name)(payload);
+  return data;
+}
+
+export const suscripcion = {
+  crear:         (espacioId, { planId, periodo, cupon }) => callSuscripcion('crearSuscripcion', { espacioId, planId, periodo, cupon: cupon || null, returnUrl: window.location.origin }),
+  cambiarPlan:   (espacioId, { planId, periodo }) => callSuscripcion('cambiarPlanSuscripcion', { espacioId, planId, periodo, returnUrl: window.location.origin }),
+  cancelarCambio: (espacioId) => callSuscripcion('cancelarCambioPlan', { espacioId }),
+  cancelar:      (espacioId) => callSuscripcion('cancelarSuscripcion', { espacioId }),
+  reactivar:     (espacioId) => callSuscripcion('reactivarSuscripcion', { espacioId }),
+  estado:        (ref) => callSuscripcion('estadoSuscripcion', { ref }),
 };

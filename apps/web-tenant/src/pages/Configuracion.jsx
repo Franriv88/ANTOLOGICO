@@ -4,7 +4,9 @@ import Swal from 'sweetalert2';
 import Layout from '../components/Layout';
 import { useAuth } from '../context/AuthContext';
 import { useEspacio } from '../context/EspacioContext';
-import { espacios as espacioApi, reservas as reservasApi } from '../services/api';
+import { espacios as espacioApi, reservas as reservasApi, suscripcion as suscripcionApi } from '../services/api';
+import { useTrialDays } from '../hooks/useTrialDays';
+import { trialInfo, esPlanEstudio } from '../lib/suscripcion';
 import { RUBROS, fetchRubros } from '../lib/rubros';
 import { httpsCallable } from 'firebase/functions';
 import { doc, getDoc, updateDoc, increment } from 'firebase/firestore';
@@ -2055,25 +2057,17 @@ function CambiarPlanModal({ espacio, planes, currentPlan, currentPeriodo, onClos
   const precioActual = precioConPeriodo(currentPlan, currentPeriodo);
   const precioNuevo  = selectedPlan ? precioConPeriodo(selectedPlan, selectedPeriodo) : 0;
 
-  const planOrder = { esencial: 1, profesional: 2, estudio: 3 };
-  const currentRank  = planOrder[(currentPlan?.nombre ?? '').toLowerCase()] ?? 0;
-  const selectedRank = planOrder[(selectedPlan?.nombre ?? '').toLowerCase()] ?? 0;
+  // Misma regla que el servidor: upgrade = mismo período y precio mayor (se cobra
+  // la diferencia ya). Todo otro cambio se programa para la próxima renovación.
+  const isUpgrade   = selectedPlan && selectedPeriodo === currentPeriodo && precioNuevo > precioActual;
+  const isDowngrade = selectedPlan && !isUpgrade && (selectedPlan.id !== currentPlan?.id || selectedPeriodo !== currentPeriodo);
 
-  const isUpgrade   = selectedPlan && (selectedRank > currentRank || (selectedRank === currentRank && precioNuevo > precioActual));
-  const isDowngrade = selectedPlan && !isUpgrade && (selectedRank < currentRank || precioNuevo < precioActual);
-  const isSamePlan  = selectedPlan && selectedPlan.id === currentPlan?.id;
-
-  // Prorrateo para upgrade
   const renovacion      = espacio.proximaRenovacion ? new Date(espacio.proximaRenovacion) : proximaRenovacion(currentPeriodo);
-  const diasTotales     = (() => {
-    if (currentPeriodo === 'trimestral') return 90;
-    if (currentPeriodo === 'anual') return 365;
-    const now = new Date();
-    return new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-  })();
-  const diasRestantes   = Math.max(0, Math.ceil((renovacion - new Date()) / 86_400_000));
-  const diferenciaMes   = precioNuevo - precioActual;
-  const prorrateo       = isUpgrade ? Math.max(0, Math.round(diferenciaMes * diasRestantes / diasTotales)) : 0;
+  const mesesPeriodo    = currentPeriodo === 'trimestral' ? 3 : currentPeriodo === 'anual' ? 12 : 1;
+  const diasTotales     = mesesPeriodo * 30;
+  const diasRestantes   = Math.min(diasTotales, Math.max(0, Math.ceil((renovacion - new Date()) / 86_400_000)));
+  const prorrateoBruto  = isUpgrade ? Math.max(0, Math.round((precioNuevo - precioActual) * mesesPeriodo * diasRestantes / diasTotales)) : 0;
+  const prorrateo       = prorrateoBruto < 100 ? 0 : prorrateoBruto;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={() => !loading && onClose()}>
@@ -2108,8 +2102,7 @@ function CambiarPlanModal({ espacio, planes, currentPlan, currentPeriodo, onClos
           {(planes ?? []).map(plan => {
             if (plan.id === currentPlan?.id && selectedPeriodo === currentPeriodo) return null;
             const precio = precioConPeriodo(plan, selectedPeriodo);
-            const rank   = planOrder[(plan.nombre ?? '').toLowerCase()] ?? 0;
-            const up     = rank > currentRank || (rank === currentRank && precio > precioActual);
+            const up     = selectedPeriodo === currentPeriodo && precio > precioActual;
             const isSelected = selectedPlanId === plan.id;
             return (
               <button key={plan.id} onClick={() => setSelectedPlanId(plan.id)}
@@ -2121,7 +2114,7 @@ function CambiarPlanModal({ espacio, planes, currentPlan, currentPeriodo, onClos
                     <p className="text-sm font-semibold text-ink">{plan.nombre}</p>
                     {up
                       ? <span className="text-[10px] px-1.5 py-0.5 bg-success/10 text-success rounded font-medium">Upgrade</span>
-                      : <span className="text-[10px] px-1.5 py-0.5 bg-amber-100 text-amber-700 rounded font-medium">Downgrade</span>
+                      : <span className="text-[10px] px-1.5 py-0.5 bg-amber-100 text-amber-700 rounded font-medium">En la renovación</span>
                     }
                   </div>
                   <ul className="flex flex-col gap-0.5 mt-1">
@@ -2167,26 +2160,20 @@ function CambiarPlanModal({ espacio, planes, currentPlan, currentPeriodo, onClos
               </div>
             </div>
             <p className="text-[11px] text-ink-muted mt-2">
-              El cambio se aplica de inmediato. A partir de la próxima renovación ({formatFechaLarga(renovacion)}) se cobrará ${precioNuevo.toLocaleString('es-AR')}/mes.
+              {prorrateo > 0
+                ? `Pagás la diferencia en Mercado Pago y el cambio se aplica en cuanto se acredite. Desde la próxima renovación (${formatFechaLarga(renovacion)}) se debitará el precio nuevo.`
+                : `La diferencia es menor a $100, así que el cambio se aplica ya sin cargo. Desde la próxima renovación (${formatFechaLarga(renovacion)}) se debitará el precio nuevo.`}
             </p>
           </div>
         )}
 
         {selectedPlan && isDowngrade && (
           <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-4">
-            <p className="text-sm font-semibold text-ink mb-2">Downgrade programado</p>
+            <p className="text-sm font-semibold text-ink mb-2">Cambio programado</p>
             <p className="text-xs text-ink-muted leading-relaxed">
               Tu plan <strong className="text-ink">{currentPlan.nombre}</strong> seguirá activo hasta el <strong className="text-ink">{formatFechaLarga(renovacion)}</strong>.
-              A partir de esa fecha se activará <strong className="text-ink">{selectedPlan.nombre}</strong> ({selectedPeriodo}) a <span className="font-mono font-semibold text-ink">${precioNuevo.toLocaleString('es-AR')}/mes</span>. No se genera ningún cobro ni devolución ahora.
-            </p>
-          </div>
-        )}
-
-        {selectedPlan && isSamePlan && selectedPeriodo !== currentPeriodo && !isUpgrade && !isDowngrade && (
-          <div className="bg-surface-200 border border-border rounded-lg p-4 mb-4">
-            <p className="text-sm font-semibold text-ink mb-1">Cambio de período</p>
-            <p className="text-xs text-ink-muted">
-              Se actualizará tu período de facturación de <strong>{currentPeriodo}</strong> a <strong>{selectedPeriodo}</strong> en la próxima renovación.
+              A partir de esa fecha se activará <strong className="text-ink">{selectedPlan.nombre}</strong> ({selectedPeriodo}) a <span className="font-mono font-semibold text-ink">${precioNuevo.toLocaleString('es-AR')}/mes</span>.
+              Vas a autorizar el nuevo débito en Mercado Pago ahora, sin cobros hasta esa fecha.
             </p>
           </div>
         )}
@@ -2201,13 +2188,13 @@ function CambiarPlanModal({ espacio, planes, currentPlan, currentPeriodo, onClos
           {selectedPlan && isUpgrade && (
             <button onClick={() => onUpgrade(selectedPlan, selectedPeriodo, prorrateo)} disabled={loading}
               className="px-4 py-2 text-sm font-semibold text-white bg-primary hover:bg-primary/90 rounded-md disabled:opacity-50">
-              {loading ? 'Procesando…' : `Cambiar ahora · $${prorrateo.toLocaleString('es-AR')}`}
+              {loading ? 'Procesando…' : prorrateo > 0 ? `Pagar diferencia · $${prorrateo.toLocaleString('es-AR')}` : 'Cambiar ahora sin cargo'}
             </button>
           )}
           {selectedPlan && isDowngrade && (
             <button onClick={() => onDowngrade(selectedPlan, selectedPeriodo)} disabled={loading}
               className="px-4 py-2 text-sm font-semibold text-white bg-amber-600 hover:bg-amber-700 rounded-md disabled:opacity-50">
-              {loading ? 'Procesando…' : 'Agendar cambio'}
+              {loading ? 'Procesando…' : 'Autorizar en Mercado Pago'}
             </button>
           )}
         </div>
@@ -2219,6 +2206,7 @@ function CambiarPlanModal({ espacio, planes, currentPlan, currentPeriodo, onClos
 function TabSuscripcion({ espacio, espacios, refresh }) {
   const { user } = useAuth();
   const planesDB = usePlanes();
+  const trialDays = useTrialDays();
   const [loading,         setLoading]         = useState(false);
   const [cancelOpen,      setCancelOpen]      = useState(false);
   const [cambiarPlanOpen, setCambiarPlanOpen] = useState(false);
@@ -2236,7 +2224,7 @@ function TabSuscripcion({ espacio, espacios, refresh }) {
     listSqlPlanes().then(r => setSqlPlanes(r.data?.planes ?? [])).catch(() => {});
   }, []);
 
-  // Resolves a Firestore plan (with string id) to the SQL UUID needed by activarPlan
+  // Resolves a Firestore plan (with string id) to the SQL UUID needed by elegirPlan
   function resolvePlanId(firestorePlan) {
     const nombre = (firestorePlan.nombre || '').toLowerCase().trim();
     const sql = sqlPlanes.find(p => (p.nombre || '').toLowerCase().trim() === nombre);
@@ -2245,13 +2233,15 @@ function TabSuscripcion({ espacio, espacios, refresh }) {
 
   const isSuperAdmin   = !!espacio.isSuperAdmin;
   const pendiente      = espacio.cancelacionPendiente;
-  const isEstudio      = espacio.planId === 'estudio';
+  const isEstudio      = esPlanEstudio(espacio);
 
-  // Trial activo: menos de 14 días desde trialStartedAt (o createdAt como fallback)
-  const trialRef    = espacio.trialStartedAt ?? espacio.createdAt;
-  const trialActivo = trialRef
-    ? Math.floor((Date.now() - new Date(trialRef)) / 86_400_000) < 14
-    : false;
+  const trial          = trialInfo(espacio, trialDays);
+  const trialActivo    = trial.activa;
+  // Suscripción paga en Mercado Pago (activa, o en pausa por cancelación pedida).
+  const suscripta      = espacio.suscripcionEstado === 'ACTIVA' || espacio.suscripcionEstado === 'PAUSADA';
+  const activa         = espacio.suscripcionEstado === 'ACTIVA';
+  const canceladaConAcceso = espacio.suscripcionEstado === 'CANCELADA'
+    && espacio.proximaRenovacion && new Date(espacio.proximaRenovacion) > new Date();
 
   // planActivo: prefer Firestore plan (has descuentos + capabilities).
   // espacio.plan comes from SQL JOIN (has UUID id, lacks descuentoAnual).
@@ -2296,99 +2286,71 @@ function TabSuscripcion({ espacio, espacios, refresh }) {
     finally { setCuponLoading(false); }
   }
 
-  async function handleActivarPlan(plan) {
+  function errMsg(e) {
+    return e?.code === 'functions/internal' ? 'Ocurrió un error. Intentá de nuevo.' : (e?.message || 'Ocurrió un error.');
+  }
+
+  // Durante la prueba: cambia el plan con el que se usa la prueba, sin cobrar.
+  async function handleElegirPlan(plan) {
     setLoading(true); setError('');
     try {
-      let renovacion;
-      if (trialActivo) {
-        const trialEnd = new Date(trialRef);
-        trialEnd.setDate(trialEnd.getDate() + 14);
-        renovacion = proximaRenovacionDesde(periodo, trialEnd);
-      } else {
-        renovacion = proximaRenovacion(periodo);
-      }
-      await espacioApi.activarPlan(espacio.id, {
+      await espacioApi.elegirPlan(espacio.id, {
         planId: resolvePlanId(plan),
         periodoFacturacion: periodo,
         precioActual: precioConPeriodo(plan, periodo),
-        proximaRenovacion: renovacion,
       });
-      if (cuponValido) {
-        const vence = new Date();
-        vence.setMonth(vence.getMonth() + cuponValido.duracionMeses);
-        await espacioApi.updateCuponAplicado(espacio.id, {
-          codigo: cuponValido.codigo,
-          descuento: cuponValido.descuento,
-          duracionMeses: cuponValido.duracionMeses,
-          venceCupon: vence.toISOString(),
-        });
-        await updateDoc(doc(firestore, 'demo_cupones', cuponValido.id), { usosActuales: increment(1) });
-        setCuponValido(null); setCuponInput('');
-      }
       await refresh();
-    } catch (e) { setError(e.message || 'Ocurrió un error.'); }
+    } catch (e) { setError(errMsg(e)); }
     finally { setLoading(false); }
+  }
+
+  // El plan se activa recién cuando Mercado Pago autoriza la suscripción.
+  async function handleSuscribirme(plan) {
+    setLoading(true); setError('');
+    try {
+      const data = await suscripcionApi.crear(espacio.id, { planId: plan.id, periodo, cupon: cuponValido?.id });
+      window.location.href = data.initPoint;
+    } catch (e) { setError(errMsg(e)); setLoading(false); }
   }
 
   async function handleCancelar() {
     setLoading(true); setError('');
     try {
-      await espacioApi.solicitarCancelacion(espacio.id);
+      await suscripcionApi.cancelar(espacio.id);
       await refresh();
       setCancelOpen(false);
-    } catch (e) { setError(e.message || 'Ocurrió un error.'); }
+    } catch (e) { setError(errMsg(e)); }
     finally { setLoading(false); }
   }
 
   async function handleReactivar() {
     setLoading(true); setError('');
     try {
-      await espacioApi.reactivarSuscripcion(espacio.id);
+      await suscripcionApi.reactivar(espacio.id);
       await refresh();
-    } catch (e) { setError(e.message || 'Ocurrió un error.'); }
+    } catch (e) { setError(errMsg(e)); }
     finally { setLoading(false); }
   }
 
-  async function handleUpgrade(plan, periodo, prorrateo) {
+  async function handleCambiarPlan(plan, periodoNuevo) {
     setLoading(true); setError('');
     try {
-      await espacioApi.activarPlan(espacio.id, {
-        planId: resolvePlanId(plan),
-        periodoFacturacion: periodo,
-        precioActual: precioConPeriodo(plan, periodo),
-        proximaRenovacion: proximaRenovacion(periodo),
-      });
+      const data = await suscripcionApi.cambiarPlan(espacio.id, { planId: plan.id, periodo: periodoNuevo });
+      if (data.initPoint) { window.location.href = data.initPoint; return; }
       await refresh();
       setCambiarPlanOpen(false);
-    } catch (e) { setError(e.message || 'Ocurrió un error.'); }
-    finally { setLoading(false); }
+      setLoading(false);
+    } catch (e) { setError(errMsg(e)); setLoading(false); }
   }
-
-  async function handleDowngrade(plan, periodo) {
-    setLoading(true); setError('');
-    try {
-      const renovacion = espacio.proximaRenovacion
-        ? new Date(espacio.proximaRenovacion)
-        : proximaRenovacion(espacio.periodoFacturacion ?? 'mensual');
-      await espacioApi.agendarDowngrade(espacio.id, {
-        planId: plan.id,
-        planNombre: plan.nombre,
-        periodoFacturacion: periodo,
-        precioNuevo: precioConPeriodo(plan, periodo),
-        activaEn: renovacion.toISOString(),
-      });
-      await refresh();
-      setCambiarPlanOpen(false);
-    } catch (e) { setError(e.message || 'Ocurrió un error.'); }
-    finally { setLoading(false); }
-  }
+  const handleUpgrade   = (plan, periodoNuevo) => handleCambiarPlan(plan, periodoNuevo);
+  const handleDowngrade = (plan, periodoNuevo) => handleCambiarPlan(plan, periodoNuevo);
 
   async function handleCancelarDowngrade() {
     setLoading(true); setError('');
     try {
-      await espacioApi.cancelarDowngrade(espacio.id);
+      await suscripcionApi.cancelarCambio(espacio.id);
       await refresh();
-    } catch (e) { setError(e.message || 'Ocurrió un error.'); }
+    } catch (e) { setError(errMsg(e)); }
     finally { setLoading(false); }
   }
 
@@ -2423,12 +2385,27 @@ function TabSuscripcion({ espacio, espacios, refresh }) {
         </div>
       )}
 
-      {/* ── Selector de plan (cuando no hay plan activo) ── */}
-      {!isSuperAdmin && !planActivo && (
+      {/* ── Selector de plan (sin suscripción paga) ── */}
+      {!isSuperAdmin && !suscripta && (
         <div className="bg-surface-100 border border-border rounded-xl p-5">
-          <p className="text-xs text-ink-muted mb-0.5">Plan actual</p>
-          <p className="text-xl font-display text-ink mb-1">Sin plan (modo prueba)</p>
-          <p className="text-sm text-ink-muted mb-4">Elegí un plan y período de facturación.</p>
+          <p className="text-xs text-ink-muted mb-0.5">{trialActivo ? 'Plan elegido para la prueba' : 'Plan'}</p>
+          <p className="text-xl font-display text-ink mb-1">
+            {trialActivo ? (planActivo?.nombre ?? 'Sin plan elegido') : 'Sin suscripción'}
+          </p>
+          {trialActivo && (
+            <p className="text-sm text-ink-muted mb-4">
+              Prueba gratuita — te {trial.diasRestantes === 1 ? 'queda 1 día' : `quedan ${trial.diasRestantes} días`} (hasta el {formatFechaLarga(trial.fin)}).
+              Si te suscribís ahora, el primer cobro será recién al terminar la prueba.
+            </p>
+          )}
+          {!trialActivo && canceladaConAcceso && (
+            <p className="text-sm text-ink-muted mb-4">
+              Tu suscripción fue cancelada. Seguís teniendo acceso hasta el {formatFechaLarga(new Date(espacio.proximaRenovacion))}; si te suscribís de nuevo, el primer cobro será en esa fecha.
+            </p>
+          )}
+          {!trialActivo && !canceladaConAcceso && (
+            <p className="text-sm text-ink-muted mb-4">Tu prueba terminó. Elegí un plan y suscribite con Mercado Pago para seguir usando Antológico.</p>
+          )}
 
           {/* Toggle de período */}
           <div className="flex flex-col gap-2 mb-4">
@@ -2498,13 +2475,28 @@ function TabSuscripcion({ espacio, espacios, refresh }) {
                       </>
                     )}
                   </div>
-                  <button
-                    onClick={() => handleActivarPlan(plan)}
-                    disabled={loading}
-                    className="shrink-0 px-3 py-1.5 text-xs font-semibold bg-primary text-white rounded-md hover:bg-primary/90 disabled:opacity-50"
-                  >
-                    Activar
-                  </button>
+                  <div className="shrink-0 flex flex-col gap-1.5">
+                    <button
+                      onClick={() => handleSuscribirme(plan)}
+                      disabled={loading}
+                      className="px-3 py-1.5 text-xs font-semibold bg-primary text-white rounded-md hover:bg-primary/90 disabled:opacity-50"
+                    >
+                      Suscribirme
+                    </button>
+                    {trialActivo && (
+                      (planActivo?.nombre ?? '').toLowerCase() === (plan.nombre ?? '').toLowerCase() ? (
+                        <span className="text-[11px] text-center text-success font-medium">Elegido</span>
+                      ) : (
+                        <button
+                          onClick={() => handleElegirPlan(plan)}
+                          disabled={loading}
+                          className="px-3 py-1 text-[11px] font-medium text-ink border border-border rounded-md hover:bg-surface-200 disabled:opacity-50"
+                        >
+                          Probar este
+                        </button>
+                      )
+                    )}
+                  </div>
                 </div>
               );
             })}
@@ -2544,33 +2536,8 @@ function TabSuscripcion({ espacio, espacios, refresh }) {
         </div>
       )}
 
-      {/* ── Banner: trial activo con plan elegido ── */}
-      {!isSuperAdmin && planActivo && trialActivo && (() => {
-        const trialEnd = new Date(trialRef);
-        trialEnd.setDate(trialEnd.getDate() + 14);
-        const diasRestantes = Math.max(0, Math.ceil((trialEnd - Date.now()) / 86_400_000));
-        return (
-          <div className="flex items-start gap-4 bg-success/5 border border-success/25 rounded-xl p-5">
-            <div className="w-10 h-10 rounded-lg bg-success/10 flex items-center justify-center shrink-0">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#16a34a" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
-              </svg>
-            </div>
-            <div>
-              <p className="text-sm font-semibold text-ink mb-0.5">
-                Prueba gratuita — {diasRestantes} {diasRestantes === 1 ? 'día restante' : 'días restantes'}
-              </p>
-              <p className="text-xs text-ink-muted leading-relaxed">
-                Tu período de prueba termina el <strong className="text-ink">{formatFechaLarga(trialEnd)}</strong>.
-                El primer cobro del plan <strong className="text-ink">{planActivo.nombre}</strong> será recién en la próxima renovación ({formatFechaLarga(fechaRenovacion)}).
-              </p>
-            </div>
-          </div>
-        );
-      })()}
-
-      {/* ── Resumen de facturación (cuando hay plan activo) ── */}
-      {!isSuperAdmin && planActivo && (
+      {/* ── Resumen de facturación (suscripción paga) ── */}
+      {!isSuperAdmin && suscripta && planActivo && (
       <div className="bg-surface-100 border border-border rounded-xl p-5">
         <div className="flex items-baseline justify-between gap-3 mb-1">
           <div>
@@ -2624,17 +2591,19 @@ function TabSuscripcion({ espacio, espacios, refresh }) {
         })()}
 
         {/* Botón cambiar plan */}
-        <button
-          onClick={() => { setCambiarPlanOpen(true); setError(''); }}
-          className="mt-4 self-start px-4 py-2 text-sm font-medium text-ink border border-border rounded-md hover:bg-surface-200 transition-colors"
-        >
-          Cambiar plan
-        </button>
+        {activa && !espacio.downgradePendiente && (
+          <button
+            onClick={() => { setCambiarPlanOpen(true); setError(''); }}
+            className="mt-4 self-start px-4 py-2 text-sm font-medium text-ink border border-border rounded-md hover:bg-surface-200 transition-colors"
+          >
+            Cambiar plan
+          </button>
+        )}
       </div>
       )}
 
       {/* ── Downgrade pendiente banner ── */}
-      {!isSuperAdmin && planActivo && espacio.downgradePendiente && (
+      {!isSuperAdmin && suscripta && espacio.downgradePendiente && (
         <div className="bg-amber-50 border border-amber-200 rounded-xl p-5">
           <div className="flex items-start gap-3">
             <span className="text-amber-600 mt-0.5 shrink-0 text-lg">⏳</span>
@@ -2657,7 +2626,7 @@ function TabSuscripcion({ espacio, espacios, refresh }) {
       )}
 
       {/* ── Espacios adicionales (solo plan Estudio, fuera del trial) ── */}
-      {isEstudio && !trialActivo && (
+      {isEstudio && suscripta && (
         <div className="bg-surface-100 border border-border rounded-xl p-5">
           <h2 className="font-semibold text-sm text-ink mb-1">Espacios adicionales</h2>
           <p className="text-xs text-ink-muted mb-3">
@@ -2697,7 +2666,7 @@ function TabSuscripcion({ espacio, espacios, refresh }) {
 
 
       {/* ── Estado de la suscripción (solo con plan activo, no admin) ── */}
-      {!isSuperAdmin && planActivo && <div className="bg-surface-100 border border-border rounded-xl p-5">
+      {!isSuperAdmin && suscripta && <div className="bg-surface-100 border border-border rounded-xl p-5">
         <h2 className="font-semibold text-sm text-ink mb-3">Estado de la suscripción</h2>
         {pendiente ? (
           <div className="flex flex-col gap-4">
@@ -2717,7 +2686,7 @@ function TabSuscripcion({ espacio, espacios, refresh }) {
           </div>
         ) : (
           <div className="flex flex-col gap-3">
-            <p className="text-sm text-ink-muted">Tu suscripción está activa. Podés cancelarla en cualquier momento.</p>
+            <p className="text-sm text-ink-muted">Tu suscripción está activa y se debita automáticamente con Mercado Pago. Podés cancelarla en cualquier momento.</p>
             <button onClick={() => setCancelOpen(true)}
               className="self-start px-4 py-2 text-sm font-medium text-danger border border-danger/30 rounded-md hover:bg-danger/5 transition-colors">
               Cancelar suscripción
@@ -2754,7 +2723,7 @@ function TabSuscripcion({ espacio, espacios, refresh }) {
           onClose={() => setAgregarOpen(false)}
         />
       )}
-      {cambiarPlanOpen && planActivo && (
+      {cambiarPlanOpen && activa && planActivo && (
         <CambiarPlanModal
           espacio={espacio}
           planes={planesDB}
@@ -2778,6 +2747,7 @@ export default function Configuracion() {
   const [tab, setTab] = useState(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get('mp')) return 'cobros';
+    if (params.get('sub_ref') || params.get('tab') === 'suscripcion') return 'suscripcion';
     return sessionStorage.getItem('config_tab') || 'espacio';
   });
 

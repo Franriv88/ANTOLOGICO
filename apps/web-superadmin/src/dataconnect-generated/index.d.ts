@@ -63,16 +63,21 @@ export enum TipoWorkshop {
 
 
 
-export interface ActivarPlanData {
+export interface AdminActualizarSuscripcionData {
   espacio_update?: Espacio_Key | null;
 }
 
-export interface ActivarPlanVariables {
+export interface AdminActualizarSuscripcionVariables {
   id: UUIDString;
-  planId: UUIDString;
-  periodoFacturacion: string;
-  precioActual: number;
-  proximaRenovacion: TimestampString;
+  suscripcionEstado?: string | null;
+  mpPreapprovalId?: string | null;
+  planId?: UUIDString | null;
+  periodoFacturacion?: string | null;
+  precioActual?: number | null;
+  proximaRenovacion?: TimestampString | null;
+  cancelacionPendiente?: boolean | null;
+  cuponAplicado?: unknown | null;
+  downgradePendiente?: unknown | null;
 }
 
 export interface AdminCreateEspacioMigrateData {
@@ -153,6 +158,38 @@ export interface AdminGetEspacioOwnerData {
 }
 
 export interface AdminGetEspacioOwnerVariables {
+  id: UUIDString;
+}
+
+export interface AdminGetEspacioSuscripcionData {
+  espacio?: {
+    id: UUIDString;
+    nombre: string;
+    estado: EstadoEspacio;
+    isSuperAdmin: boolean;
+    trialStartedAt?: TimestampString | null;
+    createdAt: TimestampString;
+    suscripcionEstado?: string | null;
+    mpPreapprovalId?: string | null;
+    periodoFacturacion?: string | null;
+    precioActual?: number | null;
+    proximaRenovacion?: TimestampString | null;
+    cancelacionPendiente: boolean;
+    cuponAplicado?: unknown | null;
+    downgradePendiente?: unknown | null;
+    plan?: {
+      id: UUIDString;
+      nombre: string;
+    } & Plan_Key;
+    profesional: {
+      uid: string;
+      nombre: string;
+      email: string;
+    } & Profesional_Key;
+  } & Espacio_Key;
+}
+
+export interface AdminGetEspacioSuscripcionVariables {
   id: UUIDString;
 }
 
@@ -297,6 +334,19 @@ export interface AdminListAllWorkshopsData {
   } & Workshop_Key)[];
 }
 
+export interface AdminListEspaciosConSuscripcionData {
+  espacios: ({
+    id: UUIDString;
+  } & Espacio_Key)[];
+}
+
+export interface AdminListPlanesSqlData {
+  planes: ({
+    id: UUIDString;
+    nombre: string;
+  } & Plan_Key)[];
+}
+
 export interface AdminListReservasByPagoData {
   reservas: ({
     id: UUIDString;
@@ -328,23 +378,6 @@ export interface AdminUpsertProfesionalVariables {
   uid: string;
   nombre: string;
   email: string;
-}
-
-export interface AgendarDowngradeData {
-  espacio_update?: Espacio_Key | null;
-}
-
-export interface AgendarDowngradeVariables {
-  id: UUIDString;
-  downgradePendiente: unknown;
-}
-
-export interface CancelarDowngradeData {
-  espacio_update?: Espacio_Key | null;
-}
-
-export interface CancelarDowngradeVariables {
-  id: UUIDString;
 }
 
 export interface CancelarMiReservaData {
@@ -467,6 +500,17 @@ export interface Dominio_Key {
   __typename?: 'Dominio_Key';
 }
 
+export interface ElegirPlanData {
+  espacio_update?: Espacio_Key | null;
+}
+
+export interface ElegirPlanVariables {
+  id: UUIDString;
+  planId: UUIDString;
+  periodoFacturacion: string;
+  precioActual: number;
+}
+
 export interface Espacio_Key {
   id: UUIDString;
   __typename?: 'Espacio_Key';
@@ -512,6 +556,7 @@ export interface GetMyEspacioData {
     proximaRenovacion?: TimestampString | null;
     downgradePendiente?: unknown | null;
     cuponAplicado?: unknown | null;
+    suscripcionEstado?: string | null;
     rubro?: {
       id: UUIDString;
       nombre: string;
@@ -667,6 +712,7 @@ export interface ListMyEspaciosData {
     proximaRenovacion?: TimestampString | null;
     downgradePendiente?: unknown | null;
     cuponAplicado?: unknown | null;
+    suscripcionEstado?: string | null;
     rubro?: {
       id: UUIDString;
       nombre: string;
@@ -938,14 +984,6 @@ export interface Profesional_Key {
   __typename?: 'Profesional_Key';
 }
 
-export interface ReactivarSuscripcionEspacioData {
-  espacio_update?: Espacio_Key | null;
-}
-
-export interface ReactivarSuscripcionEspacioVariables {
-  id: UUIDString;
-}
-
 export interface Reserva_Key {
   id: UUIDString;
   __typename?: 'Reserva_Key';
@@ -986,26 +1024,9 @@ export interface SearchMyWorkshopsVariables {
   q: string;
 }
 
-export interface SolicitarCancelacionEspacioData {
-  espacio_update?: Espacio_Key | null;
-}
-
-export interface SolicitarCancelacionEspacioVariables {
-  id: UUIDString;
-}
-
 export interface SuperAdmin_Key {
   uid: string;
   __typename?: 'SuperAdmin_Key';
-}
-
-export interface UpdateCuponAplicadoData {
-  espacio_update?: Espacio_Key | null;
-}
-
-export interface UpdateCuponAplicadoVariables {
-  id: UUIDString;
-  cuponAplicado?: unknown | null;
 }
 
 export interface UpdateEspacioCobrosData {
@@ -1147,54 +1168,6 @@ export const upsertProfesionalRef: UpsertProfesionalRef;
 
 export function upsertProfesional(vars: UpsertProfesionalVariables): MutationPromise<UpsertProfesionalData, UpsertProfesionalVariables>;
 export function upsertProfesional(dc: DataConnect, vars: UpsertProfesionalVariables): MutationPromise<UpsertProfesionalData, UpsertProfesionalVariables>;
-
-interface ActivarPlanRef {
-  /* Allow users to create refs without passing in DataConnect */
-  (vars: ActivarPlanVariables): MutationRef<ActivarPlanData, ActivarPlanVariables>;
-  /* Allow users to pass in custom DataConnect instances */
-  (dc: DataConnect, vars: ActivarPlanVariables): MutationRef<ActivarPlanData, ActivarPlanVariables>;
-  operationName: string;
-}
-export const activarPlanRef: ActivarPlanRef;
-
-export function activarPlan(vars: ActivarPlanVariables): MutationPromise<ActivarPlanData, ActivarPlanVariables>;
-export function activarPlan(dc: DataConnect, vars: ActivarPlanVariables): MutationPromise<ActivarPlanData, ActivarPlanVariables>;
-
-interface AgendarDowngradeRef {
-  /* Allow users to create refs without passing in DataConnect */
-  (vars: AgendarDowngradeVariables): MutationRef<AgendarDowngradeData, AgendarDowngradeVariables>;
-  /* Allow users to pass in custom DataConnect instances */
-  (dc: DataConnect, vars: AgendarDowngradeVariables): MutationRef<AgendarDowngradeData, AgendarDowngradeVariables>;
-  operationName: string;
-}
-export const agendarDowngradeRef: AgendarDowngradeRef;
-
-export function agendarDowngrade(vars: AgendarDowngradeVariables): MutationPromise<AgendarDowngradeData, AgendarDowngradeVariables>;
-export function agendarDowngrade(dc: DataConnect, vars: AgendarDowngradeVariables): MutationPromise<AgendarDowngradeData, AgendarDowngradeVariables>;
-
-interface CancelarDowngradeRef {
-  /* Allow users to create refs without passing in DataConnect */
-  (vars: CancelarDowngradeVariables): MutationRef<CancelarDowngradeData, CancelarDowngradeVariables>;
-  /* Allow users to pass in custom DataConnect instances */
-  (dc: DataConnect, vars: CancelarDowngradeVariables): MutationRef<CancelarDowngradeData, CancelarDowngradeVariables>;
-  operationName: string;
-}
-export const cancelarDowngradeRef: CancelarDowngradeRef;
-
-export function cancelarDowngrade(vars: CancelarDowngradeVariables): MutationPromise<CancelarDowngradeData, CancelarDowngradeVariables>;
-export function cancelarDowngrade(dc: DataConnect, vars: CancelarDowngradeVariables): MutationPromise<CancelarDowngradeData, CancelarDowngradeVariables>;
-
-interface UpdateCuponAplicadoRef {
-  /* Allow users to create refs without passing in DataConnect */
-  (vars: UpdateCuponAplicadoVariables): MutationRef<UpdateCuponAplicadoData, UpdateCuponAplicadoVariables>;
-  /* Allow users to pass in custom DataConnect instances */
-  (dc: DataConnect, vars: UpdateCuponAplicadoVariables): MutationRef<UpdateCuponAplicadoData, UpdateCuponAplicadoVariables>;
-  operationName: string;
-}
-export const updateCuponAplicadoRef: UpdateCuponAplicadoRef;
-
-export function updateCuponAplicado(vars: UpdateCuponAplicadoVariables): MutationPromise<UpdateCuponAplicadoData, UpdateCuponAplicadoVariables>;
-export function updateCuponAplicado(dc: DataConnect, vars: UpdateCuponAplicadoVariables): MutationPromise<UpdateCuponAplicadoData, UpdateCuponAplicadoVariables>;
 
 interface CreateEspacioRef {
   /* Allow users to create refs without passing in DataConnect */
@@ -1339,30 +1312,6 @@ export const deleteWorkshopRef: DeleteWorkshopRef;
 
 export function deleteWorkshop(vars: DeleteWorkshopVariables): MutationPromise<DeleteWorkshopData, DeleteWorkshopVariables>;
 export function deleteWorkshop(dc: DataConnect, vars: DeleteWorkshopVariables): MutationPromise<DeleteWorkshopData, DeleteWorkshopVariables>;
-
-interface SolicitarCancelacionEspacioRef {
-  /* Allow users to create refs without passing in DataConnect */
-  (vars: SolicitarCancelacionEspacioVariables): MutationRef<SolicitarCancelacionEspacioData, SolicitarCancelacionEspacioVariables>;
-  /* Allow users to pass in custom DataConnect instances */
-  (dc: DataConnect, vars: SolicitarCancelacionEspacioVariables): MutationRef<SolicitarCancelacionEspacioData, SolicitarCancelacionEspacioVariables>;
-  operationName: string;
-}
-export const solicitarCancelacionEspacioRef: SolicitarCancelacionEspacioRef;
-
-export function solicitarCancelacionEspacio(vars: SolicitarCancelacionEspacioVariables): MutationPromise<SolicitarCancelacionEspacioData, SolicitarCancelacionEspacioVariables>;
-export function solicitarCancelacionEspacio(dc: DataConnect, vars: SolicitarCancelacionEspacioVariables): MutationPromise<SolicitarCancelacionEspacioData, SolicitarCancelacionEspacioVariables>;
-
-interface ReactivarSuscripcionEspacioRef {
-  /* Allow users to create refs without passing in DataConnect */
-  (vars: ReactivarSuscripcionEspacioVariables): MutationRef<ReactivarSuscripcionEspacioData, ReactivarSuscripcionEspacioVariables>;
-  /* Allow users to pass in custom DataConnect instances */
-  (dc: DataConnect, vars: ReactivarSuscripcionEspacioVariables): MutationRef<ReactivarSuscripcionEspacioData, ReactivarSuscripcionEspacioVariables>;
-  operationName: string;
-}
-export const reactivarSuscripcionEspacioRef: ReactivarSuscripcionEspacioRef;
-
-export function reactivarSuscripcionEspacio(vars: ReactivarSuscripcionEspacioVariables): MutationPromise<ReactivarSuscripcionEspacioData, ReactivarSuscripcionEspacioVariables>;
-export function reactivarSuscripcionEspacio(dc: DataConnect, vars: ReactivarSuscripcionEspacioVariables): MutationPromise<ReactivarSuscripcionEspacioData, ReactivarSuscripcionEspacioVariables>;
 
 interface CancelarReservaRef {
   /* Allow users to create refs without passing in DataConnect */
@@ -1555,6 +1504,30 @@ export const markReservaUnpaidRef: MarkReservaUnpaidRef;
 
 export function markReservaUnpaid(vars: MarkReservaUnpaidVariables): MutationPromise<MarkReservaUnpaidData, MarkReservaUnpaidVariables>;
 export function markReservaUnpaid(dc: DataConnect, vars: MarkReservaUnpaidVariables): MutationPromise<MarkReservaUnpaidData, MarkReservaUnpaidVariables>;
+
+interface ElegirPlanRef {
+  /* Allow users to create refs without passing in DataConnect */
+  (vars: ElegirPlanVariables): MutationRef<ElegirPlanData, ElegirPlanVariables>;
+  /* Allow users to pass in custom DataConnect instances */
+  (dc: DataConnect, vars: ElegirPlanVariables): MutationRef<ElegirPlanData, ElegirPlanVariables>;
+  operationName: string;
+}
+export const elegirPlanRef: ElegirPlanRef;
+
+export function elegirPlan(vars: ElegirPlanVariables): MutationPromise<ElegirPlanData, ElegirPlanVariables>;
+export function elegirPlan(dc: DataConnect, vars: ElegirPlanVariables): MutationPromise<ElegirPlanData, ElegirPlanVariables>;
+
+interface AdminActualizarSuscripcionRef {
+  /* Allow users to create refs without passing in DataConnect */
+  (vars: AdminActualizarSuscripcionVariables): MutationRef<AdminActualizarSuscripcionData, AdminActualizarSuscripcionVariables>;
+  /* Allow users to pass in custom DataConnect instances */
+  (dc: DataConnect, vars: AdminActualizarSuscripcionVariables): MutationRef<AdminActualizarSuscripcionData, AdminActualizarSuscripcionVariables>;
+  operationName: string;
+}
+export const adminActualizarSuscripcionRef: AdminActualizarSuscripcionRef;
+
+export function adminActualizarSuscripcion(vars: AdminActualizarSuscripcionVariables): MutationPromise<AdminActualizarSuscripcionData, AdminActualizarSuscripcionVariables>;
+export function adminActualizarSuscripcion(dc: DataConnect, vars: AdminActualizarSuscripcionVariables): MutationPromise<AdminActualizarSuscripcionData, AdminActualizarSuscripcionVariables>;
 
 interface ListReservasByEspacioRef {
   /* Allow users to create refs without passing in DataConnect */
@@ -1843,4 +1816,40 @@ export const adminGetEspacioOwnerRef: AdminGetEspacioOwnerRef;
 
 export function adminGetEspacioOwner(vars: AdminGetEspacioOwnerVariables, options?: ExecuteQueryOptions): QueryPromise<AdminGetEspacioOwnerData, AdminGetEspacioOwnerVariables>;
 export function adminGetEspacioOwner(dc: DataConnect, vars: AdminGetEspacioOwnerVariables, options?: ExecuteQueryOptions): QueryPromise<AdminGetEspacioOwnerData, AdminGetEspacioOwnerVariables>;
+
+interface AdminGetEspacioSuscripcionRef {
+  /* Allow users to create refs without passing in DataConnect */
+  (vars: AdminGetEspacioSuscripcionVariables): QueryRef<AdminGetEspacioSuscripcionData, AdminGetEspacioSuscripcionVariables>;
+  /* Allow users to pass in custom DataConnect instances */
+  (dc: DataConnect, vars: AdminGetEspacioSuscripcionVariables): QueryRef<AdminGetEspacioSuscripcionData, AdminGetEspacioSuscripcionVariables>;
+  operationName: string;
+}
+export const adminGetEspacioSuscripcionRef: AdminGetEspacioSuscripcionRef;
+
+export function adminGetEspacioSuscripcion(vars: AdminGetEspacioSuscripcionVariables, options?: ExecuteQueryOptions): QueryPromise<AdminGetEspacioSuscripcionData, AdminGetEspacioSuscripcionVariables>;
+export function adminGetEspacioSuscripcion(dc: DataConnect, vars: AdminGetEspacioSuscripcionVariables, options?: ExecuteQueryOptions): QueryPromise<AdminGetEspacioSuscripcionData, AdminGetEspacioSuscripcionVariables>;
+
+interface AdminListEspaciosConSuscripcionRef {
+  /* Allow users to create refs without passing in DataConnect */
+  (): QueryRef<AdminListEspaciosConSuscripcionData, undefined>;
+  /* Allow users to pass in custom DataConnect instances */
+  (dc: DataConnect): QueryRef<AdminListEspaciosConSuscripcionData, undefined>;
+  operationName: string;
+}
+export const adminListEspaciosConSuscripcionRef: AdminListEspaciosConSuscripcionRef;
+
+export function adminListEspaciosConSuscripcion(options?: ExecuteQueryOptions): QueryPromise<AdminListEspaciosConSuscripcionData, undefined>;
+export function adminListEspaciosConSuscripcion(dc: DataConnect, options?: ExecuteQueryOptions): QueryPromise<AdminListEspaciosConSuscripcionData, undefined>;
+
+interface AdminListPlanesSqlRef {
+  /* Allow users to create refs without passing in DataConnect */
+  (): QueryRef<AdminListPlanesSqlData, undefined>;
+  /* Allow users to pass in custom DataConnect instances */
+  (dc: DataConnect): QueryRef<AdminListPlanesSqlData, undefined>;
+  operationName: string;
+}
+export const adminListPlanesSqlRef: AdminListPlanesSqlRef;
+
+export function adminListPlanesSql(options?: ExecuteQueryOptions): QueryPromise<AdminListPlanesSqlData, undefined>;
+export function adminListPlanesSql(dc: DataConnect, options?: ExecuteQueryOptions): QueryPromise<AdminListPlanesSqlData, undefined>;
 

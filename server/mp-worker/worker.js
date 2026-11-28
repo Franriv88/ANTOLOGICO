@@ -6,6 +6,8 @@ const CORS = {
 
 const REDIRECT_URI   = 'https://antologico-mp.franriv2388.workers.dev/oauth/callback';
 const CONFIRM_URL    = 'https://us-central1-antologico.cloudfunctions.net/mpConfirmarPago';
+const SUSCRIPCION_URL = 'https://us-central1-antologico.cloudfunctions.net/mpSuscripcionWebhook';
+const SUB_REF_RE     = /^(su|pc)_[a-f0-9]{32}$/;
 const APP_SCHEME     = 'antologico';
 const APP_PACKAGE    = 'app.antologico.android';
 const REF_RE         = /^bk_[a-f0-9]{32}$/;
@@ -310,102 +312,191 @@ function retornoApp(request) {
 </body></html>`);
 }
 
-// ── Suscripciones recurrentes (Preapproval) ─────────────────────────────────
+// ── Suscripciones de tenants a Antológico (cuenta de la plataforma) ────────
+// Se usan planes de suscripción (preapproval_plan): el tenant paga con la cuenta
+// de Mercado Pago que quiera, sin depender de su email de Antológico.
 
-async function crearSuscripcion(request, env) {
-  const { reason, amount, frequency, frequencyType, payerEmail, externalReference, backUrl } = await request.json();
-  const accessToken = env.MP_ACCESS_TOKEN;
-
-  const body = {
-    reason,
-    external_reference: externalReference,
-    auto_recurring: {
-      frequency:          Number(frequency),
-      frequency_type:     frequencyType || 'months',
-      transaction_amount: Number(amount),
-      currency_id:        'ARS',
-    },
-    back_url: backUrl,
+function summarizePreapproval(p) {
+  return {
+    id:                  p.id,
+    status:              p.status,
+    preapproval_plan_id: p.preapproval_plan_id ?? null,
+    next_payment_date:   p.next_payment_date ?? null,
+    transaction_amount:  p.auto_recurring?.transaction_amount ?? null,
+    frequency:           p.auto_recurring?.frequency ?? null,
+    reason:              p.reason ?? null,
+    date_created:        p.date_created ?? null,
   };
-  if (payerEmail) body.payer_email = payerEmail;
-
-  const mpRes = await fetch('https://api.mercadopago.com/preapproval', {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${accessToken}`,
-      'Content-Type':  'application/json',
-    },
-    body: JSON.stringify(body),
-  });
-
-  const data = await mpRes.json();
-  if (!mpRes.ok) {
-    console.error('MP /preapproval error', mpRes.status, JSON.stringify(data));
-    return json({ error: data.message ?? 'Error al crear suscripción' }, 500);
-  }
-
-  if (data.id && externalReference) {
-    await env.MP_TENANTS.put(`sub:${data.id}`, JSON.stringify({
-      externalReference,
-      status: data.status,
-      createdAt: new Date().toISOString(),
-    }));
-  }
-
-  return json({
-    preapprovalId: data.id,
-    initPoint:     data.init_point,
-    status:        data.status,
-  });
 }
 
-async function verificarSuscripcion(request, env) {
-  const { searchParams } = new URL(request.url);
-  const preapprovalId = searchParams.get('preapprovalId');
-  if (!preapprovalId) return json({ error: 'Missing preapprovalId' }, 400);
-
-  const accessToken = env.MP_ACCESS_TOKEN;
-  const mpRes = await fetch(`https://api.mercadopago.com/preapproval/${preapprovalId}`, {
-    headers: { 'Authorization': `Bearer ${accessToken}` },
+async function mpPlatform(env, path, init = {}) {
+  const res = await fetch(`https://api.mercadopago.com${path}`, {
+    ...init,
+    headers: {
+      'Authorization': `Bearer ${env.MP_ACCESS_TOKEN}`,
+      'Content-Type':  'application/json',
+      ...(init.headers || {}),
+    },
   });
+  const data = await res.json().catch(() => ({}));
+  return { ok: res.ok, status: res.status, data };
+}
 
-  const data = await mpRes.json();
-  if (!mpRes.ok) return json({ error: data.message ?? 'Error al verificar suscripción' }, 500);
+async function internalSuscripcionPlan(request, env) {
+  const { ref, reason, amount, frequency, freeTrialDias, backUrl } = await request.json();
+  if (!SUB_REF_RE.test(ref || '') || !(Number(amount) > 0) || !backUrl) return json({ error: 'bad_request' }, 400);
+  const autoRecurring = {
+    frequency:          Number(frequency),
+    frequency_type:     'months',
+    transaction_amount: Number(amount),
+    currency_id:        'ARS',
+  };
+  if (Number(freeTrialDias) > 0) autoRecurring.free_trial = { frequency: Number(freeTrialDias), frequency_type: 'days' };
 
-  return json({
-    preapprovalId: data.id,
-    status:        data.status,
-    payerEmail:    data.payer_email,
-    reason:        data.reason,
-    externalReference: data.external_reference,
-    nextPaymentDate:   data.next_payment_date,
+  const r = await mpPlatform(env, '/preapproval_plan', {
+    method: 'POST',
+    headers: { 'X-Idempotency-Key': `plan-${ref}` },
+    body: JSON.stringify({ reason: String(reason).slice(0, 250), auto_recurring: autoRecurring, back_url: backUrl }),
   });
+  if (!r.ok) {
+    console.error('MP /preapproval_plan error', r.status, JSON.stringify(r.data));
+    return json({ error: r.data.message ?? 'No se pudo crear la suscripción' }, 502);
+  }
+  return json({ planMpId: r.data.id, initPoint: r.data.init_point });
+}
+
+async function internalSuscripcionGet(request, env) {
+  const { preapprovalId } = await request.json();
+  if (!preapprovalId) return json({ error: 'bad_request' }, 400);
+  const r = await mpPlatform(env, `/preapproval/${encodeURIComponent(preapprovalId)}`);
+  if (r.status === 404) return json({ preapproval: null });
+  if (!r.ok) return json({ error: `get_${r.status}` }, 502);
+  return json({ preapproval: summarizePreapproval(r.data) });
+}
+
+async function internalSuscripcionBuscar(request, env) {
+  const { planMpId } = await request.json();
+  if (!planMpId) return json({ error: 'bad_request' }, 400);
+  const r = await mpPlatform(env, `/preapproval/search?preapproval_plan_id=${encodeURIComponent(planMpId)}&sort=date_created:desc&limit=20`);
+  if (!r.ok) return json({ error: `search_${r.status}` }, 502);
+  const results = (r.data.results ?? []).filter(p => p.preapproval_plan_id === planMpId);
+  const pick = results.find(p => p.status === 'authorized') ?? results[0] ?? null;
+  return json({ preapproval: pick ? summarizePreapproval(pick) : null });
+}
+
+async function internalSuscripcionUpdate(request, env) {
+  const { preapprovalId, status, amount } = await request.json();
+  if (!preapprovalId || (!status && !(Number(amount) > 0))) return json({ error: 'bad_request' }, 400);
+  if (status && !['paused', 'authorized', 'cancelled'].includes(status)) return json({ error: 'bad_status' }, 400);
+  const body = {};
+  if (status) body.status = status;
+  if (Number(amount) > 0) body.auto_recurring = { transaction_amount: Number(amount), currency_id: 'ARS' };
+  const r = await mpPlatform(env, `/preapproval/${encodeURIComponent(preapprovalId)}`, { method: 'PUT', body: JSON.stringify(body) });
+  if (!r.ok) {
+    console.error('MP PUT /preapproval error', preapprovalId, r.status, JSON.stringify(r.data));
+    return json({ error: r.data.message ?? 'update_failed' }, 502);
+  }
+  return json({ preapproval: summarizePreapproval(r.data) });
+}
+
+// Cobro único en la cuenta de la plataforma (diferencia proporcional de un upgrade).
+async function internalPreferenciaPlataforma(request, env) {
+  const { ref, title, amount, backUrl } = await request.json();
+  if (!SUB_REF_RE.test(ref || '') || !(Number(amount) > 0) || !backUrl) return json({ error: 'bad_request' }, 400);
+  const origin = new URL(request.url).origin;
+  const now = Date.now();
+  const body = {
+    items: [{ title: String(title).slice(0, 250), quantity: 1, unit_price: Number(amount), currency_id: 'ARS' }],
+    external_reference: ref,
+    notification_url:   `${origin}/webhook?platform=1`,
+    back_urls:          { success: backUrl, failure: backUrl, pending: backUrl },
+    expires:              true,
+    expiration_date_from: new Date(now - 60000).toISOString(),
+    expiration_date_to:   new Date(now + PREFERENCE_TTL_MS).toISOString(),
+  };
+  if (backUrl.startsWith('https://')) body.auto_return = 'approved';
+  const r = await mpPlatform(env, '/checkout/preferences', {
+    method: 'POST', headers: { 'X-Idempotency-Key': `pref-${ref}` }, body: JSON.stringify(body),
+  });
+  if (!r.ok) {
+    console.error('MP platform preference error', r.status, JSON.stringify(r.data));
+    return json({ error: r.data.message ?? 'Error al crear el cobro' }, 502);
+  }
+  return json({ preferenceId: r.data.id, initPoint: r.data.init_point });
+}
+
+async function internalBuscarPagoPlataforma(request, env) {
+  const { ref } = await request.json();
+  if (!SUB_REF_RE.test(ref || '')) return json({ error: 'bad_request' }, 400);
+  const r = await mpPlatform(env, `/v1/payments/search?external_reference=${encodeURIComponent(ref)}&sort=date_created&criteria=desc&limit=20`);
+  if (!r.ok) return json({ error: `search_${r.status}` }, 502);
+  const results = r.data.results ?? [];
+  const pick = results.find(p => p.status === 'approved') ?? results[0] ?? null;
+  return json({ payment: pick ? summarizePayment(pick) : null });
+}
+
+async function internalReembolsarPlataforma(request, env) {
+  const { paymentId } = await request.json();
+  if (!paymentId) return json({ error: 'bad_request' }, 400);
+  const cur = await mpPlatform(env, `/v1/payments/${encodeURIComponent(paymentId)}`);
+  if (cur.ok && cur.data.status === 'refunded') return json({ ok: true, alreadyRefunded: true });
+  const r = await mpPlatform(env, `/v1/payments/${encodeURIComponent(paymentId)}/refunds`, {
+    method: 'POST', headers: { 'X-Idempotency-Key': `refund-${paymentId}` }, body: '{}',
+  });
+  if (!r.ok) {
+    console.error('MP platform refund error', paymentId, r.status, JSON.stringify(r.data));
+    return json({ error: r.data.message ?? 'refund_failed' }, 502);
+  }
+  return json({ ok: true });
+}
+
+async function forwardSuscripcion(env, payload) {
+  const res = await fetch(SUSCRIPCION_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Internal-Secret': env.INTERNAL_SECRET },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    console.error('mpSuscripcionWebhook failed', res.status, await res.text().catch(() => ''));
+    return new Response('Retry', { status: 500 });
+  }
+  return new Response('OK', { status: 200 });
 }
 
 // ── Webhook ──────────────────────────────────────────────────────────────────
 
-async function handleSubscriptionNotification(env, id) {
-  const mpRes = await fetch(`https://api.mercadopago.com/preapproval/${id}`, {
-    headers: { 'Authorization': `Bearer ${env.MP_ACCESS_TOKEN}` },
-  });
-  if (!mpRes.ok) return;
-  const sub = await mpRes.json();
-  await env.MP_TENANTS.put(`sub:${sub.id}`, JSON.stringify({
-    externalReference: sub.external_reference,
-    status:            sub.status,
-    payerEmail:        sub.payer_email,
-    nextPaymentDate:   sub.next_payment_date,
-    updatedAt:         new Date().toISOString(),
-  }));
-  console.log(`Subscription ${sub.id} updated to ${sub.status}`);
+async function handleSubscriptionNotification(env, preapprovalId) {
+  const r = await mpPlatform(env, `/preapproval/${encodeURIComponent(preapprovalId)}`);
+  if (r.status === 404) return new Response('OK', { status: 200 });
+  if (!r.ok) return new Response('MP unavailable', { status: 502 });
+  return forwardSuscripcion(env, { preapproval: summarizePreapproval(r.data) });
+}
+
+async function handleAuthorizedPaymentNotification(env, id) {
+  const r = await mpPlatform(env, `/authorized_payments/${encodeURIComponent(id)}`);
+  if (r.status === 404) return new Response('OK', { status: 200 });
+  if (!r.ok) return new Response('MP unavailable', { status: 502 });
+  const preapprovalId = r.data.preapproval_id;
+  if (!preapprovalId) return new Response('OK', { status: 200 });
+  return handleSubscriptionNotification(env, preapprovalId);
+}
+
+async function handlePlatformPaymentNotification(env, paymentId) {
+  const r = await mpPlatform(env, `/v1/payments/${encodeURIComponent(paymentId)}`);
+  if (r.status === 404) return new Response('OK', { status: 200 });
+  if (!r.ok) return new Response('MP unavailable', { status: 502 });
+  const payment = summarizePayment(r.data);
+  if (!SUB_REF_RE.test(payment.external_reference || '')) return new Response('OK', { status: 200 });
+  return forwardSuscripcion(env, { payment });
 }
 
 // Nunca confiamos en el cuerpo del webhook: el pago se vuelve a leer de la API
 // de Mercado Pago con el token del tenant antes de reenviarlo a Firebase.
 async function handlePaymentNotification(env, url, body, paymentId) {
+  if (url.searchParams.get('platform') === '1') return handlePlatformPaymentNotification(env, paymentId);
   let tenantId = url.searchParams.get('tenant');
   if (!tenantId && body.user_id) tenantId = await env.MP_TENANTS.get(`mpuser:${body.user_id}`);
-  if (!tenantId) return new Response('OK', { status: 200 });
+  if (!tenantId) return handlePlatformPaymentNotification(env, paymentId);
 
   const token = await getTenantToken(env, tenantId);
   if (!token) return new Response('OK', { status: 200 });
@@ -439,10 +530,8 @@ async function webhookHandler(request, env) {
   console.log('Webhook received', type, id, url.searchParams.get('tenant') || '');
 
   if (!id) return new Response('OK', { status: 200 });
-  if (type === 'subscription_preapproval') {
-    await handleSubscriptionNotification(env, id);
-    return new Response('OK', { status: 200 });
-  }
+  if (type === 'subscription_preapproval' || type === 'preapproval') return handleSubscriptionNotification(env, id);
+  if (type === 'subscription_authorized_payment') return handleAuthorizedPaymentNotification(env, id);
   if (type === 'payment') return handlePaymentNotification(env, url, body, id);
   return new Response('OK', { status: 200 });
 }
@@ -455,6 +544,13 @@ const INTERNAL_ROUTES = {
   '/internal/preferencia-taller': internalPreferenciaTaller,
   '/internal/buscar-pago':        internalBuscarPago,
   '/internal/reembolsar':         internalReembolsar,
+  '/internal/suscripcion-plan':   internalSuscripcionPlan,
+  '/internal/suscripcion-get':    internalSuscripcionGet,
+  '/internal/suscripcion-buscar': internalSuscripcionBuscar,
+  '/internal/suscripcion-update': internalSuscripcionUpdate,
+  '/internal/preferencia-plataforma':  internalPreferenciaPlataforma,
+  '/internal/buscar-pago-plataforma':  internalBuscarPagoPlataforma,
+  '/internal/reembolsar-plataforma':   internalReembolsarPlataforma,
 };
 
 export default {
@@ -467,7 +563,7 @@ export default {
       if (pathname === '/oauth/connect')        return oauthConnectLegacy(env);
       if (pathname === '/oauth/callback')       return oauthCallback(request, env);
       if (pathname === '/tenant-mp-config')     return getTenantMpConfig(request, env);
-      if (pathname === '/suscripcion-status')   return verificarSuscripcion(request, env);
+      if (pathname === '/suscripcion-status')   return json({ error: 'Recargá la página para continuar.' }, 410);
       if (pathname === '/retorno-app')          return retornoApp(request);
     }
 
@@ -476,7 +572,7 @@ export default {
         if (!internalOk(request, env)) return json({ error: 'unauthorized' }, 401);
         return INTERNAL_ROUTES[pathname](request, env);
       }
-      if (pathname === '/crear-suscripcion')    return crearSuscripcion(request, env);
+      if (pathname === '/crear-suscripcion')    return json({ error: 'Recargá la página para continuar.' }, 410);
       if (pathname === '/webhook')              return webhookHandler(request, env);
       if (pathname === '/crear-preferencia' || pathname === '/procesar-pago' || pathname === '/tenant-mp-disconnect') {
         return json({ error: 'Actualizá la app o recargá la página para continuar.' }, 410);

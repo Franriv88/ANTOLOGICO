@@ -82,6 +82,8 @@ type Espacio @table(name: "espacios", singular: "espacio", plural: "espacios")
   proximaRenovacion:      Timestamp
   downgradePendiente:     Any
   cuponAplicado:          Any
+  suscripcionEstado:      String     @col(dataType: "varchar(30)")   # ACTIVA | PAUSADA | CANCELADA (null = sin suscripción paga)
+  mpPreapprovalId:        String     @col(dataType: "varchar(100)")  # suscripción vigente en Mercado Pago
   createdAt:          Timestamp! @default(expr: "request.time")
   updatedAt:          Timestamp! @default(expr: "request.time")
 }

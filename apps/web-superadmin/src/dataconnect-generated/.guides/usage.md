@@ -14,23 +14,11 @@ If a user is not using a supported framework, they can use the generated SDK dir
 Here's an example of how to use it with the first 5 operations:
 
 ```js
-import { upsertProfesional, activarPlan, agendarDowngrade, cancelarDowngrade, updateCuponAplicado, createEspacio, updateEspacioIdentidad, updateEspacioCobros, updateEspacioRedes, updateEspacio } from '@antologico/dataconnect';
+import { upsertProfesional, createEspacio, updateEspacioIdentidad, updateEspacioCobros, updateEspacioRedes, updateEspacio, updateEspacioDirecciones, updateEspacioTyC, updateEspacioSlug, createWorkshop } from '@antologico/dataconnect';
 
 
 // Operation UpsertProfesional:  For variables, look at type UpsertProfesionalVars in ../index.d.ts
 const { data } = await UpsertProfesional(dataConnect, upsertProfesionalVars);
-
-// Operation ActivarPlan:  For variables, look at type ActivarPlanVars in ../index.d.ts
-const { data } = await ActivarPlan(dataConnect, activarPlanVars);
-
-// Operation AgendarDowngrade:  For variables, look at type AgendarDowngradeVars in ../index.d.ts
-const { data } = await AgendarDowngrade(dataConnect, agendarDowngradeVars);
-
-// Operation CancelarDowngrade:  For variables, look at type CancelarDowngradeVars in ../index.d.ts
-const { data } = await CancelarDowngrade(dataConnect, cancelarDowngradeVars);
-
-// Operation UpdateCuponAplicado:  For variables, look at type UpdateCuponAplicadoVars in ../index.d.ts
-const { data } = await UpdateCuponAplicado(dataConnect, updateCuponAplicadoVars);
 
 // Operation CreateEspacio:  For variables, look at type CreateEspacioVars in ../index.d.ts
 const { data } = await CreateEspacio(dataConnect, createEspacioVars);
@@ -46,6 +34,18 @@ const { data } = await UpdateEspacioRedes(dataConnect, updateEspacioRedesVars);
 
 // Operation UpdateEspacio:  For variables, look at type UpdateEspacioVars in ../index.d.ts
 const { data } = await UpdateEspacio(dataConnect, updateEspacioVars);
+
+// Operation UpdateEspacioDirecciones:  For variables, look at type UpdateEspacioDireccionesVars in ../index.d.ts
+const { data } = await UpdateEspacioDirecciones(dataConnect, updateEspacioDireccionesVars);
+
+// Operation UpdateEspacioTyC:  For variables, look at type UpdateEspacioTyCVars in ../index.d.ts
+const { data } = await UpdateEspacioTyC(dataConnect, updateEspacioTyCVars);
+
+// Operation UpdateEspacioSlug:  For variables, look at type UpdateEspacioSlugVars in ../index.d.ts
+const { data } = await UpdateEspacioSlug(dataConnect, updateEspacioSlugVars);
+
+// Operation CreateWorkshop:  For variables, look at type CreateWorkshopVars in ../index.d.ts
+const { data } = await CreateWorkshop(dataConnect, createWorkshopVars);
 
 
 ```

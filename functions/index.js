@@ -709,3 +709,7 @@ exports.registerSubdomain = onCall(
 Object.assign(exports, require('./pagos')({
   db, auth, sendEmail, resendKey, buildBookingEmailHtml, buildNoticeEmailHtml,
 }));
+
+Object.assign(exports, require('./suscripciones')({
+  db, auth, sendEmail, resendKey, buildNoticeEmailHtml,
+}));
