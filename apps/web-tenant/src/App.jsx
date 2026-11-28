@@ -19,9 +19,31 @@ import AuthHandoff    from './pages/AuthHandoff';
 import { FullScreenLoader } from './components/AntologicoLoader';
 import * as api from './services/api';
 
+function BlockedScreen() {
+  return (
+    <div className="min-h-screen bg-[#FAF7F2] flex items-center justify-center p-6 text-center">
+      <div>
+        <div className="w-16 h-16 rounded-2xl bg-red-100 flex items-center justify-center mx-auto mb-5">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#dc2626" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/>
+          </svg>
+        </div>
+        <h1 className="font-display text-xl text-ink mb-2">Acceso suspendido</h1>
+        <p className="text-sm text-ink-muted mb-6 max-w-xs mx-auto">
+          Tu acceso al panel de gestión fue suspendido por el administrador de la plataforma. Si creés que es un error, contactá al soporte.
+        </p>
+        <a href="/" className="text-sm text-primary hover:underline">
+          Volver al inicio →
+        </a>
+      </div>
+    </div>
+  );
+}
+
 function RequireAuth({ children }) {
-  const { user, loading } = useAuth();
+  const { user, loading, blocked } = useAuth();
   if (loading) return <FullScreenLoader />;
+  if (blocked) return <BlockedScreen />;
   return user ? children : <Navigate to="/" replace />;
 }
 

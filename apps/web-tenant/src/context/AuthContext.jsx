@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
-import { doc, onSnapshot, deleteDoc } from 'firebase/firestore';
+import { doc, onSnapshot, deleteDoc, getDoc } from 'firebase/firestore';
 import { auth, firestore } from '../lib/firebase';
 import { upsertProfesional } from '../dataconnect-generated';
 
@@ -8,6 +8,7 @@ const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(undefined);
+  const [blocked, setBlocked] = useState(false);
 
   useEffect(() => {
     let gen = 0;
@@ -17,6 +18,16 @@ export function AuthProvider({ children }) {
       const stale = () => myGen !== gen;
 
       if (firebaseUser) {
+        try {
+          const profileSnap = await getDoc(doc(firestore, 'usuarios', firebaseUser.uid));
+          if (stale()) return;
+          if (profileSnap.exists() && profileSnap.data().tenantBloqueado) {
+            setBlocked(true);
+            await signOut(auth);
+            return;
+          }
+        } catch {}
+
         if (firebaseUser.emailVerified) {
           if (stale()) return;
           upsertProfesional({
@@ -27,6 +38,7 @@ export function AuthProvider({ children }) {
           });
         }
         if (stale()) return;
+        setBlocked(false);
         setUser(firebaseUser);
       } else {
         if (stale()) return;
@@ -55,7 +67,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading: user === undefined, logout }}>
+    <AuthContext.Provider value={{ user, loading: user === undefined, logout, blocked }}>
       {children}
     </AuthContext.Provider>
   );

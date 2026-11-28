@@ -297,10 +297,10 @@ export const usuarios = {
   },
 
   list: async () => {
-    // Perfiles de Firestore + cross-ref espacios de Data Connect
-    const [usuariosSnap, dcResult] = await Promise.all([
+    const [usuariosSnap, dcResult, reservasResult] = await Promise.all([
       getDocs(collection(firestore, C_USUARIOS)),
       adminListAllEspacios({ fetchPolicy: 'SERVER_ONLY' }),
+      adminListAllReservas({ fetchPolicy: 'SERVER_ONLY' }),
     ]);
 
     const dcEspacios = dcResult.data?.espacios ?? [];
@@ -313,13 +313,18 @@ export const usuarios = {
       }
     });
 
+    const reservas = reservasResult.data?.reservas ?? [];
+    const uidsConReservas = new Set(reservas.map(r => r.usuario?.uid).filter(Boolean));
+
     return usuariosSnap.docs.map(d => {
       const data = d.data();
       const espacios = espaciosByUid[d.id] || [];
+      const isTenant = espacios.length > 0;
+      const isAlumno = uidsConReservas.has(d.id);
       return {
         uid: d.id,
         ...data,
-        tipo: espacios.length > 0 ? 'tenant' : 'alumno',
+        tipo: isTenant && isAlumno ? 'ambos' : isTenant ? 'tenant' : 'alumno',
         espacios,
       };
     });
@@ -356,6 +361,12 @@ export const usuarios = {
 
   deleteProfile: async (uid) => {
     await deleteDoc(doc(firestore, C_USUARIOS, uid));
+  },
+
+  toggleBlock: async (uid, role, blocked) => {
+    const ref = doc(firestore, C_USUARIOS, uid);
+    const field = role === 'tenant' ? 'tenantBloqueado' : 'alumnoBloqueado';
+    await updateDoc(ref, { [field]: blocked, updatedAt: new Date().toISOString() });
   },
 };
 

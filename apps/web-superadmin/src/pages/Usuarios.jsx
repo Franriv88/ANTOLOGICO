@@ -71,19 +71,36 @@ function formatDateTime(iso) {
   });
 }
 
-function TipoBadge({ tipo }) {
-  if (tipo === 'tenant') {
-    return (
-      <span className="text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 border border-amber-200">
-        Tenant
-      </span>
-    );
-  }
-  return (
-    <span className="text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 border border-blue-200">
+function TipoBadge({ tipo, tenantBloqueado, alumnoBloqueado }) {
+  const tenantBadge = (blocked) => (
+    <span className={`text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full border ${
+      blocked
+        ? 'bg-red-50 text-red-400 border-red-200 line-through'
+        : 'bg-amber-100 text-amber-700 border-amber-200'
+    }`}>
+      Tenant
+    </span>
+  );
+  const alumnoBadge = (blocked) => (
+    <span className={`text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full border ${
+      blocked
+        ? 'bg-red-50 text-red-400 border-red-200 line-through'
+        : 'bg-blue-100 text-blue-700 border-blue-200'
+    }`}>
       Alumno
     </span>
   );
+
+  if (tipo === 'ambos') {
+    return (
+      <span className="inline-flex items-center gap-1">
+        {tenantBadge(tenantBloqueado)}
+        {alumnoBadge(alumnoBloqueado)}
+      </span>
+    );
+  }
+  if (tipo === 'tenant') return tenantBadge(tenantBloqueado);
+  return alumnoBadge(alumnoBloqueado);
 }
 
 function AuthBadge({ method }) {
@@ -132,7 +149,7 @@ const GENERO_LABELS = {
   'prefiero-no-decirlo': 'Prefiero no decirlo',
 };
 
-function UserDetailModal({ user, onClose, onReset, onAnonymize }) {
+function UserDetailModal({ user, onClose, onReset, onAnonymize, onToggleBlock }) {
   const u = user;
   const generoLabel = GENERO_LABELS[u.genero] || u.genero || 'Prefiero no decirlo';
   const isAnonymized = u.estado === 'ANONIMIZADO';
@@ -166,7 +183,7 @@ function UserDetailModal({ user, onClose, onReset, onAnonymize }) {
             </h3>
             {u.email && <p className="text-sm text-ink-muted font-mono mt-0.5">{u.email}</p>}
             <div className="flex items-center gap-2 mt-1.5">
-              <TipoBadge tipo={u.tipo} />
+              <TipoBadge tipo={u.tipo} tenantBloqueado={u.tenantBloqueado} alumnoBloqueado={u.alumnoBloqueado} />
               <AuthBadge method={u.authMethod} />
               {isAnonymized && (
                 <span className="text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full bg-red-100 text-red-700 border border-red-200">
@@ -215,6 +232,48 @@ function UserDetailModal({ user, onClose, onReset, onAnonymize }) {
                 ))}
               </div>
             </DetailRow>
+          )}
+
+          {/* Role blocking */}
+          {!isAnonymized && (u.tipo === 'tenant' || u.tipo === 'ambos') && (
+            <div className="mt-5 pt-5 border-t border-border">
+              <div className="flex items-center justify-between py-2">
+                <div>
+                  <p className="text-sm font-medium text-ink">Acceso como Tenant</p>
+                  <p className="text-xs text-ink-muted">Panel web de gestión de espacios</p>
+                </div>
+                <button
+                  onClick={() => onToggleBlock(u, 'tenant', !u.tenantBloqueado)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                    u.tenantBloqueado
+                      ? 'bg-emerald-100 text-emerald-700 border border-emerald-200 hover:bg-emerald-200'
+                      : 'bg-red-100 text-red-700 border border-red-200 hover:bg-red-200'
+                  }`}
+                >
+                  {u.tenantBloqueado ? 'Desbloquear' : 'Bloquear'}
+                </button>
+              </div>
+            </div>
+          )}
+          {!isAnonymized && (u.tipo === 'alumno' || u.tipo === 'ambos') && (
+            <div className={`${u.tipo === 'ambos' ? '' : 'mt-5 pt-5 border-t border-border'}`}>
+              <div className="flex items-center justify-between py-2">
+                <div>
+                  <p className="text-sm font-medium text-ink">Acceso como Alumno</p>
+                  <p className="text-xs text-ink-muted">App mobile para reservar talleres</p>
+                </div>
+                <button
+                  onClick={() => onToggleBlock(u, 'alumno', !u.alumnoBloqueado)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                    u.alumnoBloqueado
+                      ? 'bg-emerald-100 text-emerald-700 border border-emerald-200 hover:bg-emerald-200'
+                      : 'bg-red-100 text-red-700 border border-red-200 hover:bg-red-200'
+                  }`}
+                >
+                  {u.alumnoBloqueado ? 'Desbloquear' : 'Bloquear'}
+                </button>
+              </div>
+            </div>
           )}
 
           {/* Actions */}
@@ -325,7 +384,7 @@ function exportCSV(list) {
   const headers = ['UID', 'Tipo', 'Nombre', 'Apellido', 'Email', 'Teléfono', 'Género', 'Fecha Nacimiento', 'Auth', 'Registro', 'Último Ingreso', 'Espacios', 'Estado'];
   const rows = list.map(u => [
     u.uid,
-    u.tipo === 'tenant' ? 'Tenant' : 'Alumno',
+    u.tipo === 'ambos' ? 'Tenant / Alumno' : u.tipo === 'tenant' ? 'Tenant' : 'Alumno',
     u.nombre || '',
     u.apellido || '',
     u.email || '',
@@ -393,6 +452,18 @@ export default function Usuarios() {
     setAnonTarget(null);
   }
 
+  async function handleToggleBlock(u, role, blocked) {
+    try {
+      await usuariosApi.toggleBlock(u.uid, role, blocked);
+      const field = role === 'tenant' ? 'tenantBloqueado' : 'alumnoBloqueado';
+      const updated = { ...u, [field]: blocked };
+      setList(prev => prev.map(x => x.uid === u.uid ? { ...x, [field]: blocked } : x));
+      setDetailTarget(updated);
+    } catch (err) {
+      console.error('toggleBlock failed:', err);
+    }
+  }
+
   if (loading) return (
     <div className="flex items-center justify-center py-16">
       <AntologicoLoaderCream size={300} />
@@ -411,9 +482,9 @@ export default function Usuarios() {
   const duplicateEmails = new Set(Object.entries(emailCount).filter(([, c]) => c > 1).map(([e]) => e));
 
   const byType = filterTipo === 'todos' ? all
-    : filterTipo === 'tenant' ? all.filter(u => u.tipo === 'tenant')
+    : filterTipo === 'tenant' ? all.filter(u => u.tipo === 'tenant' || u.tipo === 'ambos')
     : filterTipo === 'duplicados' ? all.filter(u => u.email && duplicateEmails.has(u.email.toLowerCase()) && u.estado !== 'ANONIMIZADO')
-    : all.filter(u => u.tipo === 'alumno');
+    : all.filter(u => u.tipo === 'alumno' || u.tipo === 'ambos');
   const filtered = byType.filter(u => {
     if (!matchUser(u, search)) return false;
     if (filterAuth !== 'todos') {
@@ -428,8 +499,8 @@ export default function Usuarios() {
     return true;
   });
 
-  const countTenants = all.filter(u => u.tipo === 'tenant').length;
-  const countAlumnos = all.filter(u => u.tipo === 'alumno').length;
+  const countTenants = all.filter(u => u.tipo === 'tenant' || u.tipo === 'ambos').length;
+  const countAlumnos = all.filter(u => u.tipo === 'alumno' || u.tipo === 'ambos').length;
   const countDuplicados = all.filter(u => u.email && duplicateEmails.has(u.email.toLowerCase()) && u.estado !== 'ANONIMIZADO').length;
 
   return (
@@ -440,6 +511,7 @@ export default function Usuarios() {
           onClose={() => setDetailTarget(null)}
           onReset={(u) => { setDetailTarget(null); setResetTarget(u); }}
           onAnonymize={(u) => { setDetailTarget(null); setAnonTarget(u); }}
+          onToggleBlock={handleToggleBlock}
         />
       )}
 
@@ -570,7 +642,7 @@ export default function Usuarios() {
 
                       {/* Tipo */}
                       <td className="px-4 py-3">
-                        <TipoBadge tipo={u.tipo} />
+                        <TipoBadge tipo={u.tipo} tenantBloqueado={u.tenantBloqueado} alumnoBloqueado={u.alumnoBloqueado} />
                       </td>
 
                       {/* Auth */}
