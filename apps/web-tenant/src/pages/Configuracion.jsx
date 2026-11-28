@@ -1691,6 +1691,7 @@ function TabCobros({ espacio, refresh }) {
   // MP connection state
   const [mpConnected,     setMpConnected]     = useState(null);
   const [mpDisconnecting, setMpDisconnecting] = useState(false);
+  const [mpConnecting,    setMpConnecting]    = useState(false);
 
   // New link form
   const [showAddLink, setShowAddLink] = useState(false);
@@ -1775,17 +1776,24 @@ function TabCobros({ espacio, refresh }) {
     if (!result.isConfirmed) return;
     setMpDisconnecting(true);
     try {
-      await fetch(`${MP_WORKER_URL}/tenant-mp-disconnect`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tenantId: espacio.id }),
-      });
+      await httpsCallable(functions, 'desconectarMp')({ espacioId: espacio.id });
       setMpConnected(false);
       setMercadoPago(false);
     } catch {
       Swal.fire({ toast: true, position: 'top-end', icon: 'error', title: 'Error al desconectar', timer: 3000, showConfirmButton: false });
     } finally {
       setMpDisconnecting(false);
+    }
+  }
+
+  async function handleMpConnect() {
+    setMpConnecting(true);
+    try {
+      const { data } = await httpsCallable(functions, 'iniciarConexionMp')({ espacioId: espacio.id });
+      window.location.href = data.url;
+    } catch (err) {
+      setMpConnecting(false);
+      Swal.fire({ toast: true, position: 'top-end', icon: 'error', title: 'No se pudo iniciar la conexión', text: err?.message || 'Intentá de nuevo.', timer: 4000, showConfirmButton: false });
     }
   }
 
@@ -1805,9 +1813,7 @@ function TabCobros({ espacio, refresh }) {
           icon: 'swal-antologico-icon',
         },
       }).then((result) => {
-        if (result.isConfirmed) {
-          window.location.href = `${MP_WORKER_URL}/oauth/connect?tenantId=${espacio.id}`;
-        }
+        if (result.isConfirmed) handleMpConnect();
       });
       return;
     }
@@ -1868,16 +1874,18 @@ function TabCobros({ espacio, refresh }) {
               </div>
             )}
             <div className="flex flex-wrap gap-2">
-              <a
-                href={`${MP_WORKER_URL}/oauth/connect?tenantId=${espacio.id}`}
-                className="inline-flex items-center gap-2 px-3 py-1.5 text-xs font-semibold bg-[#009EE3] text-white rounded-md hover:bg-[#008CC9] transition-colors"
+              <button
+                type="button"
+                onClick={handleMpConnect}
+                disabled={mpConnecting}
+                className="inline-flex items-center gap-2 px-3 py-1.5 text-xs font-semibold bg-[#009EE3] text-white rounded-md hover:bg-[#008CC9] transition-colors disabled:opacity-60"
               >
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
                   <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
                 </svg>
-                {mpConnected ? 'Reconectar cuenta' : 'Conectar con Mercado Pago'}
-              </a>
+                {mpConnecting ? 'Redirigiendo…' : mpConnected ? 'Reconectar cuenta' : 'Conectar con Mercado Pago'}
+              </button>
               {mpConnected && (
                 <button
                   onClick={handleMpDisconnect}

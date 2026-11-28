@@ -1,4 +1,4 @@
-import { useEffect, useState, useLayoutEffect } from 'react';
+import { useEffect, useRef, useState, useLayoutEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { espacios as espaciosApi, workshops as workshopsApi, reservas as reservasApi } from '../services/api';
 import { getSlotStatus } from '../lib/slotStatus';
@@ -316,6 +316,16 @@ function BookingModal({ workshop, brand, prefill, tenantId, cobros, cobrosLinks,
       .catch(() => setTenantMpReady(false));
   }, [tenantId]);
 
+  const cuposLive = workshop.cuposDisponibles ?? 0;
+  const agotado = cuposLive <= 0;
+
+  useEffect(() => {
+    if (cuposLive > 0 && cantidad > cuposLive) {
+      setCantidad(cuposLive);
+      setNombres(prev => prev.slice(0, cuposLive));
+    }
+  }, [cuposLive, cantidad]);
+
   const INPUT = 'w-full px-3 py-2 bg-white border border-[#D2C4A8] rounded-lg text-sm text-[#2B241A] focus:outline-none focus:ring-2 focus:ring-offset-1';
   const LABEL = 'block text-xs font-medium text-[#6B5F4C] mb-1';
 
@@ -335,6 +345,8 @@ function BookingModal({ workshop, brand, prefill, tenantId, cobros, cobrosLinks,
   }
 
   function validateForm() {
+    if (agotado) { setError('Este taller se agotó.'); return false; }
+    if (cantidad > cuposLive) { setError(`Solo quedan ${cuposLive} cupo${cuposLive === 1 ? '' : 's'}.`); return false; }
     if (nombres.some(n => !n.trim())) { setError(cantidad > 1 ? 'Todos los nombres son requeridos' : 'El nombre es requerido'); return false; }
     if (!email.trim() || !email.includes('@')) { setError('Email inválido'); return false; }
     if (!telefono.trim()) { setError('El teléfono es requerido'); return false; }
@@ -373,38 +385,20 @@ function BookingModal({ workshop, brand, prefill, tenantId, cobros, cobrosLinks,
     setLoading('MERCADO_PAGO');
     setError('');
     try {
-      const grupoId = crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
-      const pendingData = { workshopId: workshop.id, nombres: nombres.map(n => n.trim()), email: email.trim(), telefono: telefono.trim(), cantidad, grupoId };
-      localStorage.setItem('mp_pending_booking', JSON.stringify(pendingData));
-
-      const currentUrl = window.location.href.split('?')[0];
-      const res = await fetch(`${MP_WORKER_URL}/crear-preferencia`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          amount:       workshop.precio * cantidad,
-          description:  cantidad > 1 ? `${workshop.nombre} (${cantidad} cupos)` : workshop.nombre,
-          payerEmail:   email.trim(),
-          tenantId,
-          externalReference: `${workshop.id}|${Date.now()}`,
-          backUrls: {
-            success: `${currentUrl}?mp_status=approved`,
-            failure: `${currentUrl}?mp_status=failure`,
-            pending: `${currentUrl}?mp_status=pending`,
-          },
-        }),
+      const { data } = await httpsCallable(functions, 'crearPagoTaller')({
+        workshopId: workshop.id,
+        cantidad,
+        nombres:    nombres.map(n => n.trim()),
+        email:      email.trim(),
+        telefono:   telefono.trim(),
+        plataforma: 'web',
+        returnUrl:  `${window.location.origin}${window.location.pathname}`,
       });
-      const data = await res.json();
-      if (data.error) { setError(data.error); setLoading(false); return; }
-      const checkoutUrl = data.initPoint || data.sandboxInitPoint;
-      if (checkoutUrl) {
-        window.location.href = checkoutUrl;
-      } else {
-        setError('No se pudo obtener el enlace de pago.');
-        setLoading(false);
-      }
+      if (!data?.initPoint) throw new Error('No se pudo obtener el enlace de pago.');
+      window.location.href = data.initPoint;
     } catch (err) {
-      setError('Error al crear el enlace de pago. Intentá de nuevo.');
+      const generic = 'Error al crear el enlace de pago. Intentá de nuevo.';
+      setError(err?.code === 'functions/internal' ? generic : (err?.message || generic));
       setLoading(false);
     }
   }
@@ -539,6 +533,14 @@ function BookingModal({ workshop, brand, prefill, tenantId, cobros, cobrosLinks,
                 // cobrosLinks comes from the espacio.cobros.links loaded by the page
                 const links = cobrosLinks ?? [];
 
+                if (agotado) {
+                  return (
+                    <div className="mt-1 py-2.5 rounded-xl text-sm font-semibold text-center bg-[#F2EDE3] border border-[#D2C4A8] text-[#6B5F4C]">
+                      Agotado — ya no quedan cupos
+                    </div>
+                  );
+                }
+
                 return (
                   <div className="flex flex-col gap-2 mt-1">
                     <div className="flex gap-2">
@@ -631,6 +633,63 @@ function googleCalendarUrl(workshop) {
     details: workshop.descripcion ? stripHtml(workshop.descripcion) : '',
   });
   return `https://calendar.google.com/calendar/render?${params.toString()}`;
+}
+
+const PAGO_FASES = {
+  verificando: { titulo: 'Confirmando tu pago…', texto: 'Estamos esperando la confirmación de Mercado Pago. No cierres esta página.', icon: 'spinner' },
+  login:       { titulo: 'Iniciá sesión para continuar', texto: 'Ingresá con la misma cuenta con la que reservaste para ver el estado de tu pago.', icon: 'info' },
+  pendiente:   { titulo: 'Pago pendiente de acreditación', texto: 'Mercado Pago todavía no acreditó tu pago. Apenas se apruebe, tu reserva se confirma sola y te avisamos por email.', icon: 'clock' },
+  rechazado:   { titulo: 'El pago no se completó', texto: 'Mercado Pago no aprobó el pago, así que no se te cobró nada y el cupo sigue libre. Podés intentarlo de nuevo.', icon: 'error' },
+  reembolsado: { titulo: 'Te devolvimos el pago', texto: 'No pudimos confirmar tu reserva y ya iniciamos la devolución del dinero a tu medio de pago.', icon: 'error' },
+  timeout:     { titulo: 'Seguimos esperando a Mercado Pago', texto: 'La confirmación está tardando más de lo habitual. Tu reserva va a aparecer en "Mis reservas" en cuanto se acredite el pago, y te avisamos por email.', icon: 'clock' },
+  error:       { titulo: 'No pudimos verificar el pago', texto: 'Si se te cobró, contactá al organizador del taller.', icon: 'error' },
+};
+
+function PagoEstadoView({ estado, brand, onClose }) {
+  const cfg = PAGO_FASES[estado.fase] ?? PAGO_FASES.error;
+  const color = cfg.icon === 'error' ? '#DC2626' : brand.primary;
+  const canClose = estado.fase !== 'verificando';
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-black/55" onClick={canClose ? onClose : undefined} />
+      <div className="relative bg-[#FAF8F4] border border-[#D2C4A8] rounded-2xl shadow-2xl p-7 max-w-sm w-full text-center">
+        <div className="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4" style={{ backgroundColor: color + '22' }}>
+          {cfg.icon === 'spinner' && (
+            <svg className="animate-spin" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round">
+              <path d="M21 12a9 9 0 1 1-6.22-8.56" />
+            </svg>
+          )}
+          {cfg.icon === 'clock' && (
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="9" /><polyline points="12 7 12 12 15 14" />
+            </svg>
+          )}
+          {cfg.icon === 'info' && (
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="9" /><line x1="12" y1="11" x2="12" y2="16" /><line x1="12" y1="8" x2="12.01" y2="8" />
+            </svg>
+          )}
+          {cfg.icon === 'error' && (
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="9" /><line x1="15" y1="9" x2="9" y2="15" /><line x1="9" y1="9" x2="15" y2="15" />
+            </svg>
+          )}
+        </div>
+        <h2 className="font-display text-xl text-[#1A1611] mb-2">{cfg.titulo}</h2>
+        <p className="text-sm text-[#6B5F4C] leading-relaxed">{estado.mensaje ? `${estado.mensaje} ${cfg.texto}` : cfg.texto}</p>
+        {canClose && estado.fase !== 'login' && (
+          <button
+            type="button"
+            onClick={onClose}
+            className="mt-6 w-full py-2.5 rounded-xl text-sm font-bold"
+            style={{ backgroundColor: brand.button, color: contrastText(brand.button) }}
+          >
+            Entendido
+          </button>
+        )}
+      </div>
+    </div>
+  );
 }
 
 function ConfirmationView({ reservas, workshop, brand, onBack }) {
@@ -757,7 +816,7 @@ function DescripcionPreview({ html, inkMuted, brand }) {
 function WorkshopCard({ w, brand, onReservar, bookedCount, direcciones }) {
   const isBooked   = bookedCount > 0;
   const slotStatus = getSlotStatus(w.cuposDisponibles, w.cuposTotales);
-  const isAgotado  = w.cuposDisponibles === 0;
+  const isAgotado  = (w.cuposDisponibles ?? 0) <= 0;
   const dir = direcciones?.find(d => d.id === w.direccionId);
 
   const headerBg  = w.headerType === 'COLOR' && w.headerValue ? w.headerValue : brand.primary;
@@ -907,7 +966,6 @@ export default function EspacioPublico({ overrideEspacioId }) {
   const [showMisDatos,   setShowMisDatos]   = useState(false);
   const [view,           setView]           = useState('talleres'); // 'talleres' | 'mis-reservas'
   const [cancelConfirm,  setCancelConfirm]  = useState(null); // reservaId en espera de confirmación
-  const [mpError,        setMpError]        = useState('');
   const espacioReservas = userReservas.filter(r => r.espacio?.id === espacioId || r.workshop?.espacioId === espacioId);
 
   const wsRealtime = useRealtimeQuery(listPublicWorkshopsByEspacioRef, { espacioId }, !!espacioId);
@@ -937,81 +995,96 @@ export default function EspacioPublico({ overrideEspacioId }) {
     }).catch(() => {});
   }, []);
 
-  // Capture MP return params once on mount (before any re-render cleans the URL)
+  // Retorno de Mercado Pago: se lee una sola vez y se limpia la URL.
   const [mpReturn] = useState(() => {
     const p = new URLSearchParams(window.location.search);
-    const st = p.get('mp_status');
-    if (!st) return null;
-    const pid = p.get('payment_id') || p.get('collection_id') || '';
+    const extRef = p.get('external_reference') || '';
+    const ref = p.get('mp_ref') || (extRef.startsWith('bk_') ? extRef : '');
+    if (!ref) return null;
+    const status = p.get('collection_status') || p.get('status') || '';
     const url = new URL(window.location);
-    ['mp_status','collection_id','collection_status','payment_id','status',
+    ['mp_ref','mp_status','collection_id','collection_status','payment_id','status',
      'external_reference','payment_type','merchant_order_id','preference_id',
      'site_id','processing_mode','merchant_account_id',
     ].forEach(k => url.searchParams.delete(k));
     window.history.replaceState({}, '', url);
-    return { status: st, paymentId: pid };
+    return { ref, status };
   });
+  const [mpPago, setMpPago] = useState(() => (mpReturn ? { fase: 'verificando' } : null));
+  const workshopsRef = useRef(workshops);
+  workshopsRef.current = workshops;
 
-  async function completeMpBooking(authUser) {
-    const raw = localStorage.getItem('mp_pending_booking');
-    console.log('[MP-debug] completeMpBooking called, pending:', !!raw, 'authUser:', authUser?.uid);
-    if (!raw) return;
-    const pending = JSON.parse(raw);
-    try {
-      const ws = workshops.find(w => w.id === pending.workshopId) ?? await workshopsApi.get(pending.workshopId);
-      const grupoId = pending.grupoId || (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
-      const reservas = await Promise.all(
-        pending.nombres.map(n => reservasApi.create(pending.workshopId, {
-          nombre:      n,
-          email:       pending.email,
-          telefono:    pending.telefono,
-          metodoPago:  'MERCADO_PAGO',
-          mpPaymentId: mpReturn?.paymentId || '',
-          grupoId,
-        }))
-      );
-      console.log('[MP-debug] Reservas creadas OK:', reservas.length);
-      localStorage.removeItem('mp_pending_booking');
-      if (ws) {
-        setWorkshops(prev => prev.map(w => w.id === ws.id ? { ...w, cuposDisponibles: Math.max(0, w.cuposDisponibles - reservas.length) } : w));
-        setConfirmed({ reservas, workshop: ws });
-        httpsCallable(functions, 'notifyTenantNewBooking')({
-          espacioId,
-          tenantUid: espacio?.profesional?.uid,
-          workshopName: ws.nombre,
-          clientName: pending.nombres[0],
-          clientEmail: pending.email,
-          clientPhone: pending.telefono || '',
-          metodoPago: 'MERCADO_PAGO',
-          cantidad: reservas.length,
-        }).catch(() => {});
-      }
-      if (authUser) loadUserReservas(authUser.email ?? '');
-    } catch (err) {
-      console.error('[MP-debug] Error creando reserva post-MP:', err?.message, err?.code, err);
-      setMpError('El pago fue aprobado pero hubo un error al registrar la reserva. Contactá al organizador.');
-    }
-  }
-
+  // El servidor crea la reserva cuando Mercado Pago aprueba el pago; acá solo
+  // consultamos el estado hasta que quede resuelto.
   useEffect(() => {
     if (!mpReturn) return;
-    console.log('[MP-debug] mpReturn:', mpReturn, 'currentUser:', currentUser === undefined ? 'loading' : currentUser === null ? 'guest' : 'logged-in', 'workshops:', workshops.length, 'pending:', !!localStorage.getItem('mp_pending_booking'));
-    if (currentUser === undefined) return; // auth still loading
-    if (!workshops.length) return;
-
-    if (mpReturn.status !== 'approved') {
-      localStorage.removeItem('mp_pending_booking');
-      return;
-    }
-
+    if (currentUser === undefined) return;
     if (currentUser === null) {
-      // Session lost after MP redirect — need re-login
+      setMpPago({ fase: 'login' });
       setShowAuth(true);
       return;
     }
 
-    completeMpBooking(currentUser.user);
-  }, [workshops.length, currentUser, mpReturn]);
+    let cancelled = false;
+    let timer;
+    let intentos = 0;
+    const consultar = httpsCallable(functions, 'estadoPagoTaller');
+    const pagoFallido = ['failure', 'rejected', 'null', 'cancelled'].includes(mpReturn.status);
+
+    async function tick() {
+      intentos++;
+      let r;
+      try {
+        r = (await consultar({ ref: mpReturn.ref })).data;
+      } catch (err) {
+        if (cancelled) return;
+        if (err?.code === 'functions/not-found' || err?.code === 'functions/permission-denied') {
+          setMpPago({ fase: 'error', mensaje: 'No encontramos este pago en tu cuenta.' });
+          return;
+        }
+        if (intentos < 25) { timer = setTimeout(tick, 3000); return; }
+        setMpPago({ fase: 'timeout' });
+        return;
+      }
+      if (cancelled) return;
+
+      if (r.estado === 'CONFIRMADA') {
+        const ws = workshopsRef.current.find(w => w.id === r.workshopId)
+          ?? { id: r.workshopId, nombre: r.workshopNombre, fecha: r.workshopFecha };
+        setMpPago(null);
+        setConfirmed({
+          workshop: ws,
+          reservas: r.nombres.map((nombre, i) => ({ id: `${r.ref}-${i}`, grupoId: r.ref, nombre, email: r.email, telefono: r.telefono })),
+        });
+        trackReserva({ workshopId: ws.id, espacioId, monto: r.monto });
+        loadUserReservas(currentUser.user.email ?? currentUser.profile?.email ?? '');
+        return;
+      }
+      if (r.estado === 'REEMBOLSADA' || r.estado === 'REEMBOLSO_PENDIENTE') {
+        setMpPago({ fase: 'reembolsado', mensaje: r.mensaje });
+        return;
+      }
+      if (r.estado === 'CANCELADA_POR_REEMBOLSO') {
+        setMpPago({ fase: 'error', mensaje: 'Este pago fue devuelto y la reserva quedó cancelada.' });
+        return;
+      }
+      if (r.mpStatus === 'pending' || r.mpStatus === 'in_process' || mpReturn.status === 'pending' || mpReturn.status === 'in_process') {
+        setMpPago({ fase: 'pendiente' });
+        return;
+      }
+      if ((r.mpStatus === 'rejected' || r.mpStatus === 'cancelled' || pagoFallido) && intentos >= 2) {
+        setMpPago({ fase: 'rechazado' });
+        return;
+      }
+      if (intentos < 25) { timer = setTimeout(tick, intentos < 5 ? 2000 : 3000); return; }
+      setMpPago({ fase: 'timeout' });
+    }
+
+    setMpPago({ fase: 'verificando' });
+    tick();
+    return () => { cancelled = true; clearTimeout(timer); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mpReturn, currentUser?.user?.uid, currentUser === null]);
 
   useEffect(() => {
     return subscribeAuth((user, profile) => {
@@ -1132,18 +1205,14 @@ export default function EspacioPublico({ overrideEspacioId }) {
 
   return (
     <div className="min-h-screen pb-28" style={{ backgroundColor: brand.bg }}>
-      {/* MP error banner */}
-      {mpError && (
-        <div className="fixed top-0 inset-x-0 z-50 bg-red-600 text-white text-sm text-center px-4 py-3">
-          {mpError}
-          <button onClick={() => setMpError('')} className="ml-3 underline font-medium">Cerrar</button>
-        </div>
+      {mpPago && !showAuth && (
+        <PagoEstadoView estado={mpPago} brand={brand} onClose={() => setMpPago(null)} />
       )}
       {/* Modals */}
       {showAuth && <AuthModal brand={brand} onClose={() => setShowAuth(false)} onSuccess={handleAuthSuccess} />}
       {booking && (
         <BookingModal
-          workshop={booking}
+          workshop={workshops.find(w => w.id === booking.id) ?? booking}
           brand={brand}
           tenantId={espacioId}
           cobros={espacio?.cobros}

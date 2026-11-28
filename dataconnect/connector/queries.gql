@@ -3,6 +3,8 @@
 query ListReservasByEspacio($espacioId: UUID!)
   @auth(level: USER)
   @refresh(onMutationExecuted: { operation: "CreateReservaConUsuario" })
+  @refresh(onMutationExecuted: { operation: "ConfirmarReservasMp" })
+  @refresh(onMutationExecuted: { operation: "CancelarReservasPorPagoMp" })
   @refresh(onMutationExecuted: { operation: "CancelarReserva" })
   @refresh(onMutationExecuted: { operation: "MarkReservaPaid" })
   @refresh(onMutationExecuted: { operation: "MarkReservaUnpaid" })
@@ -105,6 +107,8 @@ query ListMyWorkshops($espacioId: UUID!)
   @refresh(onMutationExecuted: { operation: "DeleteWorkshop", condition: "request.variables.espacioId == mutation.variables.espacioId" })
   @refresh(onMutationExecuted: { operation: "CancelarWorkshopConReservas", condition: "request.variables.espacioId == mutation.variables.espacioId" })
   @refresh(onMutationExecuted: { operation: "CreateReservaConUsuario" })
+  @refresh(onMutationExecuted: { operation: "ConfirmarReservasMp" })
+  @refresh(onMutationExecuted: { operation: "CancelarReservasPorPagoMp" })
 {
   workshops(
     where: {
@@ -129,6 +133,8 @@ query ListMyWorkshopsByEstado($espacioId: UUID!, $estado: EstadoWorkshop!)
   @refresh(onMutationExecuted: { operation: "DeleteWorkshop", condition: "request.variables.espacioId == mutation.variables.espacioId" })
   @refresh(onMutationExecuted: { operation: "CancelarWorkshopConReservas", condition: "request.variables.espacioId == mutation.variables.espacioId" })
   @refresh(onMutationExecuted: { operation: "CreateReservaConUsuario" })
+  @refresh(onMutationExecuted: { operation: "ConfirmarReservasMp" })
+  @refresh(onMutationExecuted: { operation: "CancelarReservasPorPagoMp" })
 {
   workshops(
     where: {
@@ -227,6 +233,9 @@ query ListPublicWorkshopsByEspacio($espacioId: UUID!)
   @refresh(onMutationExecuted: { operation: "DeleteWorkshop", condition: "request.variables.espacioId == mutation.variables.espacioId" })
   @refresh(onMutationExecuted: { operation: "CancelarWorkshopConReservas", condition: "request.variables.espacioId == mutation.variables.espacioId" })
   @refresh(onMutationExecuted: { operation: "CreateReservaConUsuario" })
+  @refresh(onMutationExecuted: { operation: "ConfirmarReservasMp" })
+  @refresh(onMutationExecuted: { operation: "CancelarReservasPorPagoMp" })
+  @refresh(onMutationExecuted: { operation: "CancelarMiReserva" })
 {
   workshops(
     where: {
@@ -245,7 +254,10 @@ query ListPublicWorkshopsByEspacio($espacioId: UUID!)
 query ListMyReservas
   @auth(level: USER)
   @refresh(onMutationExecuted: { operation: "CreateReservaConUsuario" })
+  @refresh(onMutationExecuted: { operation: "ConfirmarReservasMp" })
+  @refresh(onMutationExecuted: { operation: "CancelarReservasPorPagoMp" })
   @refresh(onMutationExecuted: { operation: "CancelarReserva" })
+  @refresh(onMutationExecuted: { operation: "CancelarMiReserva" })
   @refresh(onMutationExecuted: { operation: "CancelarWorkshopConReservas" })
 {
   reservas(
@@ -267,6 +279,8 @@ query ListMyReservas
 query ListReservasByWorkshop($workshopId: UUID!)
   @auth(level: USER, insecureReason: "El tenant accede desde su panel; la query filtra por auth.uid a través del espacio.")
   @refresh(onMutationExecuted: { operation: "CreateReservaConUsuario" })
+  @refresh(onMutationExecuted: { operation: "ConfirmarReservasMp" })
+  @refresh(onMutationExecuted: { operation: "CancelarReservasPorPagoMp" })
   @refresh(onMutationExecuted: { operation: "CancelarReserva" })
   @refresh(onMutationExecuted: { operation: "MarkReservaPaid" })
   @refresh(onMutationExecuted: { operation: "MarkReservaUnpaid" })
@@ -322,6 +336,9 @@ query ListPublicWorkshops
   @refresh(onMutationExecuted: { operation: "DeleteWorkshop" })
   @refresh(onMutationExecuted: { operation: "CancelarWorkshopConReservas" })
   @refresh(onMutationExecuted: { operation: "CreateReservaConUsuario" })
+  @refresh(onMutationExecuted: { operation: "ConfirmarReservasMp" })
+  @refresh(onMutationExecuted: { operation: "CancelarReservasPorPagoMp" })
+  @refresh(onMutationExecuted: { operation: "CancelarMiReserva" })
 {
   workshops(
     where: { estado: { eq: PUBLICADO } }
@@ -333,4 +350,25 @@ query ListPublicWorkshops
     headerType headerValue headerImagePosition direccionId
     espacio { id nombre profesional { uid nombre } }
   }
+}
+
+# ─── Pagos Mercado Pago (solo Cloud Functions vía Admin SDK) ────────────────
+
+query AdminGetWorkshopParaPago($id: UUID!) @auth(level: NO_ACCESS) {
+  workshop(id: $id) {
+    id nombre precio fecha estado cuposDisponibles metodosPago
+    espacio { id nombre estado bloqueado cobros profesional { uid nombre email } }
+  }
+}
+
+query AdminGetUsuario($uid: String!) @auth(level: NO_ACCESS) {
+  usuario(key: { uid: $uid }) { uid }
+}
+
+query AdminListReservasByPago($pagoExternoId: String!) @auth(level: NO_ACCESS) {
+  reservas(where: { pagoExternoId: { eq: $pagoExternoId } }) { id estado }
+}
+
+query AdminGetEspacioOwner($id: UUID!) @auth(level: NO_ACCESS) {
+  espacio(id: $id) { id profesional { uid } }
 }

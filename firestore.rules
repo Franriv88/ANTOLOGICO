@@ -22,8 +22,19 @@ service cloud.firestore {
     match /demo_usuarios/{id} {
       allow read, write: if true;
     }
-    match /sa_admins/{id} {
-      allow read, write: if true;
+    // Cada super admin lee solo su propio doc. El alta solo la puede hacer
+    // un email verificado de la lista (misma lista que SEED_ADMIN_EMAILS en
+    // web-superadmin/src/services/adminApi.js). Nadie lo modifica ni lo borra
+    // desde el cliente.
+    match /sa_admins/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create: if request.auth != null
+        && request.auth.uid == uid
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in ['frivasv2388@gmail.com', 'francisco.rivas@davinci.edu.ar']
+        && request.resource.data.keys().hasOnly(['email', 'createdAt'])
+        && request.resource.data.email == request.auth.token.email;
+      allow update, delete: if false;
     }
     match /demo_config/{id} {
       allow read, write: if true;

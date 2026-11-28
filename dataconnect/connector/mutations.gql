@@ -481,6 +481,28 @@ mutation CancelarWorkshopConReservas($id: UUID!, $espacioId: UUID!) @auth(level:
   )
 }
 
+# Cancela la propia reserva del usuario autenticado y libera el cupo.
+mutation CancelarMiReserva($id: UUID!, $workshopId: UUID!) @auth(level: USER) @transaction {
+  query @redact {
+    reserva(id: $id)
+      @check(expr: "this != null", message: "Reserva no encontrada") {
+      estado
+        @check(expr: "this != 'CANCELADA'", message: "La reserva ya está cancelada")
+      usuario {
+        uid @check(expr: "this == auth.uid", message: "Sin permiso para cancelar esta reserva")
+      }
+    }
+  }
+  reserva_update(
+    id: $id
+    data: { estado: CANCELADA updatedAt_expr: "request.time" }
+  )
+  workshop_update(
+    id: $workshopId
+    data: { cuposDisponibles_update: { inc: 1 } updatedAt_expr: "request.time" }
+  )
+}
+
 # ─── Admin (Super Admin) ─────────────────────────────────────────────────────
 
 mutation AdminUpdateEspacio(
@@ -634,34 +656,37 @@ mutation AdminCreateWorkshopMigrate(
 
 # ─── Reservas (público) ─────────────────────────────────────────────────────
 
-mutation DecrementarCupo($workshopId: UUID!) @auth(level: USER, insecureReason: "Cualquier usuario autenticado puede reservar un cupo. La transacción valida disponibilidad antes de decrementar.") @transaction {
-  query @redact {
-    workshop(id: $workshopId) @check(expr: "this != null", message: "Taller no encontrado") {
-      cuposDisponibles @check(expr: "this > 0", message: "No hay cupos disponibles")
-    }
-  }
+# Retirada: permitía a cualquier usuario vaciar cupos ajenos. Sin acceso de cliente.
+mutation DecrementarCupo($workshopId: UUID!) @auth(level: NO_ACCESS) @retired {
   workshop_update(
     id: $workshopId
-    data: { cuposDisponibles_update: { dec: 1 } }
+    data: { cuposDisponibles_update: { dec: 0 } }
   )
 }
 
-# Crea una reserva atómicamente: upsert usuario, insertar reserva, decrementar cupo.
-# Usado desde la página pública cuando un usuario paga (MP o Efectivo).
+# Reserva de un cupo pagadero en efectivo, creada por el propio usuario.
+# Estado y método quedan fijos en el servidor: una reserva pagada con
+# Mercado Pago solo la crea ConfirmarReservasMp (Cloud Function) al aprobarse el pago.
 mutation CreateReservaConUsuario(
   $nombre:        String!
   $email:         String!
   $workshopId:    UUID!
-  $estado:        EstadoReserva!
+  $telefono:      String
+  # Ignoradas: las sigue enviando el APK v1.0 ya distribuido.
+  $estado:        EstadoReserva
   $metodoPago:    MetodoPago
   $estadoPago:    EstadoPago
   $pagoExternoId: String
-  $telefono:      String
   $cantidad:      Int
 ) @auth(level: USER) @transaction {
+  workshop_update(
+    id: $workshopId
+    data: { cuposDisponibles_update: { dec: 1 } updatedAt_expr: "request.time" }
+  )
   query @redact {
     workshop(id: $workshopId) @check(expr: "this != null", message: "Taller no encontrado") {
-      cuposDisponibles @check(expr: "this > 0", message: "No hay cupos disponibles")
+      estado @check(expr: "this == 'PUBLICADO'", message: "Este taller ya no está disponible")
+      cuposDisponibles @check(expr: "this >= 0", message: "No hay cupos disponibles")
     }
   }
   usuario_upsert(data: {
@@ -673,19 +698,69 @@ mutation CreateReservaConUsuario(
   reserva_insert(data: {
     usuarioUid_expr: "auth.uid"
     workshopId:      $workshopId
-    estado:          $estado
-    metodoPago:      $metodoPago
-    estadoPago:      $estadoPago
-    pagoExternoId:   $pagoExternoId
+    estado:          PENDIENTE
+    metodoPago:      EFECTIVO
+    estadoPago:      PENDIENTE
     telefono:        $telefono
-    cantidad:        $cantidad
+    cantidad:        1
     createdAt_expr:  "request.time"
     updatedAt_expr:  "request.time"
   })
+}
+
+# ─── Pagos Mercado Pago (solo Cloud Functions vía Admin SDK) ────────────────
+# Una sola sentencia: el UPDATE condicional toma el lock de la fila, así dos
+# pagos simultáneos por el último cupo se serializan y el segundo no inserta nada.
+# Devuelve la cantidad de reservas creadas (0 = sin cupos, taller no publicado
+# o pago ya registrado).
+mutation ConfirmarReservasMp(
+  $workshopId:    UUID!
+  $cantidad:      Int!
+  $usuarioUid:    String!
+  $pagoExternoId: String!
+  $telefono:      String
+) @auth(level: NO_ACCESS) {
+  insertadas: _execute(
+    sql: """
+      WITH cupo AS (
+        UPDATE workshops
+        SET cupos_disponibles = cupos_disponibles - $2::int, updated_at = NOW()
+        WHERE id = $1::uuid
+          AND estado = 'PUBLICADO'
+          AND cupos_disponibles >= $2::int
+          AND NOT EXISTS (SELECT 1 FROM reservas r WHERE r.pago_externo_id = $4::varchar)
+        RETURNING id
+      )
+      INSERT INTO reservas (
+        id, usuario_uid, workshop_id, fecha_reserva, estado, metodo_pago,
+        estado_pago, telefono, cantidad, pago_externo_id, created_at, updated_at
+      )
+      SELECT
+        gen_random_uuid(), $3::text, cupo.id, NOW(), 'CONFIRMADA'::estado_reserva,
+        'MERCADO_PAGO'::metodo_pago, 'PAGADO'::estado_pago, $5::varchar, 1, $4::varchar, NOW(), NOW()
+      FROM cupo CROSS JOIN generate_series(1, $2::int)
+    """
+    params: [$workshopId, $cantidad, $usuarioUid, $pagoExternoId, $telefono]
+  )
+}
+
+mutation CancelarReservasPorPagoMp(
+  $pagoExternoId: String!
+  $workshopId:    UUID!
+  $cantidad:      Int!
+) @auth(level: NO_ACCESS) @transaction {
+  reserva_updateMany(
+    where: { pagoExternoId: { eq: $pagoExternoId }, estado: { ne: CANCELADA } }
+    data: { estado: CANCELADA updatedAt_expr: "request.time" }
+  )
   workshop_update(
     id: $workshopId
-    data: { cuposDisponibles_update: { dec: 1 } }
+    data: { cuposDisponibles_update: { inc: $cantidad } updatedAt_expr: "request.time" }
   )
+}
+
+mutation AdminInsertUsuario($uid: String!, $nombre: String!, $email: String!) @auth(level: NO_ACCESS) {
+  usuario_insert(data: { uid: $uid, nombre: $nombre, email: $email })
 }
 
 mutation MarkReservaPaid($id: UUID!) @auth(level: USER) @transaction {

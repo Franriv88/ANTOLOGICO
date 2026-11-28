@@ -64,18 +64,13 @@ export const reservas = {
       workshop:    r.workshop,
     }));
   },
-  create: async (workshopId, { nombre, email, metodoPago, mpPaymentId, telefono, grupoId }) => {
-    const estado = (metodoPago === 'MERCADO_PAGO') ? 'CONFIRMADA' : 'PENDIENTE';
-    const estadoPago = (metodoPago === 'MERCADO_PAGO') ? 'PAGADO' : 'PENDIENTE';
+  // Solo reservas en efectivo: las de Mercado Pago las crea el servidor al aprobarse el pago.
+  create: async (workshopId, { nombre, email, telefono }) => {
     const result = await createReservaConUsuario({
       nombre,
       email,
       workshopId,
-      estado,
-      metodoPago:   metodoPago || null,
-      estadoPago,
-      pagoExternoId: mpPaymentId || null,
-      telefono:     telefono || null,
+      telefono: telefono || null,
     });
     if (result.errors?.length) throw new Error(result.errors.map(e => e.message).join(' | '));
     return {
@@ -83,9 +78,10 @@ export const reservas = {
       workshopId,
       nombre,
       email,
-      estado,
-      metodoPago:  metodoPago || null,
-      estadoPago,
+      telefono:    telefono || null,
+      estado:      'PENDIENTE',
+      metodoPago:  'EFECTIVO',
+      estadoPago:  'PENDIENTE',
     };
   },
   listByEmail: async () => {

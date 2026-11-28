@@ -54,7 +54,7 @@ function buildBookingEmailHtml({ tenantName, clientName, workshopName, clientEma
           <img src="${LOGO_URL}" alt="Antológico" width="260" style="display:block;margin:0 auto;max-width:100%;height:auto;" />
         </td></tr>
         <tr><td style="padding:32px;">
-          <p style="margin:0 0 8px;font-size:16px;color:#2C2416;">Hola${tenantName ? ` ${tenantName}` : ''},</p>
+          <p style="margin:0 0 8px;font-size:16px;color:#2C2416;">Hola${tenantName ? ` ${escapeHtml(tenantName)}` : ''},</p>
           <p style="margin:0 0 20px;font-size:14px;color:#6B5D4D;line-height:1.5;">
             ¡Tenés una nueva reserva! Acá están los detalles:
           </p>
@@ -62,25 +62,25 @@ function buildBookingEmailHtml({ tenantName, clientName, workshopName, clientEma
             <tr>
               <td style="padding:12px 16px;border-bottom:1px solid #E5DDD0;">
                 <span style="font-size:11px;text-transform:uppercase;letter-spacing:0.5px;color:#9C8E7A;">Taller</span><br/>
-                <span style="font-size:14px;font-weight:600;color:#2C2416;">${workshopName}</span>
+                <span style="font-size:14px;font-weight:600;color:#2C2416;">${escapeHtml(workshopName)}</span>
               </td>
             </tr>
             <tr>
               <td style="padding:12px 16px;border-bottom:1px solid #E5DDD0;">
                 <span style="font-size:11px;text-transform:uppercase;letter-spacing:0.5px;color:#9C8E7A;">Cliente</span><br/>
-                <span style="font-size:14px;font-weight:600;color:#2C2416;">${clientName}</span>
+                <span style="font-size:14px;font-weight:600;color:#2C2416;">${escapeHtml(clientName)}</span>
               </td>
             </tr>
             <tr>
               <td style="padding:12px 16px;border-bottom:1px solid #E5DDD0;">
                 <span style="font-size:11px;text-transform:uppercase;letter-spacing:0.5px;color:#9C8E7A;">Email</span><br/>
-                <a href="mailto:${clientEmail}" style="font-size:14px;color:#E85D4A;text-decoration:none;">${clientEmail}</a>
+                <a href="mailto:${escapeHtml(clientEmail)}" style="font-size:14px;color:#E85D4A;text-decoration:none;">${escapeHtml(clientEmail)}</a>
               </td>
             </tr>
             <tr>
               <td style="padding:12px 16px;border-bottom:1px solid #E5DDD0;">
                 <span style="font-size:11px;text-transform:uppercase;letter-spacing:0.5px;color:#9C8E7A;">Teléfono</span><br/>
-                <span style="font-size:14px;color:#2C2416;">${clientPhone || '—'}</span>
+                <span style="font-size:14px;color:#2C2416;">${escapeHtml(clientPhone || '—')}</span>
               </td>
             </tr>
             <tr>
@@ -105,6 +105,46 @@ function buildBookingEmailHtml({ tenantName, clientName, workshopName, clientEma
           <p style="margin:20px 0 0;font-size:12px;color:#9C8E7A;line-height:1.5;">
             Podés ver todas tus reservas desde tu panel en Antológico.
           </p>
+        </td></tr>
+        <tr><td style="padding:16px 32px;border-top:1px solid #E5DDD0;text-align:center;">
+          <p style="margin:0;font-size:11px;color:#9C8E7A;">© ${new Date().getFullYear()} Antológico · Hecho en Argentina</p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`;
+}
+
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function buildNoticeEmailHtml({ name, intro, rows = [], note = '' }) {
+  const rowsHtml = rows.map(([label, value], i) => `
+            <tr>
+              <td style="padding:12px 16px;${i < rows.length - 1 ? 'border-bottom:1px solid #E5DDD0;' : ''}">
+                <span style="font-size:11px;text-transform:uppercase;letter-spacing:0.5px;color:#9C8E7A;">${escapeHtml(label)}</span><br/>
+                <span style="font-size:14px;font-weight:600;color:#2C2416;">${escapeHtml(value)}</span>
+              </td>
+            </tr>`).join('');
+  return `
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head>
+<body style="margin:0;padding:0;background:#FAF7F2;font-family:'Helvetica Neue',Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#FAF7F2;padding:40px 20px;">
+    <tr><td align="center">
+      <table width="480" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:12px;border:1px solid #E5DDD0;overflow:hidden;">
+        <tr><td style="background:#E85D4A;padding:16px 32px;text-align:center;">
+          <img src="${LOGO_URL}" alt="Antológico" width="260" style="display:block;margin:0 auto;max-width:100%;height:auto;" />
+        </td></tr>
+        <tr><td style="padding:32px;">
+          <p style="margin:0 0 8px;font-size:16px;color:#2C2416;">Hola${name ? ` ${escapeHtml(name)}` : ''},</p>
+          <p style="margin:0 0 20px;font-size:14px;color:#6B5D4D;line-height:1.5;">${escapeHtml(intro)}</p>
+          <table width="100%" cellpadding="0" cellspacing="0" style="background:#FAF7F2;border-radius:8px;border:1px solid #E5DDD0;overflow:hidden;">${rowsHtml}
+          </table>
+          ${note ? `<p style="margin:20px 0 0;font-size:12px;color:#9C8E7A;line-height:1.5;">${escapeHtml(note)}</p>` : ''}
         </td></tr>
         <tr><td style="padding:16px 32px;border-top:1px solid #E5DDD0;text-align:center;">
           <p style="margin:0;font-size:11px;color:#9C8E7A;">© ${new Date().getFullYear()} Antológico · Hecho en Argentina</p>
@@ -529,7 +569,7 @@ function buildCancellationEmailHtml({ userName, workshopName, espacioName, works
           <img src="${LOGO_URL}" alt="Antológico" width="260" style="display:block;margin:0 auto;max-width:100%;height:auto;" />
         </td></tr>
         <tr><td style="padding:32px;">
-          <p style="margin:0 0 8px;font-size:16px;color:#2C2416;">Hola${userName ? ` ${userName}` : ''},</p>
+          <p style="margin:0 0 8px;font-size:16px;color:#2C2416;">Hola${userName ? ` ${escapeHtml(userName)}` : ''},</p>
           <p style="margin:0 0 20px;font-size:14px;color:#6B5D4D;line-height:1.5;">
             Lamentamos informarte que el siguiente taller fue <strong>cancelado</strong> por el organizador:
           </p>
@@ -537,19 +577,19 @@ function buildCancellationEmailHtml({ userName, workshopName, espacioName, works
             <tr>
               <td style="padding:12px 16px;border-bottom:1px solid #E5DDD0;">
                 <span style="font-size:11px;text-transform:uppercase;letter-spacing:0.5px;color:#9C8E7A;">Taller</span><br/>
-                <span style="font-size:14px;font-weight:600;color:#2C2416;">${workshopName}</span>
+                <span style="font-size:14px;font-weight:600;color:#2C2416;">${escapeHtml(workshopName)}</span>
               </td>
             </tr>
             <tr>
               <td style="padding:12px 16px;border-bottom:1px solid #E5DDD0;">
                 <span style="font-size:11px;text-transform:uppercase;letter-spacing:0.5px;color:#9C8E7A;">Espacio</span><br/>
-                <span style="font-size:14px;color:#2C2416;">${espacioName}</span>
+                <span style="font-size:14px;color:#2C2416;">${escapeHtml(espacioName)}</span>
               </td>
             </tr>
             <tr>
               <td style="padding:12px 16px;border-bottom:1px solid #E5DDD0;">
                 <span style="font-size:11px;text-transform:uppercase;letter-spacing:0.5px;color:#9C8E7A;">Fecha programada</span><br/>
-                <span style="font-size:14px;color:#2C2416;">${workshopDate}</span>
+                <span style="font-size:14px;color:#2C2416;">${escapeHtml(workshopDate)}</span>
               </td>
             </tr>
             <tr>
@@ -665,3 +705,7 @@ exports.registerSubdomain = onCall(
     return { success: true, domain };
   }
 );
+
+Object.assign(exports, require('./pagos')({
+  db, auth, sendEmail, resendKey, buildBookingEmailHtml, buildNoticeEmailHtml,
+}));
