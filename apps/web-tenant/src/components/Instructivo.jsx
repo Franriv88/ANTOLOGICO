@@ -709,7 +709,7 @@ function InstructivoModal({ onClose }) {
         </div>
 
         {/* Ilustración */}
-        <div className="shrink-0 overflow-hidden" style={{ background: '#E85D4A' }}>
+        <div className="shrink-0 overflow-hidden" style={{ background: '#E85D4A', aspectRatio: '460 / 210' }}>
           <step.Illustration />
         </div>
 
