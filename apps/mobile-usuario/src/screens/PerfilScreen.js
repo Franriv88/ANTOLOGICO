@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  View, Text, TouchableOpacity, StyleSheet, Alert, ScrollView,
+  View, Text, TouchableOpacity, StyleSheet, ScrollView,
   Clipboard as RNClipboard, TextInput, ActivityIndicator, Image,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
@@ -11,6 +11,7 @@ import {
   EmailAuthProvider, verifyBeforeUpdateEmail,
 } from 'firebase/auth';
 import { CopyIcon } from '../components/Icons';
+import CustomAlert from '../components/CustomAlert';
 import { getAuth } from '../lib/firebase';
 import { useAuth } from '../context/AuthContext';
 import { colors, spacing, radius } from '../lib/theme';
@@ -26,6 +27,12 @@ export default function PerfilScreen({ navigation }) {
   const [email, setEmail]       = useState('');
   const [saving, setSaving]     = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
+
+  // Custom alert state
+  const [alertConfig, setAlertConfig] = useState({ visible: false, title: '', message: '', buttons: [] });
+  function showAlert(title, message, buttons = [{ text: 'OK' }]) {
+    setAlertConfig({ visible: true, title, message, buttons });
+  }
 
   // Password for re-auth (email change)
   const [showPasswordPrompt, setShowPasswordPrompt] = useState(false);
@@ -59,7 +66,7 @@ export default function PerfilScreen({ navigation }) {
 
   async function handleSave() {
     if (!nombre.trim()) {
-      Alert.alert('Error', 'El nombre no puede estar vacío.');
+      showAlert('Error', 'El nombre no puede estar vacío.');
       return;
     }
     setSaving(true);
@@ -77,9 +84,9 @@ export default function PerfilScreen({ navigation }) {
         return;
       }
       setEditMode(false);
-      Alert.alert('Listo', 'Tu perfil fue actualizado.');
+      showAlert('Listo', 'Tu perfil fue actualizado.');
     } catch (err) {
-      Alert.alert('Error', err.message || 'No se pudo guardar.');
+      showAlert('Error', err.message || 'No se pudo guardar.');
     } finally {
       setSaving(false);
     }
@@ -87,7 +94,7 @@ export default function PerfilScreen({ navigation }) {
 
   async function confirmEmailChange() {
     if (!currentPassword.trim()) {
-      Alert.alert('Error', 'Ingresá tu contraseña actual.');
+      showAlert('Error', 'Ingresá tu contraseña actual.');
       return;
     }
     setSaving(true);
@@ -100,7 +107,7 @@ export default function PerfilScreen({ navigation }) {
       setCurrentPassword('');
       setPendingEmail('');
       setEditMode(false);
-      Alert.alert(
+      showAlert(
         'Verificación enviada',
         `Se envió un email a ${pendingEmail}. Confirmá el cambio desde tu bandeja de entrada.`,
       );
@@ -110,7 +117,7 @@ export default function PerfilScreen({ navigation }) {
         : err.code === 'auth/invalid-credential'
         ? 'Contraseña incorrecta.'
         : err.message;
-      Alert.alert('Error', msg);
+      showAlert('Error', msg);
     } finally {
       setSaving(false);
     }
@@ -119,7 +126,7 @@ export default function PerfilScreen({ navigation }) {
   async function pickPhoto() {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (status !== 'granted') {
-      Alert.alert('Permiso necesario', 'Necesitamos acceso a tu galería para elegir una foto.');
+      showAlert('Permiso necesario', 'Necesitamos acceso a tu galería para elegir una foto.');
       return;
     }
 
@@ -145,21 +152,21 @@ export default function PerfilScreen({ navigation }) {
       const blob = await response.blob();
       const storage = getStorage();
       const photoRef = storageRef(storage, `profile-photos/${user.uid}.webp`);
-      await uploadBytes(photoRef, blob);
+      await uploadBytes(photoRef, blob, { contentType: 'image/webp' });
       const downloadURL = await getDownloadURL(photoRef);
 
       // Update Firebase Auth profile
       await updateProfile(getAuth().currentUser, { photoURL: downloadURL });
-      Alert.alert('Listo', 'Tu foto de perfil fue actualizada.');
+      showAlert('Listo', 'Tu foto de perfil fue actualizada.');
     } catch (err) {
-      Alert.alert('Error', 'No se pudo subir la foto. Intentá de nuevo.');
+      showAlert('Error', 'No se pudo subir la foto. Intentá de nuevo.');
     } finally {
       setUploadingPhoto(false);
     }
   }
 
-  async function handleLogout() {
-    Alert.alert(
+  function handleLogout() {
+    showAlert(
       'Cerrar sesión',
       '¿Seguro que querés cerrar sesión?',
       [
@@ -275,25 +282,6 @@ export default function PerfilScreen({ navigation }) {
             </View>
           )}
 
-          <View style={styles.infoCard}>
-            <View style={styles.infoRow}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.infoLabel}>ID de usuario</Text>
-                <Text style={[styles.infoValue, { fontSize: 11 }]} selectable>{user.uid}</Text>
-              </View>
-              <TouchableOpacity
-                style={styles.copyBtn}
-                onPress={() => {
-                  RNClipboard.setString(user.uid);
-                  Alert.alert('Copiado', 'ID copiado al portapapeles.');
-                }}
-                activeOpacity={0.7}
-              >
-                <CopyIcon size={18} color={colors.inkMuted} />
-              </TouchableOpacity>
-            </View>
-          </View>
-
           <TouchableOpacity
             style={styles.editBtn}
             onPress={startEdit}
@@ -364,6 +352,14 @@ export default function PerfilScreen({ navigation }) {
           {loggingOut ? 'Cerrando…' : 'Cerrar sesión'}
         </Text>
       </TouchableOpacity>
+
+      <CustomAlert
+        visible={alertConfig.visible}
+        title={alertConfig.title}
+        message={alertConfig.message}
+        buttons={alertConfig.buttons}
+        onClose={() => setAlertConfig(c => ({ ...c, visible: false }))}
+      />
     </ScrollView>
   );
 }

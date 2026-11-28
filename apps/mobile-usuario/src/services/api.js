@@ -1,4 +1,4 @@
-import { getDC } from '../lib/firebase';
+import { getDC, getFunctions } from '../lib/firebase';
 import {
   getPublicEspacio,
   getPublicEspacios,
@@ -6,7 +6,7 @@ import {
   listPublicWorkshops,
   createReservaConUsuario,
   listMyReservas,
-  cancelarReserva,
+  cancelarMiReserva,
   listPlanes,
   upsertProfesional,
   getEspacioBySlug,
@@ -47,9 +47,10 @@ export const workshops = {
 };
 
 export const reservas = {
-  create: async (payload) => {
+  // Solo efectivo: las reservas pagadas con Mercado Pago las crea el servidor.
+  create: async ({ workshopId, nombre, email, telefono }) => {
     const dc = getDC();
-    const { data } = await createReservaConUsuario(dc, payload);
+    const { data } = await createReservaConUsuario(dc, { workshopId, nombre, email, telefono: telefono || null });
     return data;
   },
   listMine: async () => {
@@ -57,10 +58,20 @@ export const reservas = {
     const { data } = await listMyReservas(dc, SERVER_ONLY);
     return data?.reservas ?? [];
   },
-  cancel: async (id) => {
+  cancel: async (id, workshopId) => {
     const dc = getDC();
-    await cancelarReserva(dc, { id });
+    await cancelarMiReserva(dc, { id, workshopId });
   },
+};
+
+function callable(name) {
+  const { httpsCallable } = require('firebase/functions');
+  return httpsCallable(getFunctions(), name);
+}
+
+export const pagos = {
+  crear: async (payload) => (await callable('crearPagoTaller')(payload)).data,
+  estado: async (ref) => (await callable('estadoPagoTaller')({ ref })).data,
 };
 
 export const planes = {

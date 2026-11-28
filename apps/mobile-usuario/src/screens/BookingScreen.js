@@ -1,12 +1,39 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet,
-  ScrollView, Alert, Linking, Image,
+  ScrollView, Linking, Image, ActivityIndicator,
 } from 'react-native';
+import * as WebBrowser from 'expo-web-browser';
+import Svg, { Circle, Line, Polyline } from 'react-native-svg';
+import CustomAlert from '../components/CustomAlert';
 import { colors, spacing, radius } from '../lib/theme';
 import { useAuth } from '../context/AuthContext';
 import * as api from '../services/api';
 import { EfectivoIcon, MercadoPagoIcon, LinkIcon } from '../components/Icons';
+
+const MP_WORKER_URL = 'https://antologico-mp.franriv2388.workers.dev';
+
+const PAGO_FASES = {
+  enCheckout:  { titulo: 'Completá el pago en Mercado Pago', texto: 'Cuando termines, volvé a la app y confirmamos tu reserva.', icon: 'spinner' },
+  verificando: { titulo: 'Confirmando tu pago…', texto: 'Estamos esperando la confirmación de Mercado Pago.', icon: 'spinner' },
+  pendiente:   { titulo: 'Pago pendiente de acreditación', texto: 'Apenas Mercado Pago apruebe el pago, tu reserva se confirma sola y te avisamos por email.', icon: 'clock' },
+  rechazado:   { titulo: 'El pago no se completó', texto: 'Mercado Pago no aprobó el pago. No se te cobró nada y el cupo sigue libre.', icon: 'error' },
+  sinPago:     { titulo: 'No recibimos tu pago', texto: 'Si cerraste Mercado Pago antes de pagar, podés volver a intentarlo.', icon: 'info' },
+  reembolsado: { titulo: 'Te devolvimos el pago', texto: 'No pudimos confirmar tu reserva y ya iniciamos la devolución a tu medio de pago.', icon: 'error' },
+  timeout:     { titulo: 'Seguimos esperando a Mercado Pago', texto: 'Tu reserva va a aparecer en Mis reservas en cuanto se acredite el pago.', icon: 'clock' },
+};
+
+function PagoIcon({ type, color }) {
+  if (type === 'spinner') return <ActivityIndicator size="large" color={color} />;
+  return (
+    <Svg width={30} height={30} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <Circle cx={12} cy={12} r={9} />
+      {type === 'clock' && <Polyline points="12 7 12 12 15 14" />}
+      {type === 'info' && <><Line x1={12} y1={11} x2={12} y2={16} /><Line x1={12} y1={8} x2={12.01} y2={8} /></>}
+      {type === 'error' && <><Line x1={15} y1={9} x2={9} y2={15} /><Line x1={9} y1={9} x2={15} y2={15} /></>}
+    </Svg>
+  );
+}
 
 export default function BookingScreen({ route, navigation }) {
   const { workshop, espacio } = route.params;
@@ -20,6 +47,15 @@ export default function BookingScreen({ route, navigation }) {
   const [metodoPago, setMetodoPago] = useState(null);
   const [loading, setLoading]       = useState(false);
   const [success, setSuccess]       = useState(false);
+  const [pago, setPago]             = useState(null); // { ref, initPoint, fase, mensaje }
+  const [mpConectado, setMpConectado] = useState(false);
+  const pollRef = useRef(null);
+  const cuposDisponibles = workshop.cuposDisponibles ?? 0;
+  const agotado = cuposDisponibles <= 0;
+  const [alertConfig, setAlertConfig] = useState({ visible: false, title: '', message: '', buttons: [] });
+  function showAlert(title, message, buttons = [{ text: 'OK' }]) {
+    setAlertConfig({ visible: true, title, message, buttons });
+  }
 
   const bc = espacio?.brandColors;
   const bcPalette = Array.isArray(bc) ? bc : (bc?.palette ?? []);
@@ -38,7 +74,7 @@ export default function BookingScreen({ route, navigation }) {
   const availableMethods = [];
   if (cobros.efectivo && (!mp || mp.includes('efectivo')))
     availableMethods.push({ key: 'EFECTIVO', label: 'Efectivo', Icon: EfectivoIcon });
-  if (cobros.mercadoPago && (!mp || mp.includes('mercadopago')))
+  if (cobros.mercadoPago && mpConectado && workshop.precio > 0 && (!mp || mp.includes('mercadopago')))
     availableMethods.push({ key: 'MERCADO_PAGO', label: 'Mercado Pago', Icon: MercadoPagoIcon });
 
   const cobrosLinks = cobros.links ?? [];
@@ -49,8 +85,64 @@ export default function BookingScreen({ route, navigation }) {
     .map(lid => cobrosLinks.find(l => l.id === lid.replace('link-', '')))
     .filter(Boolean);
 
+  useEffect(() => {
+    if (!cobros.mercadoPago || !espacio?.id) return;
+    let alive = true;
+    fetch(`${MP_WORKER_URL}/tenant-mp-config?tenantId=${espacio.id}`)
+      .then(r => r.json())
+      .then(d => { if (alive) setMpConectado(!!d.connected); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [cobros.mercadoPago, espacio?.id]);
+
+  useEffect(() => () => clearTimeout(pollRef.current), []);
+
+  // El cupo lo consume el servidor recién cuando Mercado Pago aprueba el pago;
+  // acá solo consultamos hasta que el estado quede resuelto.
+  function verificarPago(ref, intento = 1) {
+    clearTimeout(pollRef.current);
+    if (intento === 1) setPago(p => (p ? { ...p, fase: 'verificando', mensaje: null } : p));
+    api.pagos.estado(ref).then((r) => {
+      if (r.estado === 'CONFIRMADA') {
+        setPago(null);
+        setSuccess(true);
+        return;
+      }
+      if (r.estado === 'REEMBOLSADA' || r.estado === 'REEMBOLSO_PENDIENTE') {
+        setPago(p => ({ ...p, fase: 'reembolsado', mensaje: r.mensaje }));
+        return;
+      }
+      if (r.mpStatus === 'pending' || r.mpStatus === 'in_process') {
+        setPago(p => ({ ...p, fase: 'pendiente' }));
+        return;
+      }
+      if ((r.mpStatus === 'rejected' || r.mpStatus === 'cancelled') && intento >= 2) {
+        setPago(p => ({ ...p, fase: 'rechazado' }));
+        return;
+      }
+      if (intento >= 20) {
+        setPago(p => ({ ...p, fase: r.mpStatus ? 'timeout' : 'sinPago' }));
+        return;
+      }
+      pollRef.current = setTimeout(() => verificarPago(ref, intento + 1), intento < 5 ? 2000 : 3000);
+    }).catch(() => {
+      if (intento >= 20) { setPago(p => ({ ...p, fase: 'timeout' })); return; }
+      pollRef.current = setTimeout(() => verificarPago(ref, intento + 1), 3000);
+    });
+  }
+
+  async function abrirCheckout(ref, initPoint) {
+    setPago({ ref, initPoint, fase: 'enCheckout' });
+    try {
+      await WebBrowser.openAuthSessionAsync(initPoint, 'antologico://pago');
+    } catch {
+      await Linking.openURL(initPoint);
+    }
+    verificarPago(ref);
+  }
+
   function incrementCantidad() {
-    const max = workshop.cuposDisponibles ?? 10;
+    const max = cuposDisponibles;
     if (cantidad < max) {
       const next = cantidad + 1;
       setCantidad(next);
@@ -79,36 +171,64 @@ export default function BookingScreen({ route, navigation }) {
   }
 
   async function handleReservar() {
-    if (!nombre.trim() || !email.trim()) {
-      Alert.alert('Completá los campos', 'Nombre y email son obligatorios.');
+    if (agotado) {
+      showAlert('Cupos agotados', 'Este taller ya no tiene cupos disponibles.');
+      return;
+    }
+    if (!nombre.trim() || !email.trim() || !telefono.trim()) {
+      showAlert('Completá los campos', 'Nombre, email y teléfono son obligatorios.');
       return;
     }
     if (cantidad > 1) {
       const empty = participantes.slice(1).some(p => !p.trim());
       if (empty) {
-        Alert.alert('Participantes', 'Completá el nombre de todos los participantes.');
+        showAlert('Participantes', 'Completá el nombre de todos los participantes.');
         return;
       }
     }
-    if ((availableMethods.length > 0 || visibleLinks.length > 0) && !metodoPago) {
-      Alert.alert('Método de pago', 'Seleccioná un método de pago.');
+    if (availableMethods.length > 0 && !metodoPago) {
+      showAlert('Método de pago', 'Seleccioná un método de pago.');
       return;
     }
 
     setLoading(true);
     try {
-      await api.reservas.create({
-        workshopId: workshop.id,
-        nombre: nombre.trim(),
-        email: email.trim(),
-        estado: 'PENDIENTE',
-        metodoPago: metodoPago || null,
-        telefono: telefono.trim() || null,
-        cantidad,
-      });
-      setSuccess(true);
+      const nombresList = [nombre.trim(), ...participantes.slice(1, cantidad).map(p => p.trim())];
+      if (metodoPago === 'MERCADO_PAGO') {
+        const data = await api.pagos.crear({
+          workshopId: workshop.id,
+          cantidad,
+          nombres: nombresList,
+          email: email.trim(),
+          telefono: telefono.trim(),
+          plataforma: 'mobile',
+        });
+        if (!data?.initPoint) {
+          showAlert('Error', 'No se pudo obtener el enlace de pago de Mercado Pago.');
+          return;
+        }
+        setLoading(false);
+        await abrirCheckout(data.ref, data.initPoint);
+      } else {
+        for (const n of nombresList) {
+          await api.reservas.create({
+            workshopId: workshop.id,
+            nombre: n,
+            email: email.trim(),
+            telefono: telefono.trim(),
+          });
+        }
+        setSuccess(true);
+      }
     } catch (err) {
-      Alert.alert('Error al reservar', err.message || 'Intentá de nuevo.');
+      const msg = err.message || '';
+      if (msg.includes('agotado') || msg.includes('No hay cupos') || msg.includes('Solo quedan')) {
+        showAlert('Cupos agotados', msg.includes('Solo quedan') ? msg : 'Este taller ya no tiene cupos disponibles.');
+      } else if (err.code === 'functions/internal') {
+        showAlert('Error al reservar', 'Intentá de nuevo en unos minutos.');
+      } else {
+        showAlert('Error al reservar', msg || 'Intentá de nuevo.');
+      }
     } finally {
       setLoading(false);
     }
@@ -145,6 +265,48 @@ export default function BookingScreen({ route, navigation }) {
           >
             <Text style={styles.successBtnOutlineText}>Volver al espacio</Text>
           </TouchableOpacity>
+        </View>
+      </View>
+    );
+  }
+
+  if (pago) {
+    const cfg = PAGO_FASES[pago.fase] ?? PAGO_FASES.verificando;
+    const color = cfg.icon === 'error' ? colors.red : brandButton;
+    const ocupado = pago.fase === 'verificando';
+    const puedeReintentar = pago.fase === 'rechazado' || pago.fase === 'sinPago' || pago.fase === 'enCheckout';
+    return (
+      <View style={styles.successContainer}>
+        <View style={styles.successBox}>
+          <View style={[styles.successIconWrap, { backgroundColor: color + '22' }]}>
+            <PagoIcon type={cfg.icon} color={color} />
+          </View>
+          <Text style={styles.successTitle}>{cfg.titulo}</Text>
+          <Text style={styles.successText}>{pago.mensaje ? `${pago.mensaje} ${cfg.texto}` : cfg.texto}</Text>
+          {!ocupado && (pago.fase === 'pendiente' || pago.fase === 'timeout' || pago.fase === 'enCheckout' || pago.fase === 'sinPago') && (
+            <TouchableOpacity
+              style={[styles.successBtn, { backgroundColor: brandButton }]}
+              onPress={() => verificarPago(pago.ref)}
+            >
+              <Text style={styles.successBtnText}>Ya pagué, verificar</Text>
+            </TouchableOpacity>
+          )}
+          {!ocupado && puedeReintentar && (
+            <TouchableOpacity
+              style={styles.successBtnOutline}
+              onPress={() => abrirCheckout(pago.ref, pago.initPoint)}
+            >
+              <Text style={styles.successBtnOutlineText}>Volver a Mercado Pago</Text>
+            </TouchableOpacity>
+          )}
+          {!ocupado && (
+            <TouchableOpacity
+              style={styles.successBtnOutline}
+              onPress={() => { clearTimeout(pollRef.current); navigation.goBack(); }}
+            >
+              <Text style={styles.successBtnOutlineText}>Volver al espacio</Text>
+            </TouchableOpacity>
+          )}
         </View>
       </View>
     );
@@ -193,8 +355,9 @@ export default function BookingScreen({ route, navigation }) {
         </TouchableOpacity>
         <Text style={styles.qtyValue}>{cantidad}</Text>
         <TouchableOpacity
-          style={styles.qtyBtn}
+          style={[styles.qtyBtn, cantidad >= cuposDisponibles && styles.qtyBtnDisabled]}
           onPress={incrementCantidad}
+          disabled={cantidad >= cuposDisponibles}
         >
           <Text style={styles.qtyBtnText}>+</Text>
         </TouchableOpacity>
@@ -289,7 +452,7 @@ export default function BookingScreen({ route, navigation }) {
               style={styles.paymentBtn}
               onPress={() => {
                 const url = /^https?:\/\//i.test(link.url) ? link.url : `https://${link.url}`;
-                Linking.openURL(url).catch(() => Alert.alert('Error', 'No se pudo abrir el link.'));
+                Linking.openURL(url).catch(() => showAlert('Error', 'No se pudo abrir el link.'));
               }}
               activeOpacity={0.7}
             >
@@ -300,6 +463,32 @@ export default function BookingScreen({ route, navigation }) {
         </View>
       )}
 
+      {/* Confirmar reserva */}
+      <View style={styles.confirmSection}>
+        {workshop.precio > 0 && (
+          <View style={styles.totalRow}>
+            <Text style={styles.totalLabel}>Total</Text>
+            <Text style={styles.totalValue}>
+              $ {(Number(workshop.precio || 0) * cantidad).toLocaleString('es-AR')}
+            </Text>
+          </View>
+        )}
+        <TouchableOpacity
+          style={[
+            styles.confirmBtn,
+            { backgroundColor: agotado ? colors.border : brandButton },
+            (loading || agotado) && { opacity: 0.6 },
+          ]}
+          onPress={handleReservar}
+          disabled={loading || agotado}
+          activeOpacity={0.7}
+        >
+          <Text style={styles.confirmBtnText}>
+            {agotado ? 'Agotado' : loading ? 'Reservando...' : metodoPago === 'MERCADO_PAGO' ? 'Pagar con Mercado Pago' : 'Confirmar reserva'}
+          </Text>
+        </TouchableOpacity>
+      </View>
+
       {/* Cancelar */}
       <TouchableOpacity
         style={styles.cancelLink}
@@ -307,6 +496,13 @@ export default function BookingScreen({ route, navigation }) {
       >
         <Text style={styles.cancelLinkText}>Cancelar</Text>
       </TouchableOpacity>
+      <CustomAlert
+        visible={alertConfig.visible}
+        title={alertConfig.title}
+        message={alertConfig.message}
+        buttons={alertConfig.buttons}
+        onClose={() => setAlertConfig(c => ({ ...c, visible: false }))}
+      />
     </ScrollView>
   );
 }
@@ -395,6 +591,40 @@ const styles = StyleSheet.create({
     fontSize: 15, fontWeight: '500', color: colors.ink,
   },
   paymentLabelActive: { fontWeight: '600' },
+
+  confirmSection: {
+    marginTop: spacing.xl,
+    paddingHorizontal: spacing.base,
+  },
+  totalRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: spacing.md,
+    paddingHorizontal: 4,
+  },
+  totalLabel: {
+    fontSize: 15,
+    fontWeight: '500',
+    color: colors.inkMuted,
+  },
+  totalValue: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: colors.ink,
+    fontVariant: ['tabular-nums'],
+  },
+  confirmBtn: {
+    borderRadius: radius.lg,
+    paddingVertical: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  confirmBtnText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '700',
+  },
 
   cancelLink: {
     alignItems: 'center',

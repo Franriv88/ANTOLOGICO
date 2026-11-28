@@ -181,6 +181,8 @@ function HeartbeatNode({ cx, cy, r, fill, delayMs, durMs, children }) {
     return () => seq.stop();
   }, []);
   const sz = r * 2;
+  const iconScale = r / 29 * 1.1667;
+  const iconOff = r - 12 * iconScale;
   return (
     <Animated.View style={{
       position: 'absolute', left: cx - r, top: cy - r,
@@ -188,7 +190,7 @@ function HeartbeatNode({ cx, cy, r, fill, delayMs, durMs, children }) {
     }}>
       <Svg width={sz} height={sz} viewBox={`0 0 ${sz} ${sz}`}>
         <Circle cx={r} cy={r} r={r} fill={fill} />
-        {children && <G transform={`translate(${r - 14 * 1.1667} ${r - 14 * 1.1667}) scale(1.1667)`}>{children}</G>}
+        {children && <G transform={`translate(${iconOff} ${iconOff}) scale(${iconScale})`}>{children}</G>}
       </Svg>
     </Animated.View>
   );
@@ -268,6 +270,26 @@ function NodeIcon({ type, stroke, fill, accent }) {
     </G>);
     default: return null;
   }
+}
+
+export function EyeIcon({ size = 20, color = colors.inkLight }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <Path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+      <Circle cx={12} cy={12} r={3} />
+    </Svg>
+  );
+}
+
+export function EyeOffIcon({ size = 20, color = colors.inkLight }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <Path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+      <Path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+      <Path d="M14.12 14.12a3 3 0 1 1-4.24-4.24" />
+      <Line x1={1} y1={1} x2={23} y2={23} />
+    </Svg>
+  );
 }
 
 const NODE_ICONS = [0,1,2,3,4,5,6,7,null];

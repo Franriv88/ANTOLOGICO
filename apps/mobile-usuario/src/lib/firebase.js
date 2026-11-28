@@ -23,6 +23,24 @@ export function getAuth() {
   return _auth;
 }
 
+let _firestore = null;
+export function getFirestore() {
+  if (!_firestore) {
+    const { getFirestore: _getFs } = require('firebase/firestore');
+    _firestore = _getFs(app);
+  }
+  return _firestore;
+}
+
+let _functions = null;
+export function getFunctions() {
+  if (!_functions) {
+    const { getFunctions: _getFns } = require('firebase/functions');
+    _functions = _getFns(app, 'us-central1');
+  }
+  return _functions;
+}
+
 let _dc = null;
 export function getDC() {
   if (!_dc) {

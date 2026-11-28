@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import {
-  View, Text, TouchableOpacity, StyleSheet, Alert, TextInput,
+  View, Text, TouchableOpacity, StyleSheet, TextInput,
   Dimensions, Platform,
 } from 'react-native';
+import CustomAlert from '../components/CustomAlert';
 import { AntologicoSpinner, AntologicoButtonSpinner } from '../components/Icons';
 import { CameraView, Camera, useCameraPermissions } from 'expo-camera';
 import { colors, spacing, radius } from '../lib/theme';
@@ -26,6 +27,7 @@ export default function QRScannerScreen({ navigation }) {
   const [permission, requestPermission] = useCameraPermissions();
   const [scanned, setScanned] = useState(false);
   const [manualInput, setManualInput] = useState('');
+  const [alertConfig, setAlertConfig] = useState({ visible: false, title: '', message: '', buttons: [] });
 
   async function handleBarCodeScanned({ data }) {
     if (scanned) return;
@@ -33,9 +35,12 @@ export default function QRScannerScreen({ navigation }) {
 
     const espacioId = extractEspacioId(data);
     if (!espacioId) {
-      Alert.alert('QR no reconocido', 'Este QR no es de un espacio Antológico.', [
-        { text: 'Escanear de nuevo', onPress: () => setScanned(false) },
-      ]);
+      setAlertConfig({
+        visible: true,
+        title: 'QR no reconocido',
+        message: 'Este QR no es de un espacio Antológico.',
+        buttons: [{ text: 'Escanear de nuevo', onPress: () => setScanned(false) }],
+      });
       return;
     }
 
@@ -96,6 +101,7 @@ export default function QRScannerScreen({ navigation }) {
   }
 
   return (
+    <>
     <View style={styles.cameraContainer}>
       <CameraView
         style={styles.camera}
@@ -153,6 +159,14 @@ export default function QRScannerScreen({ navigation }) {
         </View>
       </View>
     </View>
+    <CustomAlert
+      visible={alertConfig.visible}
+      title={alertConfig.title}
+      message={alertConfig.message}
+      buttons={alertConfig.buttons}
+      onClose={() => setAlertConfig(c => ({ ...c, visible: false }))}
+    />
+    </>
   );
 }
 

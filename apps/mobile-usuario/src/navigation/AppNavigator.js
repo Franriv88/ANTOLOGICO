@@ -1,6 +1,8 @@
+import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createDrawerNavigator, DrawerContentScrollView } from '@react-navigation/drawer';
-import { View, Text, StyleSheet, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import CustomAlert from '../components/CustomAlert';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { signOut } from 'firebase/auth';
@@ -61,13 +63,15 @@ function CoralHeader({ navigation }) {
 function CustomDrawerContent(props) {
   const { navigation } = props;
   const activeRoute = props.state.routes[props.state.index]?.name;
+  const [alertConfig, setAlertConfig] = React.useState({ visible: false, title: '', message: '', buttons: [] });
 
   function handleLogout() {
     navigation.closeDrawer();
-    Alert.alert(
-      'Cerrar sesión',
-      '¿Seguro que querés cerrar sesión?',
-      [
+    setAlertConfig({
+      visible: true,
+      title: 'Cerrar sesión',
+      message: '¿Seguro que querés cerrar sesión?',
+      buttons: [
         { text: 'Cancelar', style: 'cancel' },
         {
           text: 'Cerrar sesión',
@@ -80,7 +84,7 @@ function CustomDrawerContent(props) {
           },
         },
       ],
-    );
+    });
   }
 
   const menuItems = [
@@ -135,6 +139,13 @@ function CustomDrawerContent(props) {
           <Text style={styles.drawerItemLabel}>Cerrar sesión</Text>
         </TouchableOpacity>
       </View>
+      <CustomAlert
+        visible={alertConfig.visible}
+        title={alertConfig.title}
+        message={alertConfig.message}
+        buttons={alertConfig.buttons}
+        onClose={() => setAlertConfig(c => ({ ...c, visible: false }))}
+      />
     </DrawerContentScrollView>
   );
 }
@@ -160,8 +171,28 @@ function DrawerScreens() {
   );
 }
 
+function BlockedScreen() {
+  return (
+    <LinearGradient
+      colors={['#E85D4A', '#C4412F', '#8C2E1F']}
+      locations={[0, 0.48, 1]}
+      start={{ x: 0.2, y: 0 }}
+      end={{ x: 0.8, y: 1 }}
+      style={styles.blockedContainer}
+    >
+      <View style={styles.blockedIcon}>
+        <Text style={styles.blockedIconText}>⊘</Text>
+      </View>
+      <Text style={styles.blockedTitle}>Acceso suspendido</Text>
+      <Text style={styles.blockedText}>
+        Tu acceso a la app fue suspendido por el administrador de la plataforma. Si creés que es un error, contactá al soporte.
+      </Text>
+    </LinearGradient>
+  );
+}
+
 export default function AppNavigator() {
-  const { user, loading } = useAuth();
+  const { user, loading, blocked } = useAuth();
 
   if (loading) {
     return (
@@ -175,6 +206,10 @@ export default function AppNavigator() {
         <AntologicoSpinner width={280} theme="coral" />
       </LinearGradient>
     );
+  }
+
+  if (blocked) {
+    return <BlockedScreen />;
   }
 
   return (
@@ -233,6 +268,38 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  blockedContainer: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 32,
+  },
+  blockedIcon: {
+    width: 64,
+    height: 64,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255,255,255,0.15)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 20,
+  },
+  blockedIconText: {
+    fontSize: 32,
+    color: '#fff',
+  },
+  blockedTitle: {
+    fontSize: 22,
+    fontWeight: '700',
+    color: '#fff',
+    marginBottom: 10,
+    textAlign: 'center',
+  },
+  blockedText: {
+    fontSize: 14,
+    color: 'rgba(255,255,255,0.75)',
+    textAlign: 'center',
+    lineHeight: 20,
   },
   header: {
     paddingHorizontal: spacing.base,

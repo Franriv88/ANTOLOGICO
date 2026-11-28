@@ -1,12 +1,14 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import {
   View, Text, FlatList, TouchableOpacity, StyleSheet,
-  RefreshControl, Image, Alert, Animated, Platform,
+  RefreshControl, Image, Animated,
 } from 'react-native';
+import CustomAlert from '../components/CustomAlert';
 import { colors, spacing, radius } from '../lib/theme';
 import { useAuth } from '../context/AuthContext';
 import { LogoAntologico } from '../components/LogoAntologico';
 import { AntologicoSpinner } from '../components/Icons';
+import { SocialIconsRow } from '../components/SocialIcons';
 import * as api from '../services/api';
 import { getFollows, saveFollows } from './InicioScreen';
 
@@ -46,21 +48,21 @@ function DescripcionButton({ descripcion, brand }) {
     if (expanded) return;
     const loop = Animated.loop(
       Animated.sequence([
-        Animated.timing(pulseAnim, { toValue: 1, duration: 1500, useNativeDriver: false }),
-        Animated.timing(pulseAnim, { toValue: 0, duration: 1500, useNativeDriver: false }),
+        Animated.timing(pulseAnim, { toValue: 1, duration: 1500, useNativeDriver: true }),
+        Animated.timing(pulseAnim, { toValue: 0, duration: 1500, useNativeDriver: true }),
       ])
     );
     loop.start();
     return () => loop.stop();
   }, [expanded]);
 
-  const shadowOpacity = pulseAnim.interpolate({
+  const scale = pulseAnim.interpolate({
     inputRange: [0, 1],
-    outputRange: [0.08, 0.35],
+    outputRange: [1, 1.04],
   });
-  const elevation = pulseAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: [1, 6],
+  const opacity = pulseAnim.interpolate({
+    inputRange: [0, 0.5, 1],
+    outputRange: [0.8, 1, 0.8],
   });
 
   if (expanded) {
@@ -69,22 +71,14 @@ function DescripcionButton({ descripcion, brand }) {
         <Text style={[styles.descExpandedTitle, { color: brand.primary }]}>¿Qué aprenderás?</Text>
         <Text style={[styles.descExpandedText, { color: brand.textCard }]}>{plain}</Text>
         <TouchableOpacity onPress={() => setExpanded(false)} activeOpacity={0.7}>
-          <Text style={[styles.descCollapseLink, { color: brand.primary }]}>Ver menos</Text>
+          <Text style={[styles.descCollapseLink, { color: brand.textCard, textDecorationLine: 'underline' }]}>Ver menos</Text>
         </TouchableOpacity>
       </View>
     );
   }
 
   return (
-    <Animated.View
-      style={[
-        styles.descBtnShadow,
-        Platform.select({
-          ios: { shadowColor: brand.primary, shadowOffset: { width: 0, height: 2 }, shadowRadius: 8, shadowOpacity },
-          android: { elevation },
-        }),
-      ]}
-    >
+    <Animated.View style={[styles.descBtnShadow, { transform: [{ scale }], opacity }]}>
       <TouchableOpacity
         style={[styles.descBtn, { borderColor: brand.primary + '40' }]}
         activeOpacity={0.7}
@@ -128,7 +122,7 @@ function WorkshopCard({ item, brand, onPress, hasReservation }) {
     ? item.headerValue
     : brand.primary;
   const headerImage = item.headerType === 'IMAGE' ? item.headerValue : null;
-  const isAgotado = (item.cuposDisponibles ?? 0) === 0;
+  const isAgotado = (item.cuposDisponibles ?? 0) <= 0;
 
   const cardOnLight = contrastText(brand.card) !== '#ffffff';
   const inkMain = brand.textCard;
@@ -142,7 +136,7 @@ function WorkshopCard({ item, brand, onPress, hasReservation }) {
       style={[
         styles.wsCard,
         { backgroundColor: brand.card, borderColor },
-        isAgotado && !hasReservation && { opacity: 0.55 },
+        isAgotado && { opacity: 0.55 },
       ]}
     >
       {headerImage ? (
@@ -193,13 +187,19 @@ function WorkshopCard({ item, brand, onPress, hasReservation }) {
           <DescripcionButton descripcion={item.descripcion} brand={brand} />
         ) : null}
 
-        <TouchableOpacity
-          style={[styles.wsBookBtn, { backgroundColor: brand.button }]}
-          activeOpacity={0.7}
-          onPress={onPress}
-        >
-          <Text style={styles.wsBookBtnText}>{buttonLabel}</Text>
-        </TouchableOpacity>
+        {isAgotado ? (
+          <View style={[styles.wsBookBtn, styles.wsBookBtnDisabled]} accessibilityState={{ disabled: true }}>
+            <Text style={[styles.wsBookBtnText, styles.wsBookBtnTextDisabled]}>Agotado</Text>
+          </View>
+        ) : (
+          <TouchableOpacity
+            style={[styles.wsBookBtn, { backgroundColor: brand.button }]}
+            activeOpacity={0.7}
+            onPress={onPress}
+          >
+            <Text style={styles.wsBookBtnText}>{buttonLabel}</Text>
+          </TouchableOpacity>
+        )}
       </View>
     </View>
   );
@@ -215,6 +215,7 @@ export default function EspacioScreen({ route, navigation }) {
   const [loading, setLoading]       = useState(true);
   const [error, setError]           = useState(null);
   const [myReservas, setMyReservas] = useState([]);
+  const [alertConfig, setAlertConfig] = useState({ visible: false, title: '', message: '', buttons: [] });
 
   const load = useCallback(async () => {
     try {
@@ -271,6 +272,17 @@ export default function EspacioScreen({ route, navigation }) {
 
   useEffect(() => { load(); }, [load]);
 
+  // Al volver de una reserva o pago, los cupos pueden haber cambiado.
+  useEffect(() => {
+    return navigation.addListener('focus', async () => {
+      if (!espacio?.id) return;
+      try {
+        setWorkshops(await api.workshops.listByEspacio(espacio.id));
+        if (user) setMyReservas(await api.reservas.listMine());
+      } catch (_) {}
+    });
+  }, [navigation, espacio?.id, user]);
+
   async function toggleFollow() {
     const id = espacio?.id;
     if (!id) return;
@@ -293,16 +305,18 @@ export default function EspacioScreen({ route, navigation }) {
 
   function handleBooking(workshop) {
     if (!user) {
-      Alert.alert(
-        'Iniciá sesión',
-        'Necesitás una cuenta para reservar.',
-        [
+      setAlertConfig({
+        visible: true,
+        title: 'Iniciá sesión',
+        message: 'Necesitás una cuenta para reservar.',
+        buttons: [
           { text: 'Cancelar', style: 'cancel' },
           { text: 'Iniciar sesión', onPress: () => navigation.navigate('Login') },
-        ]
-      );
+        ],
+      });
       return;
     }
+    if ((workshop.cuposDisponibles ?? 0) <= 0) return;
     navigation.navigate('Booking', { workshop, espacio });
   }
 
@@ -340,6 +354,7 @@ export default function EspacioScreen({ route, navigation }) {
   }
 
   return (
+    <>
     <FlatList
       style={[styles.container, { backgroundColor: brand.bg }]}
       data={workshops}
@@ -384,6 +399,12 @@ export default function EspacioScreen({ route, navigation }) {
                 {following ? '✓ Siguiendo' : '+ Seguir'}
               </Text>
             </TouchableOpacity>
+
+            {espacio?.redesSociales?.links && (
+              <View style={styles.socialRow}>
+                <SocialIconsRow redesSociales={espacio.redesSociales} size={20} />
+              </View>
+            )}
           </View>
 
           {espacio?.descripcion ? (
@@ -414,6 +435,14 @@ export default function EspacioScreen({ route, navigation }) {
         </View>
       }
     />
+    <CustomAlert
+      visible={alertConfig.visible}
+      title={alertConfig.title}
+      message={alertConfig.message}
+      buttons={alertConfig.buttons}
+      onClose={() => setAlertConfig(c => ({ ...c, visible: false }))}
+    />
+    </>
   );
 }
 
@@ -468,6 +497,7 @@ const styles = StyleSheet.create({
     borderColor: '#fff',
   },
   followBtnText: { fontWeight: '600', fontSize: 14, opacity: 0.9 },
+  socialRow: { marginTop: 12, opacity: 0.85 },
   desc: {
     fontSize: 14, lineHeight: 20,
     paddingHorizontal: spacing.base, paddingVertical: spacing.md,
@@ -530,6 +560,8 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
   },
   wsBookBtnText: { color: '#fff', fontSize: 15, fontWeight: '600' },
+  wsBookBtnDisabled: { backgroundColor: '#E5DDD0' },
+  wsBookBtnTextDisabled: { color: '#6B5F4C' },
   expBadge: {
     flexDirection: 'row',
     alignItems: 'center',

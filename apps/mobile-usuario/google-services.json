@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "984881540369-9gl1q36vat5umv15k9adtk2p3ghf7u3g.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "app.antologico.android",
+            "certificate_hash": "88d3490bb1f55a2ec648fbd3251677bdcc9bc748"
+          }
+        },
+        {
           "client_id": "984881540369-kmkmv3ag4genvs0kctds5nboh1mi7dg9.apps.googleusercontent.com",
           "client_type": 3
         }

@@ -25,7 +25,8 @@
         "CAMERA",
         "android.permission.CAMERA",
         "android.permission.RECORD_AUDIO"
-      ]
+      ],
+      "versionCode": 20
     },
     "web": {
       "favicon": "./assets/favicon.png"

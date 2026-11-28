@@ -130,93 +130,95 @@ export default function InicioScreen({ navigation }) {
     : espacios;
 
   return (
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={styles.content}
-      refreshControl={
-        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />
-      }
-    >
-      {/* Greeting */}
-      <Text style={styles.greeting}>
-        Hola, <Text style={styles.greetingName}>{firstName}</Text>
-      </Text>
+    <View style={styles.container}>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={styles.content}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />
+        }
+      >
+        {/* Greeting */}
+        <Text style={styles.greeting}>
+          Hola, <Text style={styles.greetingName}>{firstName}</Text>
+        </Text>
 
-      {follows.length === 0 ? (
-        <View style={styles.empty}>
-          <View style={styles.emptyIconBox}>
-            <LogoAntologico theme="light" width={240} />
-          </View>
-          <Text style={styles.emptyTitle}>No seguís ningún espacio</Text>
-          <Text style={styles.emptyText}>
-            Escaneá un código QR o visitá la página de un espacio para empezar a seguirlo.
-          </Text>
-          <TouchableOpacity
-            style={styles.scanBtn}
-            onPress={() => navigation.navigate('QRScanner')}
-            activeOpacity={0.8}
-          >
-            <QRIcon size={18} color={colors.white} />
-            <Text style={styles.scanBtnText}>Escanear QR de un espacio</Text>
-          </TouchableOpacity>
-        </View>
-      ) : (
-        <>
-          {/* Search */}
-          <View style={styles.searchRow}>
-            <TextInput
-              style={styles.searchInput}
-              placeholder="Buscar espacio…"
-              placeholderTextColor={colors.inkLight}
-              value={search}
-              onChangeText={setSearch}
-            />
-          </View>
-
-          {/* Spaces section */}
-          <Text style={styles.sectionTitle}>MIS ESPACIOS</Text>
-          <View style={styles.spacesGrid}>
-            {filtered.map(item => {
-              const rubroText = item.rubro?.nombre || item.rubroPersonalizado || '';
-              return (
-                <TouchableOpacity
-                  key={item.id}
-                  style={styles.card}
-                  activeOpacity={0.7}
-                  onPress={() => navigation.navigate('Espacio', { espacioId: item.id, nombre: item.nombre })}
-                >
-                  {item.logoUrl ? (
-                    <Image source={{ uri: item.logoUrl }} style={styles.cardLogo} />
-                  ) : (
-                    <View style={styles.cardInitialBox}>
-                      <Text style={styles.cardInitial}>{item.nombre?.[0]?.toUpperCase()}</Text>
-                    </View>
-                  )}
-                  <Text style={styles.cardName} numberOfLines={1}>{item.nombre}</Text>
-                  {rubroText ? (
-                    <Text style={styles.cardRubro} numberOfLines={1}>{rubroText}</Text>
-                  ) : null}
-                </TouchableOpacity>
-              );
-            })}
-            {/* Add card */}
+        {follows.length === 0 ? (
+          <View style={styles.empty}>
+            <View style={styles.emptyIconBox}>
+              <LogoAntologico theme="light" width={240} />
+            </View>
+            <Text style={styles.emptyTitle}>No seguís ningún espacio</Text>
+            <Text style={styles.emptyText}>
+              Escaneá un código QR o visitá la página de un espacio para empezar a seguirlo.
+            </Text>
             <TouchableOpacity
-              style={styles.addCard}
-              activeOpacity={0.7}
+              style={styles.scanBtn}
               onPress={() => navigation.navigate('QRScanner')}
+              activeOpacity={0.8}
             >
-              <View style={styles.addIconBox}>
-                <Text style={styles.addIcon}>+</Text>
-              </View>
-              <Text style={styles.addText}>Agregar</Text>
+              <QRIcon size={18} color={colors.white} />
+              <Text style={styles.scanBtnText}>Escanear QR de un espacio</Text>
             </TouchableOpacity>
           </View>
-        </>
-      )}
+        ) : (
+          <>
+            {/* Search */}
+            <View style={styles.searchRow}>
+              <TextInput
+                style={styles.searchInput}
+                placeholder="Buscar espacio…"
+                placeholderTextColor={colors.inkLight}
+                value={search}
+                onChangeText={setSearch}
+              />
+            </View>
 
-      {/* Retractable Bottom CTA */}
+            {/* Spaces section */}
+            <Text style={styles.sectionTitle}>MIS ESPACIOS</Text>
+            <View style={styles.spacesGrid}>
+              {filtered.map(item => {
+                const rubroText = item.rubro?.nombre || item.rubroPersonalizado || '';
+                return (
+                  <TouchableOpacity
+                    key={item.id}
+                    style={styles.card}
+                    activeOpacity={0.7}
+                    onPress={() => navigation.navigate('Espacio', { espacioId: item.id, nombre: item.nombre })}
+                  >
+                    {item.logoUrl ? (
+                      <Image source={{ uri: item.logoUrl }} style={styles.cardLogo} />
+                    ) : (
+                      <View style={styles.cardInitialBox}>
+                        <Text style={styles.cardInitial}>{item.nombre?.[0]?.toUpperCase()}</Text>
+                      </View>
+                    )}
+                    <Text style={styles.cardName} numberOfLines={1}>{item.nombre}</Text>
+                    {rubroText ? (
+                      <Text style={styles.cardRubro} numberOfLines={1}>{rubroText}</Text>
+                    ) : null}
+                  </TouchableOpacity>
+                );
+              })}
+              {/* Add card */}
+              <TouchableOpacity
+                style={styles.addCard}
+                activeOpacity={0.7}
+                onPress={() => navigation.navigate('QRScanner')}
+              >
+                <View style={styles.addIconBox}>
+                  <Text style={styles.addIcon}>+</Text>
+                </View>
+                <Text style={styles.addText}>Agregar</Text>
+              </TouchableOpacity>
+            </View>
+          </>
+        )}
+      </ScrollView>
+
+      {/* Retractable Bottom CTA — fixed at bottom */}
       <RetractableCTA />
-    </ScrollView>
+    </View>
   );
 }
 
@@ -226,7 +228,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface0,
   },
   content: {
-    paddingBottom: spacing['3xl'],
+    paddingBottom: spacing.md,
+    flexGrow: 1,
   },
   greeting: {
     fontSize: 16,
@@ -382,7 +385,7 @@ const styles = StyleSheet.create({
   },
   ctaWrapper: {
     marginHorizontal: spacing.base,
-    marginTop: spacing['3xl'],
+    marginBottom: spacing.sm,
     backgroundColor: colors.surface100,
     borderRadius: radius.lg,
     overflow: 'hidden',

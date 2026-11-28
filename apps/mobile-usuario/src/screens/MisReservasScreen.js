@@ -1,9 +1,10 @@
 import { useState, useCallback } from 'react';
 import {
   View, Text, FlatList, TouchableOpacity, StyleSheet,
-  RefreshControl, Alert,
+  RefreshControl,
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
+import CustomAlert from '../components/CustomAlert';
 import { colors, spacing, radius } from '../lib/theme';
 import { useAuth } from '../context/AuthContext';
 import { LogoAntologico } from '../components/LogoAntologico';
@@ -28,6 +29,10 @@ export default function MisReservasScreen({ navigation }) {
   const [reservas, setReservas]     = useState([]);
   const [refreshing, setRefreshing] = useState(false);
   const [loading, setLoading]       = useState(true);
+  const [alertConfig, setAlertConfig] = useState({ visible: false, title: '', message: '', buttons: [] });
+  function showAlert(title, message, buttons = [{ text: 'OK' }]) {
+    setAlertConfig({ visible: true, title, message, buttons });
+  }
 
   const load = useCallback(async () => {
     if (!user) { setLoading(false); return; }
@@ -55,7 +60,7 @@ export default function MisReservasScreen({ navigation }) {
   }
 
   function handleCancel(reserva) {
-    Alert.alert(
+    showAlert(
       'Cancelar reserva',
       `¿Seguro que querés cancelar tu reserva en "${reserva.workshop?.nombre}"?`,
       [
@@ -65,10 +70,10 @@ export default function MisReservasScreen({ navigation }) {
           style: 'destructive',
           onPress: async () => {
             try {
-              await api.reservas.cancel(reserva.id);
+              await api.reservas.cancel(reserva.id, reserva.workshop?.id);
               load();
             } catch (err) {
-              Alert.alert('Error', err.message || 'No se pudo cancelar');
+              showAlert('Error', err.message || 'No se pudo cancelar');
             }
           },
         },
@@ -95,7 +100,7 @@ export default function MisReservasScreen({ navigation }) {
   function renderReserva({ item }) {
     const ws = item.workshop;
     const esp = ws?.espacio || {};
-    const isActive = item.estado === 'CONFIRMADA';
+    const isActive = item.estado !== 'CANCELADA';
 
     return (
       <View style={styles.card}>
@@ -138,6 +143,7 @@ export default function MisReservasScreen({ navigation }) {
   }
 
   return (
+    <>
     <FlatList
       style={styles.container}
       data={reservas}
@@ -161,6 +167,14 @@ export default function MisReservasScreen({ navigation }) {
         )
       }
     />
+    <CustomAlert
+      visible={alertConfig.visible}
+      title={alertConfig.title}
+      message={alertConfig.message}
+      buttons={alertConfig.buttons}
+      onClose={() => setAlertConfig(c => ({ ...c, visible: false }))}
+    />
+    </>
   );
 }
 
