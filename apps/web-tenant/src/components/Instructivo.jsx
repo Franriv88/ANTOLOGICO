@@ -166,9 +166,9 @@ function IlluPanel() {
 // ── Ilustración 2: Mi Espacio ──────────────────────────────────────────────────
 function IlluEspacio() {
   return (
-    <svg viewBox="0 0 460 200" width="100%" style={{ display: 'block', ...F }}>
-      <rect width="460" height="200" fill={C} />
-      <rect x="14" y="10" width="432" height="180" rx="8" fill={B} />
+    <svg viewBox="0 0 460 210" width="100%" style={{ display: 'block', ...F }}>
+      <rect width="460" height="210" fill={C} />
+      <rect x="14" y="10" width="432" height="192" rx="8" fill={B} />
       {/* tabs */}
       {[
         { label: 'Mi Espacio', active: true, x: 22 },
@@ -221,9 +221,9 @@ function IlluEspacio() {
 // ── Ilustración 3: Identidad ───────────────────────────────────────────────────
 function IlluIdentidad() {
   return (
-    <svg viewBox="0 0 460 200" width="100%" style={{ display: 'block', ...F }}>
-      <rect width="460" height="200" fill={C} />
-      <rect x="14" y="10" width="432" height="180" rx="8" fill={B} />
+    <svg viewBox="0 0 460 210" width="100%" style={{ display: 'block', ...F }}>
+      <rect width="460" height="210" fill={C} />
+      <rect x="14" y="10" width="432" height="192" rx="8" fill={B} />
       {/* tabs */}
       <text x="22" y="28" fontSize="8" fill={I3}>Mi Espacio</text>
       <text x="88" y="28" fontSize="8" fill={C} fontWeight="600">Identidad</text>
@@ -280,9 +280,9 @@ function IlluIdentidad() {
 // ── Ilustración 4: Mis Cobros ──────────────────────────────────────────────────
 function IlluCobros() {
   return (
-    <svg viewBox="0 0 460 200" width="100%" style={{ display: 'block', ...F }}>
-      <rect width="460" height="200" fill={C} />
-      <rect x="14" y="10" width="432" height="180" rx="8" fill={B} />
+    <svg viewBox="0 0 460 210" width="100%" style={{ display: 'block', ...F }}>
+      <rect width="460" height="210" fill={C} />
+      <rect x="14" y="10" width="432" height="192" rx="8" fill={B} />
       {/* tabs */}
       <text x="22" y="28" fontSize="8" fill={I3}>Mi Espacio</text>
       <text x="88" y="28" fontSize="8" fill={I3}>Identidad</text>
@@ -331,9 +331,9 @@ function IlluCobros() {
 // ── Ilustración 5: Talleres cards ─────────────────────────────────────────────
 function IlluTalleres() {
   return (
-    <svg viewBox="0 0 460 200" width="100%" style={{ display: 'block', ...F }}>
-      <rect width="460" height="200" fill={C} />
-      <rect x="14" y="10" width="432" height="180" rx="8" fill={B} />
+    <svg viewBox="0 0 460 210" width="100%" style={{ display: 'block', ...F }}>
+      <rect width="460" height="210" fill={C} />
+      <rect x="14" y="10" width="432" height="192" rx="8" fill={B} />
       <text x="22" y="28" fontSize="11" fill={INK} fontWeight="700">Talleres</text>
       <rect x="362" y="16" width="72" height="16" rx="5" fill={C} />
       <text x="398" y="27" fontSize="6.5" fill={WH} fontWeight="600" textAnchor="middle">+ Nuevo taller</text>
@@ -455,9 +455,9 @@ function IlluFormTaller() {
 // ── Ilustración 7: Borradores ─────────────────────────────────────────────────
 function IlluBorradores() {
   return (
-    <svg viewBox="0 0 460 200" width="100%" style={{ display: 'block', ...F }}>
-      <rect width="460" height="200" fill={C} />
-      <rect x="14" y="10" width="432" height="180" rx="8" fill={B} />
+    <svg viewBox="0 0 460 210" width="100%" style={{ display: 'block', ...F }}>
+      <rect width="460" height="210" fill={C} />
+      <rect x="14" y="10" width="432" height="192" rx="8" fill={B} />
       {/* timeline illustration */}
       <text x="230" y="26" fontSize="9" fill={INK} fontWeight="700" textAnchor="middle">Borradores automáticos</text>
       {/* step 1: editing */}
@@ -519,9 +519,9 @@ function IlluReservas() {
     { nombre: 'Carlos M.',     taller: 'Cerámica básica',    fecha: '12 nov', pago: 'Efectivo', estado: 'CANCELADA'  },
   ];
   return (
-    <svg viewBox="0 0 460 200" width="100%" style={{ display: 'block', ...F }}>
-      <rect width="460" height="200" fill={C} />
-      <rect x="14" y="10" width="432" height="180" rx="8" fill={B} />
+    <svg viewBox="0 0 460 210" width="100%" style={{ display: 'block', ...F }}>
+      <rect width="460" height="210" fill={C} />
+      <rect x="14" y="10" width="432" height="192" rx="8" fill={B} />
       <text x="22" y="28" fontSize="11" fill={INK} fontWeight="700">Reservas</text>
       {/* stats */}
       {[
@@ -583,8 +583,8 @@ const STEPS = [
     Illustration: IlluPanel,
     title: 'Tu panel de control',
     paras: [
-      'El <b>sidebar izquierdo</b> te lleva a cada sección del panel: <b>Talleres</b>, <b>Reservas</b>, <b>Reportes</b>, <b>Configuración</b> y <b>Mis datos</b>.',
-      'En la parte inferior ves tu plan activo y el enlace a tu <b>página pública</b> — donde tus alumnos ven y reservan tus talleres.',
+      'Este es tu centro de operaciones. Desde acá gestionás todo lo que tus alumnos ven, reservan y pagan.',
+      'El <b>sidebar izquierdo</b> te lleva a cada sección: <b>Talleres</b>, <b>Reservas</b>, <b>Reportes</b>, <b>Configuración</b> y <b>Mis datos</b>. Abajo ves tu plan activo y el enlace directo a tu <b>página pública</b>.',
     ],
     bullets: null,
   },
@@ -592,87 +592,87 @@ const STEPS = [
     label: 'Paso 2 de 8',
     Illustration: IlluEspacio,
     title: 'Configuración → Mi Espacio',
-    paras: ['Aquí configurás los datos principales de tu espacio profesional.'],
+    paras: ['Lo primero que tenés que completar. Sin estos datos no podés crear tu primer taller.'],
     bullets: [
-      '<b>Nombre:</b> lo que ven tus alumnos en la página pública y en los comprobantes.',
-      '<b>Rubro:</b> elegí de la lista o escribí uno personalizado con la opción "Otro".',
-      '<b>Ubicaciones:</b> agregá las direcciones donde dictás. Luego las asignás a cada taller.',
-      'Al costado encontrás tu <b>código QR</b> y el <b>link directo</b> para compartir.',
+      '<b>Nombre del espacio:</b> es lo que ven tus alumnos en la página pública, en los comprobantes y en los emails de confirmación. Ejemplo: <em>"Studio Mabel"</em>, <em>"Espacio Zen Palermo"</em>.',
+      '<b>Rubro:</b> elegí de la lista (<em>Arte, Cocina, Fitness, Música…</em>) o escribí uno personalizado con la opción "Otro". Aparece debajo de tu nombre en la página pública.',
+      '<b>Ubicaciones:</b> agregá las direcciones donde dictás tus talleres. Después vas a poder asignar cada una a un taller específico.',
+      '<b>QR y link:</b> al costado encontrás tu código QR descargable y el link directo para compartir por WhatsApp, redes o impreso.',
     ],
   },
   {
     label: 'Paso 3 de 8',
     Illustration: IlluIdentidad,
     title: 'Configuración → Identidad',
-    paras: ['Personalizá cómo se ve tu espacio: logo, colores y tipografías.'],
+    paras: ['Tu marca visual. También obligatorio antes de crear talleres: necesitás al menos subir tu logo.'],
     bullets: [
-      '<b>Logo:</b> subí tu imagen y elegí la forma (círculo, cuadrado o libre).',
-      '<b>Colores:</b> subí el logo y Antológico <em>sugiere tu paleta automáticamente</em>. Asignás cada color a un rol (principal, botones, fondo, etc).',
-      '<b>Tipografías:</b> elegí el par de fuentes que mejor represente tu estilo. Se aplica en tu página pública.',
+      '<b>Logo:</b> subí tu imagen (PNG o JPG) y elegí la forma — círculo, cuadrado o libre. Se muestra en el encabezado de tu página, en las tarjetas y en los comprobantes.',
+      '<b>Colores de marca:</b> al subir el logo, Antológico <em>extrae una paleta automáticamente</em>. Después asignás cada color a un rol: color principal del encabezado, color de botones, fondo de página, etc.',
+      '<b>Tipografías:</b> elegí el par de fuentes que mejor represente tu estilo — <em>Poppins + Inter</em> para un look moderno, <em>Playfair + Lato</em> para algo más elegante. Se aplican en toda tu página pública.',
     ],
   },
   {
     label: 'Paso 4 de 8',
     Illustration: IlluCobros,
     title: 'Configuración → Mis Cobros',
-    paras: ['Definí cómo cobran tus alumnos y cuánto tiempo tienen para cancelar.'],
+    paras: ['Definí cómo te pagan tus alumnos y las reglas de cancelación.'],
     bullets: [
-      '<b>Efectivo:</b> el alumno reserva online y paga al llegar.',
-      '<b>Mercado Pago:</b> conectá tu cuenta para cobrar online al momento de la reserva.',
-      '<b>Links de pago:</b> agregá links personalizados (Cafecito, MercadoShops, transferencia).',
-      '<b>Política de cancelación:</b> cuántas horas antes puede cancelar. 0 = no puede.',
-      '<b>Términos y Condiciones:</b> texto que el alumno acepta al reservar.',
+      '<b>Efectivo:</b> el alumno reserva online y paga cuando llega al taller. La reserva queda como "pendiente de pago" hasta que vos la confirmes.',
+      '<b>Mercado Pago:</b> conectá tu cuenta y cobrá al instante cuando el alumno reserva. El dinero va directo a tu cuenta de MP.',
+      '<b>Links de pago:</b> si usás Cafecito, MercadoShops o transferencia bancaria, podés agregar esos links como métodos adicionales.',
+      '<b>Política de cancelación:</b> cuántas horas antes de la clase puede cancelar un alumno. Ejemplo: 24hs = puede cancelar hasta el día anterior. 0 = no puede cancelar.',
+      '<b>Términos y Condiciones:</b> texto opcional que el alumno debe aceptar al reservar (políticas de puntualidad, materiales, reembolsos, etc).',
     ],
   },
   {
     label: 'Paso 5 de 8',
     Illustration: IlluTalleres,
     title: 'Talleres — tu agenda en tarjetas',
-    paras: ['Desde <b>Talleres</b> gestionás toda tu oferta. Cada taller se muestra como una tarjeta con su encabezado de color, precio, cupos y estado.'],
+    paras: ['Desde acá gestionás toda tu oferta. Cada taller es una tarjeta con su color, precio, cupos disponibles y estado actual.'],
     bullets: [
-      '<b>Publicado:</b> visible para tus alumnos. Pueden reservar.',
-      '<b>Ocultar:</b> solo vos lo ves. Útil para preparar un taller antes de anunciarlo.',
-      '<b>Agotar:</b> publicado pero sin cupos disponibles.',
-      '<b>Borrador (gris):</b> un taller que empezaste a crear pero no terminaste. Aparece primero en la lista.',
-      'Podés <b>buscar</b> por nombre y <b>filtrar</b> por estado.',
+      '<b>Publicado (color):</b> visible para tus alumnos en la página pública. Pueden reservar hasta que se agoten los cupos.',
+      '<b>Oculto:</b> solo vos lo ves en tu panel. Útil para preparar un taller antes de anunciarlo.',
+      '<b>Agotado:</b> publicado pero sin cupos disponibles. Los alumnos lo ven pero no pueden reservar.',
+      '<b>Borrador (gris):</b> un taller que empezaste a crear pero no terminaste. Aparece primero en la lista para que lo retomes.',
+      'Usá el <b>buscador</b> para encontrar talleres por nombre y el <b>filtro por estado</b> para ver solo los publicados, ocultos, etc.',
     ],
   },
   {
     label: 'Paso 6 de 8',
     Illustration: IlluFormTaller,
     title: 'Crear un taller',
-    paras: ['El formulario tiene todo lo que necesitás para publicar un taller.'],
+    paras: ['Hacé click en <b>"+ Nuevo taller"</b> y completá el formulario. Todo se guarda automáticamente mientras editás.'],
     bullets: [
-      '<b>Tipo:</b> Workshop (1 día), Taller (varios encuentros), Clase o Curso. Los de varios encuentros permiten configurar frecuencia semanal o días específicos.',
-      '<b>Cupos y precio:</b> al llegar a 0 cupos el taller se marca agotado automáticamente.',
-      '<b>Métodos de pago:</b> elegí cuáles acepta este taller en particular (entre los que hayas activado en Mis Cobros).',
-      '<b>Encabezado visual:</b> color con el plan Esencial; imagen con Profesional o Estudio.',
-      '<b>Estado:</b> publicá directamente o elegí Ocultar para dejarlo invisible.',
+      '<b>Tipo de encuentro:</b> <em>Workshop</em> (un solo día), <em>Taller</em> (varios encuentros — semanal o quincenal), <em>Clase</em> (una sesión recurrente) o <em>Curso</em> (programa con fechas definidas).',
+      '<b>Cupos y precio:</b> definí la capacidad máxima. Cuando se agotan, el taller se marca como "Agotado" automáticamente.',
+      '<b>Métodos de pago:</b> elegí cuáles acepta este taller en particular, entre los que hayas activado en Mis Cobros.',
+      '<b>Encabezado visual:</b> elegí un color de tarjeta con el plan Esencial, o subí una imagen con los planes Profesional o Estudio.',
+      '<b>Estado inicial:</b> publicá directamente o elegí "Ocultar" para prepararlo sin que nadie lo vea todavía.',
     ],
   },
   {
     label: 'Paso 7 de 8',
     Illustration: IlluBorradores,
     title: 'Borradores automáticos',
-    paras: ['Si estás creando un taller y salís de la pantalla — navegás a otra sección, cerrás sesión o cerrás el navegador — <b>el taller se guarda solo como borrador</b>.'],
+    paras: ['No te preocupes si no terminás de configurar un taller en el momento. <b>Se guarda solo como borrador</b> aunque cierres la sesión o navegues a otra sección.'],
     bullets: [
-      'El formulario se auto-guarda cada pocos segundos mientras editás.',
-      'El borrador aparece en tu lista de talleres <b>en gris</b>, al principio de todo.',
-      'Hacé click en <b>"Continuar configuración"</b> para retomarlo donde lo dejaste.',
-      'Podés <b>eliminar</b> un borrador si no lo necesitás.',
-      'Al hacer click en <b>"Publicar"</b>, deja de ser borrador y se publica.',
+      'El formulario se auto-guarda cada pocos segundos mientras estás editando.',
+      'El borrador aparece en la lista de talleres <b>en gris</b>, al principio de todo, para que lo encuentres rápido.',
+      'Hacé click en <b>"Continuar configuración"</b> para retomarlo exactamente donde lo dejaste.',
+      'Si decidís no usarlo, podés <b>eliminarlo</b> sin problema desde la lista.',
+      'Cuando estés listo, hacé click en <b>"Publicar"</b> y pasa a ser un taller activo visible para tus alumnos.',
     ],
   },
   {
     label: 'Paso 8 de 8',
     Illustration: IlluReservas,
     title: 'Reservas y seguimiento',
-    paras: ['En <b>Reservas</b> ves todas las inscripciones con detalle de pago y estado. Los indicadores de arriba te dan un resumen rápido.'],
+    paras: ['En <b>Reservas</b> ves en tiempo real todas las inscripciones, con detalle de alumno, taller, método de pago y estado. Los indicadores de arriba te dan el resumen del mes.'],
     bullets: [
-      'Las reservas en efectivo aparecen como <em>Pendiente</em> hasta que las marcás como pagadas.',
-      'Podés <b>bloquear un usuario</b> desde la tabla si es necesario.',
-      'Si <b>cancelás un taller</b>, se notifica automáticamente por email a todos los inscriptos.',
-      'Tus alumnos gestionan sus reservas desde tu página pública en <em>Mis reservas</em>.',
+      'Las reservas en <b>efectivo</b> aparecen como "Pendiente de pago" hasta que el alumno llega y vos confirmás el pago.',
+      'Podés <b>bloquear un usuario</b> específico si necesitás impedirle reservar en el futuro.',
+      'Si <b>cancelás un taller</b>, Antológico envía automáticamente un email a todos los inscriptos avisándoles de la cancelación.',
+      'Tus alumnos pueden ver y gestionar sus propias reservas desde la sección <em>"Mis reservas"</em> en tu página pública.',
     ],
   },
 ];

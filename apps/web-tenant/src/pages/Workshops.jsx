@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { httpsCallable } from 'firebase/functions';
 import Layout from '../components/Layout';
@@ -173,9 +173,24 @@ export default function Workshops() {
   const [confirm, setConfirm] = useState(null); // { action, id, nombre, reservas? }
   const [cancelLoading, setCancelLoading] = useState(false);
   const [cancelSummary, setCancelSummary] = useState(null); // { workshopName, sent, reservas }
+  const [configModal, setConfigModal] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
   const brand = parseBrand(activeEspacio);
+
+  const espacioReady = !!(
+    activeEspacio?.nombre?.trim() &&
+    activeEspacio?.rubroPersonalizado?.trim() &&
+    activeEspacio?.logoUrl
+  );
+
+  function handleNuevoTaller() {
+    if (espacioReady) {
+      navigate('/workshops/nuevo');
+    } else {
+      setConfigModal(true);
+    }
+  }
 
   const espacioId = activeEspacio?.id;
   const useEstado = estado && !q;
@@ -520,12 +535,12 @@ export default function Workshops() {
       <div className="max-w-5xl">
         <div className="flex items-center justify-between mb-6">
           <h1 className="font-display text-3xl text-ink">Talleres</h1>
-          <Link
-            to="/workshops/nuevo"
+          <button
+            onClick={handleNuevoTaller}
             className="px-4 py-2 bg-primary text-white rounded-md text-sm font-semibold hover:bg-primary-strong transition-colors"
           >
             + Nuevo taller
-          </Link>
+          </button>
         </div>
 
         {/* Filtros */}
@@ -560,9 +575,9 @@ export default function Workshops() {
         {!loading && !error && displayItems.length === 0 && (
           <div className="text-center py-16 text-ink-muted">
             <p className="text-sm">No hay talleres todavía.</p>
-            <Link to="/workshops/nuevo" className="mt-2 inline-block text-sm text-primary hover:underline">
+            <button onClick={handleNuevoTaller} className="mt-2 inline-block text-sm text-primary hover:underline">
               Crear el primero
-            </Link>
+            </button>
           </div>
         )}
 
@@ -786,6 +801,50 @@ export default function Workshops() {
           })}
         </div>}
       </div>
+
+      {configModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-ink/20 backdrop-blur-[2px]" onClick={() => setConfigModal(false)} />
+          <div className="relative bg-surface-0 border border-border rounded-xl shadow-2xl p-6 max-w-md w-full">
+            <div className="w-11 h-11 rounded-full bg-amber-100 flex items-center justify-center mb-4">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B45309" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+              </svg>
+            </div>
+            <h3 className="font-display text-lg text-ink mb-2">Completá tu perfil antes de crear talleres</h3>
+            <p className="text-sm text-ink-muted mb-4">
+              Para publicar talleres, primero necesitás configurar tu espacio. Revisá las siguientes secciones en <strong className="text-ink">Configuración</strong>:
+            </p>
+            <ul className="text-sm text-ink-muted space-y-2 mb-5">
+              <li className="flex items-center gap-2">
+                {activeEspacio?.nombre?.trim() && activeEspacio?.rubroPersonalizado?.trim()
+                  ? <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10B981" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                  : <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#DC2626" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                }
+                <span><strong className="text-ink">Mi Espacio</strong> — nombre y rubro</span>
+              </li>
+              <li className="flex items-center gap-2">
+                {activeEspacio?.logoUrl
+                  ? <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10B981" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                  : <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#DC2626" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                }
+                <span><strong className="text-ink">Identidad</strong> — logo del espacio</span>
+              </li>
+            </ul>
+            <div className="flex justify-end gap-3">
+              <button onClick={() => setConfigModal(false)}
+                className="px-4 py-2 text-sm font-medium text-ink hover:bg-surface-200 rounded-md border border-border transition-colors">
+                Volver
+              </button>
+              <button onClick={() => navigate('/config')}
+                className="px-4 py-2 text-sm font-semibold bg-primary text-white rounded-md hover:bg-primary/90 transition-colors">
+                Ir a Configuración
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </Layout>
   );
 }

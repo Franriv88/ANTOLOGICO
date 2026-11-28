@@ -434,6 +434,18 @@ export default function WorkshopForm() {
   const isEdit = Boolean(id);
   const navigate = useNavigate();
   const { activeEspacio } = useEspacio();
+
+  const espacioReady = !!(
+    activeEspacio?.nombre?.trim() &&
+    activeEspacio?.rubroPersonalizado?.trim() &&
+    activeEspacio?.logoUrl
+  );
+
+  useEffect(() => {
+    if (!isEdit && !espacioReady) navigate('/workshops', { replace: true });
+  }, [isEdit, espacioReady, navigate]);
+
+  if (!isEdit && !espacioReady) return null;
   // === Resolución de permisos del plan =======================================
   // Fuente de verdad: capabilities configuradas en Super Admin (demo_planes
   // en Firestore). Matcheamos por NOMBRE porque los ids son UUID (Data Connect)
