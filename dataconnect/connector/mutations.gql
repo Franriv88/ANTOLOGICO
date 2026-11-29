@@ -459,13 +459,14 @@ mutation CancelarReserva($id: UUID!, $workshopId: UUID!) @auth(level: USER) @tra
   }
   reserva_update(
     id: $id
-    data: { estado: CANCELADA updatedAt_expr: "request.time" }
+    data: { estado: CANCELADA canceladaPor: "TENANT" updatedAt_expr: "request.time" }
   )
   workshop_update(
     first: {
       where: {
         id: { eq: $workshopId }
         espacio: { profesionalUid: { eq_expr: "auth.uid" } }
+        reservas_on_workshop: { exist: { id: { eq: $id } } }
       }
     }
     data: { cuposDisponibles_update: { inc: 1 } updatedAt_expr: "request.time" }
@@ -488,7 +489,7 @@ mutation CancelarWorkshopConReservas($id: UUID!, $espacioId: UUID!) @auth(level:
         FROM auth_check
         WHERE workshops.id = auth_check.id
       )
-      UPDATE reservas SET estado = 'CANCELADA', updated_at = NOW()
+      UPDATE reservas SET estado = 'CANCELADA', cancelada_por = 'TENANT', updated_at = NOW()
       WHERE workshop_id = (SELECT id FROM auth_check) AND estado != 'CANCELADA'
     """
     params: [$id, $espacioId, {_expr: "auth.uid"}]
@@ -509,10 +510,16 @@ mutation CancelarMiReserva($id: UUID!, $workshopId: UUID!) @auth(level: USER) @t
   }
   reserva_update(
     id: $id
-    data: { estado: CANCELADA updatedAt_expr: "request.time" }
+    data: { estado: CANCELADA canceladaPor: "PARTICIPANTE" updatedAt_expr: "request.time" }
   )
+  # El cupo vuelve solo al taller de esta reserva, aunque el cliente mande otro.
   workshop_update(
-    id: $workshopId
+    first: {
+      where: {
+        id: { eq: $workshopId }
+        reservas_on_workshop: { exist: { id: { eq: $id } } }
+      }
+    }
     data: { cuposDisponibles_update: { inc: 1 } updatedAt_expr: "request.time" }
   )
 }
@@ -762,10 +769,11 @@ mutation CancelarReservasPorPagoMp(
   $pagoExternoId: String!
   $workshopId:    UUID!
   $cantidad:      Int!
+  $canceladaPor:  String
 ) @auth(level: NO_ACCESS) @transaction {
   reserva_updateMany(
     where: { pagoExternoId: { eq: $pagoExternoId }, estado: { ne: CANCELADA } }
-    data: { estado: CANCELADA updatedAt_expr: "request.time" }
+    data: { estado: CANCELADA canceladaPor: $canceladaPor updatedAt_expr: "request.time" }
   )
   workshop_update(
     id: $workshopId

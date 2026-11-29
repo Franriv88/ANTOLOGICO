@@ -30,7 +30,7 @@ function StatCard({ label, value, accent }) {
   );
 }
 
-function StateBadge({ estado }) {
+function StateBadge({ estado, canceladaPor }) {
   if (estado === 'CONFIRMADA')
     return (
       <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-[#10B981]/10 text-[#10B981]">
@@ -39,11 +39,70 @@ function StateBadge({ estado }) {
     );
   if (estado === 'CANCELADA')
     return (
-      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-danger/10 text-danger">
-        Cancelada
+      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-danger/10 text-danger whitespace-nowrap">
+        {canceladaPor === 'TENANT' ? 'Cancelada por usted'
+          : canceladaPor === 'PARTICIPANTE' ? 'Cancelada por el participante'
+          : 'Cancelada'}
       </span>
     );
   return <span className="text-xs text-ink-muted">{estado}</span>;
+}
+
+// Menú de estado de pago: se abre con un clic y queda fijo hasta elegir una
+// opción, hacer clic fuera o presionar Escape.
+function PagoMenu({ label, badgeClass, loading, actionLabel, actionIcon, onAction }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function onPointerDown(e) {
+      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
+    }
+    function onKey(e) { if (e.key === 'Escape') setOpen(false); }
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('touchstart', onPointerDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('touchstart', onPointerDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  return (
+    <div ref={ref} className="relative inline-flex">
+      <button
+        type="button"
+        disabled={loading}
+        onClick={() => setOpen(o => !o)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border transition-all cursor-pointer disabled:opacity-40 whitespace-nowrap ${badgeClass}`}
+      >
+        {loading ? '…' : (
+          <>
+            {label}
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={`transition-transform ${open ? 'rotate-180' : ''}`}><polyline points="6 9 12 15 18 9"/></svg>
+          </>
+        )}
+      </button>
+      {open && (
+        <div role="menu" className="absolute left-0 top-full mt-1 bg-surface-100 border border-border rounded-lg shadow-lg py-1 z-20 min-w-[170px]">
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => { setOpen(false); onAction(); }}
+            disabled={loading}
+            className="w-full text-left px-3 py-2 text-xs text-ink hover:bg-surface-200 transition-colors flex items-center gap-2 disabled:opacity-40"
+          >
+            {actionIcon}
+            {actionLabel}
+          </button>
+        </div>
+      )}
+    </div>
+  );
 }
 
 function PagoBadge({ metodoPago, estadoPago, canToggle, onMarkPaid, onMarkPending, loading }) {
@@ -56,29 +115,14 @@ function PagoBadge({ metodoPago, estadoPago, canToggle, onMarkPaid, onMarkPendin
   }
   if (estadoPago === 'PAGADO' && canToggle) {
     return (
-      <div className="relative group/pago inline-flex">
-        <button
-          disabled={loading}
-          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-[#10B981]/10 text-[#10B981] border border-[#10B981]/20 hover:bg-[#10B981]/20 hover:border-[#10B981]/40 transition-all cursor-pointer disabled:opacity-40 whitespace-nowrap"
-        >
-          {loading ? '…' : (
-            <>
-              Pagado
-              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-            </>
-          )}
-        </button>
-        <div className="absolute left-0 top-full mt-1 bg-surface-100 border border-border rounded-lg shadow-lg py-1 z-20 opacity-0 pointer-events-none group-hover/pago:opacity-100 group-hover/pago:pointer-events-auto transition-opacity min-w-[170px]">
-          <button
-            onClick={onMarkPending}
-            disabled={loading}
-            className="w-full text-left px-3 py-2 text-xs text-ink hover:bg-surface-200 transition-colors flex items-center gap-2 disabled:opacity-40"
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#B98527" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-            Volver a pendiente
-          </button>
-        </div>
-      </div>
+      <PagoMenu
+        label="Pagado"
+        badgeClass="bg-[#10B981]/10 text-[#10B981] border-[#10B981]/20 hover:bg-[#10B981]/20 hover:border-[#10B981]/40"
+        loading={loading}
+        actionLabel="Volver a pendiente"
+        actionIcon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#B98527" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>}
+        onAction={onMarkPending}
+      />
     );
   }
   if (estadoPago === 'PAGADO') {
@@ -90,29 +134,14 @@ function PagoBadge({ metodoPago, estadoPago, canToggle, onMarkPaid, onMarkPendin
   }
   if (canToggle) {
     return (
-      <div className="relative group/pago inline-flex">
-        <button
-          disabled={loading}
-          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-[#B98527]/10 text-[#B98527] border border-[#B98527]/20 hover:bg-[#B98527]/20 hover:border-[#B98527]/40 transition-all cursor-pointer disabled:opacity-40 whitespace-nowrap"
-        >
-          {loading ? '…' : (
-            <>
-              Pendiente
-              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-            </>
-          )}
-        </button>
-        <div className="absolute left-0 top-full mt-1 bg-surface-100 border border-border rounded-lg shadow-lg py-1 z-20 opacity-0 pointer-events-none group-hover/pago:opacity-100 group-hover/pago:pointer-events-auto transition-opacity min-w-[170px]">
-          <button
-            onClick={onMarkPaid}
-            disabled={loading}
-            className="w-full text-left px-3 py-2 text-xs text-ink hover:bg-surface-200 transition-colors flex items-center gap-2 disabled:opacity-40"
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10B981" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-            Marcar como pagado
-          </button>
-        </div>
-      </div>
+      <PagoMenu
+        label="Pendiente"
+        badgeClass="bg-[#B98527]/10 text-[#B98527] border-[#B98527]/20 hover:bg-[#B98527]/20 hover:border-[#B98527]/40"
+        loading={loading}
+        actionLabel="Marcar como pagado"
+        actionIcon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10B981" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>}
+        onAction={onMarkPaid}
+      />
     );
   }
   return (
@@ -608,7 +637,7 @@ export default function Reservas() {
                       ); })()}
                     </td>
                     <td className="px-3 py-3.5">
-                      <StateBadge estado={r.estado} />
+                      <StateBadge estado={r.estado} canceladaPor={r.canceladaPor} />
                     </td>
                     <td className="px-3 py-3.5">
                       <PagoBadge

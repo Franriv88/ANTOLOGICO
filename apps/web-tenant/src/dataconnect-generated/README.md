@@ -161,6 +161,7 @@ export interface ListReservasByEspacioData {
   reservas: ({
     id: UUIDString;
     estado: EstadoReserva;
+    canceladaPor?: string | null;
     metodoPago?: MetodoPago | null;
     estadoPago?: EstadoPago | null;
     fechaReserva: TimestampString;
@@ -1898,6 +1899,7 @@ export interface ListMyReservasData {
   reservas: ({
     id: UUIDString;
     estado: EstadoReserva;
+    canceladaPor?: string | null;
     fechaReserva: TimestampString;
     comprobanteUrl?: string | null;
     pagoExternoId?: string | null;
@@ -2028,6 +2030,7 @@ export interface ListReservasByWorkshopData {
   reservas: ({
     id: UUIDString;
     estado: EstadoReserva;
+    canceladaPor?: string | null;
     metodoPago?: MetodoPago | null;
     estadoPago?: EstadoPago | null;
     pagoExternoId?: string | null;
@@ -6485,6 +6488,7 @@ export interface CancelarReservasPorPagoMpVariables {
   pagoExternoId: string;
   workshopId: UUIDString;
   cantidad: number;
+  canceladaPor?: string | null;
 }
 ```
 ### Return Type
@@ -6508,13 +6512,14 @@ const cancelarReservasPorPagoMpVars: CancelarReservasPorPagoMpVariables = {
   pagoExternoId: ..., 
   workshopId: ..., 
   cantidad: ..., 
+  canceladaPor: ..., // optional
 };
 
 // Call the `cancelarReservasPorPagoMp()` function to execute the mutation.
 // You can use the `await` keyword to wait for the promise to resolve.
 const { data } = await cancelarReservasPorPagoMp(cancelarReservasPorPagoMpVars);
 // Variables can be defined inline as well.
-const { data } = await cancelarReservasPorPagoMp({ pagoExternoId: ..., workshopId: ..., cantidad: ..., });
+const { data } = await cancelarReservasPorPagoMp({ pagoExternoId: ..., workshopId: ..., cantidad: ..., canceladaPor: ..., });
 
 // You can also pass in a `DataConnect` instance to the action shortcut function.
 const dataConnect = getDataConnect(connectorConfig);
@@ -6542,12 +6547,13 @@ const cancelarReservasPorPagoMpVars: CancelarReservasPorPagoMpVariables = {
   pagoExternoId: ..., 
   workshopId: ..., 
   cantidad: ..., 
+  canceladaPor: ..., // optional
 };
 
 // Call the `cancelarReservasPorPagoMpRef()` function to get a reference to the mutation.
 const ref = cancelarReservasPorPagoMpRef(cancelarReservasPorPagoMpVars);
 // Variables can be defined inline as well.
-const ref = cancelarReservasPorPagoMpRef({ pagoExternoId: ..., workshopId: ..., cantidad: ..., });
+const ref = cancelarReservasPorPagoMpRef({ pagoExternoId: ..., workshopId: ..., cantidad: ..., canceladaPor: ..., });
 
 // You can also pass in a `DataConnect` instance to the `MutationRef` function.
 const dataConnect = getDataConnect(connectorConfig);

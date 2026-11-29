@@ -287,7 +287,12 @@ module.exports = function createPagos({ db, auth, sendEmail, resendKey, buildBoo
       const { data } = await dc().executeQuery('AdminListReservasByPago', { pagoExternoId: paymentId });
       const activas = (data?.reservas ?? []).filter(r => r.estado !== 'CANCELADA').length;
       if (activas > 0) {
-        await dc().executeMutation('CancelarReservasPorPagoMp', { pagoExternoId: paymentId, workshopId: b.workshopId, cantidad: activas });
+        await dc().executeMutation('CancelarReservasPorPagoMp', {
+          pagoExternoId: paymentId,
+          workshopId:    b.workshopId,
+          cantidad:      activas,
+          canceladaPor:  payment.status === 'charged_back' ? 'PARTICIPANTE' : 'TENANT',
+        });
       }
     } catch (err) {
       await docRef.update({ estado: 'CONFIRMADA', lockAt: FieldValue.delete(), ultimoError: String(err.message).slice(0, 500) });

@@ -19,7 +19,7 @@ query ListReservasByEspacio($espacioId: UUID!)
     }
     orderBy: [{ fechaReserva: DESC }]
   ) {
-    id estado metodoPago estadoPago fechaReserva comprobanteUrl pagoExternoId createdAt
+    id estado canceladaPor metodoPago estadoPago fechaReserva comprobanteUrl pagoExternoId createdAt
     usuario { uid nombre email }
     workshop { id nombre fecha cuposTotales cuposDisponibles espacioId }
   }
@@ -264,7 +264,7 @@ query ListMyReservas
     where: { usuario: { uid: { eq_expr: "auth.uid" } } }
     orderBy: [{ fechaReserva: DESC }]
   ) {
-    id estado fechaReserva comprobanteUrl pagoExternoId createdAt
+    id estado canceladaPor fechaReserva comprobanteUrl pagoExternoId createdAt
     workshop {
       id nombre fecha cuposTotales cuposDisponibles espacioId
       headerType headerValue headerImagePosition direccionId
@@ -292,7 +292,7 @@ query ListReservasByWorkshop($workshopId: UUID!)
     }
     orderBy: [{ createdAt: DESC }]
   ) {
-    id estado metodoPago estadoPago pagoExternoId fechaReserva
+    id estado canceladaPor metodoPago estadoPago pagoExternoId fechaReserva
     usuario { uid nombre email }
     workshop { id nombre fecha }
   }

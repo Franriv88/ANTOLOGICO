@@ -197,6 +197,7 @@ export interface ListReservasByEspacioData {
   reservas: ({
     id: UUIDString;
     estado: EstadoReserva;
+    canceladaPor?: string | null;
     metodoPago?: MetodoPago | null;
     estadoPago?: EstadoPago | null;
     fechaReserva: TimestampString;
@@ -1574,6 +1575,7 @@ export interface ListMyReservasData {
   reservas: ({
     id: UUIDString;
     estado: EstadoReserva;
+    canceladaPor?: string | null;
     fechaReserva: TimestampString;
     comprobanteUrl?: string | null;
     pagoExternoId?: string | null;
@@ -1682,6 +1684,7 @@ export interface ListReservasByWorkshopData {
   reservas: ({
     id: UUIDString;
     estado: EstadoReserva;
+    canceladaPor?: string | null;
     metodoPago?: MetodoPago | null;
     estadoPago?: EstadoPago | null;
     pagoExternoId?: string | null;
@@ -5357,6 +5360,7 @@ export interface CancelarReservasPorPagoMpVariables {
   pagoExternoId: string;
   workshopId: UUIDString;
   cantidad: number;
+  canceladaPor?: string | null;
 }
 ```
 ### Return Type
@@ -5410,10 +5414,11 @@ export default function CancelarReservasPorPagoMpComponent() {
     pagoExternoId: ..., 
     workshopId: ..., 
     cantidad: ..., 
+    canceladaPor: ..., // optional
   };
   mutation.mutate(cancelarReservasPorPagoMpVars);
   // Variables can be defined inline as well.
-  mutation.mutate({ pagoExternoId: ..., workshopId: ..., cantidad: ..., });
+  mutation.mutate({ pagoExternoId: ..., workshopId: ..., cantidad: ..., canceladaPor: ..., });
 
   // You can also pass in a `useDataConnectMutationOptions` object to `UseMutationResult.mutate()`.
   const options = {

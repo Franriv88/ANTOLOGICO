@@ -409,6 +409,7 @@ export interface CancelarReservasPorPagoMpVariables {
   pagoExternoId: string;
   workshopId: UUIDString;
   cantidad: number;
+  canceladaPor?: string | null;
 }
 
 export interface CancelarWorkshopConReservasData {
@@ -737,6 +738,7 @@ export interface ListMyReservasData {
   reservas: ({
     id: UUIDString;
     estado: EstadoReserva;
+    canceladaPor?: string | null;
     fechaReserva: TimestampString;
     comprobanteUrl?: string | null;
     pagoExternoId?: string | null;
@@ -900,6 +902,7 @@ export interface ListReservasByEspacioData {
   reservas: ({
     id: UUIDString;
     estado: EstadoReserva;
+    canceladaPor?: string | null;
     metodoPago?: MetodoPago | null;
     estadoPago?: EstadoPago | null;
     fechaReserva: TimestampString;
@@ -930,6 +933,7 @@ export interface ListReservasByWorkshopData {
   reservas: ({
     id: UUIDString;
     estado: EstadoReserva;
+    canceladaPor?: string | null;
     metodoPago?: MetodoPago | null;
     estadoPago?: EstadoPago | null;
     pagoExternoId?: string | null;
