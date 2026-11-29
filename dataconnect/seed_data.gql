@@ -57,7 +57,7 @@ mutation SeedPlanEstudio {
     nombre: "Estudio"
     precioMensual: 19999
     precioAnual: 199990
-    features: ["Talleres ilimitados", "Múltiples espacios", "Encabezado con imagen", "Reportes exportables", "Auditoría completa"]
+    features: ["Talleres ilimitados", "Encabezado con imagen", "Reportes exportables", "Todas las tipografías"]
     activo: true
   })
 }

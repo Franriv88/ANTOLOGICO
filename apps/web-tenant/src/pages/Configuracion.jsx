@@ -1012,8 +1012,9 @@ function TabIdentidad({ espacio, refresh }) {
   const planNombre = (espacio.plan?.nombre ?? '').trim();
   // Match case-insensitive; also works when plan is null (falls back to false)
   const planFromFirestore = planes?.find(p => (p.nombre || '').toLowerCase().trim() === planNombre.toLowerCase());
-  const isEstudio  = planFromFirestore?.capabilities?.multiplesEspacios === true
-    || planNombre.toLowerCase() === 'estudio';
+  const tipografiasDesbloqueadas = planFromFirestore
+    ? planFromFirestore.capabilities?.tipografiasPremium === true
+    : planNombre.toLowerCase() === 'estudio';
 
   const parseRedes = () => {
     const rs = espacio.redesSociales;
@@ -1405,7 +1406,7 @@ function TabIdentidad({ espacio, refresh }) {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {FONT_PAIRS.map(pair => {
-                const locked   = pair.pro && !isEstudio;
+                const locked   = pair.pro && !tipografiasDesbloqueadas;
                 const selected = fontPair?.key === pair.key;
                 return (
                   <button key={pair.key} type="button" disabled={locked}
@@ -1420,7 +1421,7 @@ function TabIdentidad({ espacio, refresh }) {
                     </p>
                     {locked && (
                       <span className="absolute top-2 right-2 text-[10px] bg-amber-100 text-amber-700 border border-amber-200 px-1.5 py-0.5 rounded font-medium">
-                        Plan Estudio
+                        Premium
                       </span>
                     )}
                     {selected && !locked && (
@@ -1434,9 +1435,9 @@ function TabIdentidad({ espacio, refresh }) {
                 );
               })}
             </div>
-            {!isEstudio && (
+            {!tipografiasDesbloqueadas && (
               <p className="text-xs text-ink-muted bg-surface-100 border border-border rounded-lg px-3 py-2">
-                Las fuentes marcadas con <strong>Plan Estudio</strong> se desbloquean al cambiar de plan en la pestaña Suscripción.
+                Las fuentes marcadas como <strong>Premium</strong> se desbloquean con un plan que incluya "Todas las tipografías" (pestaña Suscripción).
               </p>
             )}
           </section>

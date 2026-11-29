@@ -5,10 +5,9 @@ import { firestore } from '../lib/firebase';
 export const EMPTY_PLAN_CAPABILITIES = {
   imagenEncabezado:    false,
   talleresIlimitados:  false,
-  multiplesEspacios:   false,
   dominioPersonalizado: false,
   reportes:            false,
-  auditoria:           false,
+  tipografiasPremium:  false,
 };
 
 // Si el plan guardado en Firestore no tiene el campo `capabilities` (planes
@@ -17,7 +16,15 @@ export const EMPTY_PLAN_CAPABILITIES = {
 // pueda subir imagen de encabezado solo porque el objeto plan no fue migrado.
 export function normalizePlan(plan) {
   if (!plan) return null;
-  if (plan.capabilities && typeof plan.capabilities === 'object') return plan;
+  if (plan.capabilities && typeof plan.capabilities === 'object') {
+    // Planes guardados antes de que existiera la opción de tipografías: el
+    // desbloqueo dependía de "Múltiples espacios" o del nombre Estudio.
+    if (plan.capabilities.tipografiasPremium == null) {
+      const legado = plan.capabilities.multiplesEspacios === true || (plan.nombre || '').toLowerCase().includes('estudio');
+      return { ...plan, capabilities: { ...plan.capabilities, tipografiasPremium: legado } };
+    }
+    return plan;
+  }
   const nombre = (plan.nombre || '').toLowerCase();
   return {
     ...plan,
@@ -26,9 +33,8 @@ export function normalizePlan(plan) {
       dominioPersonalizado: true,
       imagenEncabezado:   nombre.includes('profesional') || nombre.includes('estudio'),
       talleresIlimitados: nombre.includes('profesional') || nombre.includes('estudio'),
-      multiplesEspacios:  false,
       reportes:           nombre.includes('profesional') || nombre.includes('estudio'),
-      auditoria:          nombre.includes('estudio'),
+      tipografiasPremium: nombre.includes('estudio'),
     },
   };
 }
@@ -55,8 +61,8 @@ export const PLANES_FALLBACK = [
     order: 2,
     features: ['Talleres ilimitados', 'Dominio personalizado', 'Encabezado con imagen', 'Reportes'],
     capabilities: {
-      imagenEncabezado: true, talleresIlimitados: true, multiplesEspacios: false,
-      dominioPersonalizado: true, reportes: true, auditoria: false,
+      imagenEncabezado: true, talleresIlimitados: true,
+      dominioPersonalizado: true, reportes: true, tipografiasPremium: false,
     },
   },
   {
@@ -67,10 +73,10 @@ export const PLANES_FALLBACK = [
     descuentoAnual: 20,
     highlight: false,
     order: 3,
-    features: ['Talleres ilimitados', 'Encabezado con imagen', 'Reportes', 'Auditoría'],
+    features: ['Talleres ilimitados', 'Encabezado con imagen', 'Reportes', 'Todas las tipografías'],
     capabilities: {
-      imagenEncabezado: true, talleresIlimitados: true, multiplesEspacios: false,
-      dominioPersonalizado: true, reportes: true, auditoria: true,
+      imagenEncabezado: true, talleresIlimitados: true,
+      dominioPersonalizado: true, reportes: true, tipografiasPremium: true,
     },
   },
 ];

@@ -53,11 +53,22 @@ function snapToList(snap) {
 export const PLAN_CAPABILITIES = [
   { key: 'imagenEncabezado',   label: 'Imagen de encabezado en talleres', desc: 'Permite subir una imagen de portada. Si está apagado, solo color.' },
   { key: 'talleresIlimitados', label: 'Talleres ilimitados',              desc: 'Si está apagado, respeta "Máx. talleres".' },
-  { key: 'multiplesEspacios',  label: 'Múltiples espacios',               desc: 'Permite al tenant tener más de un espacio.' },
   { key: 'dominioPersonalizado', label: 'Dominio personalizado',          desc: 'Puede configurar un dominio propio.' },
   { key: 'reportes',           label: 'Reportes avanzados',               desc: 'Acceso a estadísticas y métricas.' },
-  { key: 'auditoria',          label: 'Auditoría de cambios',             desc: 'Historial de cambios del tenant.' },
+  { key: 'tipografiasPremium', label: 'Todas las tipografías',            desc: 'Desbloquea las tipografías premium de la página del espacio. Si está apagado, solo las básicas.' },
 ];
+
+// Opciones que existieron y ya no aplican (un espacio por cuenta; auditoría sin implementar).
+const CAPABILITIES_RETIRADAS = ['multiplesEspacios', 'auditoria'];
+
+function limpiarCapabilities(caps = {}, nombre = '') {
+  const legado = caps.multiplesEspacios === true || nombre.toLowerCase().includes('estudio');
+  const limpias = {};
+  for (const c of PLAN_CAPABILITIES) {
+    limpias[c.key] = c.key === 'tipografiasPremium' && caps.tipografiasPremium == null ? legado : !!caps[c.key];
+  }
+  return limpias;
+}
 
 export const EMPTY_CAPABILITIES = PLAN_CAPABILITIES.reduce((acc, c) => { acc[c.key] = false; return acc; }, {});
 
@@ -76,10 +87,9 @@ const SEED_PLANES = [
     capabilities: {
       imagenEncabezado: false,
       talleresIlimitados: false,
-      multiplesEspacios: false,
       dominioPersonalizado: true,
       reportes: false,
-      auditoria: false,
+      tipografiasPremium: false,
     },
   },
   {
@@ -95,10 +105,9 @@ const SEED_PLANES = [
     capabilities: {
       imagenEncabezado: true,
       talleresIlimitados: true,
-      multiplesEspacios: false,
       dominioPersonalizado: true,
       reportes: true,
-      auditoria: false,
+      tipografiasPremium: false,
     },
   },
   {
@@ -110,14 +119,13 @@ const SEED_PLANES = [
     maxWorkshops: null,
     highlight: false,
     order: 3,
-    features: ['Talleres ilimitados', 'Múltiples espacios', 'Encabezado con imagen', 'Reportes', 'Auditoría'],
+    features: ['Talleres ilimitados', 'Dominio personalizado', 'Encabezado con imagen', 'Reportes', 'Todas las tipografías'],
     capabilities: {
       imagenEncabezado: true,
       talleresIlimitados: true,
-      multiplesEspacios: true,
       dominioPersonalizado: true,
       reportes: true,
-      auditoria: true,
+      tipografiasPremium: true,
     },
   },
 ];
@@ -154,11 +162,17 @@ async function ensurePlanesSeeded() {
             dominioPersonalizado: true,
             imagenEncabezado:   nombre.includes('profesional') || nombre.includes('estudio'),
             talleresIlimitados: nombre.includes('profesional') || nombre.includes('estudio'),
-            multiplesEspacios:  nombre.includes('estudio'),
             reportes:           nombre.includes('profesional') || nombre.includes('estudio'),
-            auditoria:          nombre.includes('estudio'),
+            tipografiasPremium: nombre.includes('estudio'),
           };
         }
+        patch.features = PLAN_CAPABILITIES.filter(c => patch.capabilities[c.key]).map(c => c.label);
+      } else if (
+        CAPABILITIES_RETIRADAS.some(k => k in data.capabilities)
+        || data.capabilities.tipografiasPremium == null
+      ) {
+        patch.capabilities = limpiarCapabilities(data.capabilities, data.nombre || '');
+        patch.features = PLAN_CAPABILITIES.filter(c => patch.capabilities[c.key]).map(c => c.label);
       }
       if (Object.keys(patch).length > 0) {
         batch.update(doc(firestore, C_PLANES, d.id), patch);

@@ -50,7 +50,8 @@ function PlanForm({ initial, onSave, onCancel, saving }) {
   function handleSubmit(e) {
     e?.preventDefault();
     if (!form.nombre.trim()) return;
-    const capabilities = { ...EMPTY_CAPABILITIES, ...form.capabilities };
+    const capabilities = { ...EMPTY_CAPABILITIES };
+    for (const c of PLAN_CAPABILITIES) capabilities[c.key] = !!form.capabilities?.[c.key];
     // Las features visibles en la landing se derivan de las capabilities activas,
     // así todo queda consistente y no hay forma de "quedarse pegado" con texto manual.
     const features = PLAN_CAPABILITIES.filter(c => capabilities[c.key]).map(c => c.label);
