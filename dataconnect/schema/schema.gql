@@ -134,7 +134,9 @@ type Workshop @table(name: "workshops")
 type Usuario @table(name: "usuarios", key: "uid", singular: "usuario", plural: "usuarios") {
   uid:                String!   @default(expr: "auth.uid")
   nombre:             String!   @col(dataType: "varchar(200)")
-  email:              String!   @unique @col(dataType: "varchar(255)")
+  # Sin @unique: el alumno se identifica por uid. Una cuenta recreada o el email
+  # de contacto del formulario no deben bloquear una reserva.
+  email:              String!   @col(dataType: "varchar(255)")
   estado:             EstadoUsuario! @default(value: ACTIVO)
   notifReservas:      Boolean!  @default(value: true)
   notifRecordatorios: Boolean!  @default(value: true)
