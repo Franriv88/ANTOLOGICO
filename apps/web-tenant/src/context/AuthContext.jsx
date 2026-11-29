@@ -18,6 +18,9 @@ export function AuthProvider({ children }) {
       const stale = () => myGen !== gen;
 
       if (firebaseUser) {
+        // Mientras se verifica el perfil, la sesión queda "cargando" (no "sin sesión"):
+        // si no, el guardia del panel redirige a la portada justo después de iniciar sesión.
+        setUser(prev => (prev && prev.uid === firebaseUser.uid ? prev : undefined));
         try {
           const profileSnap = await getDoc(doc(firestore, 'demo_usuarios', firebaseUser.uid));
           if (stale()) return;
