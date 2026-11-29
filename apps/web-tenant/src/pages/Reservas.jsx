@@ -387,6 +387,8 @@ export default function Reservas() {
         if (filterFecha === 'hoy') return d >= startOfDay;
         if (filterFecha === '7dias') return d >= new Date(startOfDay - 7 * 86400000);
         if (filterFecha === '30dias') return d >= new Date(startOfDay - 30 * 86400000);
+        if (filterFecha === '6meses') return d >= new Date(now.getFullYear(), now.getMonth() - 6, now.getDate());
+        if (filterFecha === '1anio') return d >= new Date(now.getFullYear() - 1, now.getMonth(), now.getDate());
         return true;
       });
     }
@@ -551,6 +553,8 @@ export default function Reservas() {
                       { value: 'hoy', label: 'Hoy' },
                       { value: '7dias', label: 'Últimos 7 días' },
                       { value: '30dias', label: 'Últimos 30 días' },
+                      { value: '6meses', label: 'Últimos 6 meses' },
+                      { value: '1anio', label: 'Último año' },
                     ]}
                   />
                 </th>

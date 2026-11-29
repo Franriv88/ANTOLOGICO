@@ -67,6 +67,60 @@ function yearData(reservas, wsMap, startYear) {
   }));
 }
 
+// Talleres pasados ────────────────────────────────────────────────────────────
+
+const MESES_CORTOS = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+
+// 'AAAA-MM-DD' con la hora de inicio del taller.
+function conHora(fecha, ref) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(fecha));
+  if (!m) return null;
+  return new Date(+m[1], +m[2] - 1, +m[3], ref.getHours(), ref.getMinutes());
+}
+
+// Momento en que termina la última clase. null = sin fecha o curso semanal sin fin.
+function finDelTaller(w) {
+  if (!w.fecha) return null;
+  const inicio = new Date(w.fecha);
+  if (isNaN(inicio)) return null;
+  const duracionMs = (((w.duracionHoras ?? 0) * 60) + (w.duracionMinutos ?? 0)) * 60000;
+  const sd = w.scheduleData;
+  let ultima = inicio;
+  if (sd?.mode === 'SPECIFIC_DATES' && Array.isArray(sd.dates) && sd.dates.length) {
+    const fechas = sd.dates.map(d => conHora(d, inicio)).filter(Boolean);
+    ultima = new Date(Math.max(inicio.getTime(), ...fechas.map(d => d.getTime())));
+  } else if (sd?.mode === 'WEEKLY') {
+    if (!sd.endDate) return null;
+    ultima = conHora(sd.endDate, inicio) ?? inicio;
+  }
+  return new Date(ultima.getTime() + duracionMs);
+}
+
+function esPasado(w, ahora = Date.now()) {
+  const fin = finDelTaller(w);
+  return !!fin && fin.getTime() < ahora;
+}
+
+// Ingresos cobrados de los talleres pasados, por mes en que terminaron (últimos 12 meses).
+function pastData(reservas, pastWs) {
+  const hoy = new Date();
+  const meses = [];
+  for (let i = 11; i >= 0; i--) meses.push(new Date(hoy.getFullYear(), hoy.getMonth() - i, 1));
+  return meses.map(m => {
+    const ids = new Set(pastWs.filter(w => {
+      const fin = finDelTaller(w);
+      return fin.getFullYear() === m.getFullYear() && fin.getMonth() === m.getMonth();
+    }).map(w => w.id));
+    const precio = Object.fromEntries(pastWs.map(w => [w.id, w.precio ?? 0]));
+    return {
+      label: `${MESES_CORTOS[m.getMonth()]} ${String(m.getFullYear()).slice(2)}`,
+      value: reservas
+        .filter(r => ids.has(r.workshopId) && r.estadoPago === 'PAGADO' && r.estado === 'CONFIRMADA')
+        .reduce((s, r) => s + (precio[r.workshopId] ?? 0), 0),
+    };
+  });
+}
+
 // KPI period filter ───────────────────────────────────────────────────────────
 
 function filterByPeriod(reservas, period) {
@@ -161,6 +215,7 @@ const PERIODS = [
   { id: 'week',  label: 'Esta semana',  chartLabel: 'por día' },
   { id: 'month', label: 'Este año',     chartLabel: 'por mes' },
   { id: 'year',  label: 'Histórico',    chartLabel: 'por año' },
+  { id: 'past',  label: 'Pasados',      chartLabel: 'de talleres pasados, por mes de finalización' },
 ];
 
 function PillToggle({ value, onChange, options }) {
@@ -249,21 +304,34 @@ export default function Reportes() {
     return isNaN(y) ? new Date().getFullYear() : y;
   }, [activeEspacio]);
 
+  // Talleres que ya terminaron (su última clase quedó en el pasado).
+  const pastWorkshops = useMemo(
+    () => workshops.filter(w => w.estado !== 'BORRADOR' && esPasado(w)),
+    [workshops],
+  );
+  const isPastView = period === 'past';
+  const scopeWorkshops = isPastView ? pastWorkshops : workshops;
+
   // Chart data
   const chartData = useMemo(() => {
     if (period === 'week')  return weekData(reservas, wsMap);
     if (period === 'month') return monthData(reservas, wsMap);
+    if (period === 'past')  return pastData(reservas, pastWorkshops);
     return yearData(reservas, wsMap, startYear);
-  }, [reservas, wsMap, period, startYear]);
+  }, [reservas, wsMap, period, startYear, pastWorkshops]);
 
   // KPI data (filtered by period)
-  const periodReservas = useMemo(() => filterByPeriod(reservas, period), [reservas, period]);
+  const periodReservas = useMemo(() => {
+    if (!isPastView) return filterByPeriod(reservas, period);
+    const ids = new Set(pastWorkshops.map(w => w.id));
+    return reservas.filter(r => ids.has(r.workshopId));
+  }, [reservas, period, isPastView, pastWorkshops]);
 
   const kpis = useMemo(() => {
     const pagadas     = periodReservas.filter(r => r.estadoPago === 'PAGADO' && r.estado === 'CONFIRMADA');
     const confirmadas = periodReservas.filter(r => r.estado === 'CONFIRMADA');
     const ingresos    = pagadas.reduce((s, r) => s + (wsMap[r.workshopId]?.precio ?? 0), 0);
-    const nonBorrador = workshops.filter(w => w.estado !== 'BORRADOR');
+    const nonBorrador = scopeWorkshops.filter(w => w.estado !== 'BORRADOR' && (!isPastView || w.estado !== 'CANCELADO'));
     const ocupacion   = nonBorrador.length > 0
       ? nonBorrador.reduce((s, w) => {
           const resReales = reservas.filter(r => r.workshopId === w.id && r.estado === 'CONFIRMADA').length;
@@ -276,13 +344,15 @@ export default function Reportes() {
       ingresos,
       confirmadas: confirmadas.length,
       ocupacion:   Math.round(ocupacion),
-      publicados:  workshops.filter(w => w.estado === 'PUBLICADO').length,
+      publicados:  isPastView
+        ? pastWorkshops.filter(w => w.estado !== 'CANCELADO').length
+        : workshops.filter(w => w.estado === 'PUBLICADO').length,
     };
-  }, [periodReservas, workshops, wsMap, reservas]);
+  }, [periodReservas, workshops, wsMap, reservas, scopeWorkshops, isPastView, pastWorkshops]);
 
-  // Per-workshop table (all-time)
+  // Per-workshop table (all-time, o solo los pasados)
   const wsStats = useMemo(() => {
-    return workshops
+    const lista = scopeWorkshops
       .filter(w => w.estado !== 'BORRADOR')
       .map(w => {
         const totalRes  = reservas.filter(r => r.workshopId === w.id && r.estado === 'CONFIRMADA').length;
@@ -291,10 +361,12 @@ export default function Reportes() {
         const agotadoManual = w.cuposDisponibles === 0 && totalRes < (w.cuposTotales ?? 0);
         const inscritos = agotadoManual ? totalRes : (w.cuposTotales ?? 0) - (w.cuposDisponibles ?? 0);
         const ocupacion = w.cuposTotales > 0 ? (inscritos / w.cuposTotales) * 100 : 0;
-        return { ...w, inscritos, ocupacion, ingresos, totalRes, agotadoManual };
-      })
-      .sort((a, b) => b.ingresos - a.ingresos || b.inscritos - a.inscritos);
-  }, [workshops, reservas]);
+        return { ...w, inscritos, ocupacion, ingresos, totalRes, agotadoManual, fin: finDelTaller(w) };
+      });
+    return isPastView
+      ? lista.sort((a, b) => b.fin - a.fin)
+      : lista.sort((a, b) => b.ingresos - a.ingresos || b.inscritos - a.inscritos);
+  }, [scopeWorkshops, reservas, isPastView]);
 
   // Top 3 (historical)
   const top3 = useMemo(() => {
@@ -336,8 +408,8 @@ export default function Reportes() {
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
             <KpiCard label="Cobrado" value={formatPesosFull(kpis.ingresos)} note="Solo pagos confirmados" />
             <KpiCard label="Reservas" value={kpis.confirmadas} />
-            <KpiCard label="Ocupación prom." value={`${kpis.ocupacion}%`} note="Talleres activos" />
-            <KpiCard label="Publicados" value={kpis.publicados} />
+            <KpiCard label="Ocupación prom." value={`${kpis.ocupacion}%`} note={isPastView ? 'Talleres realizados' : 'Talleres activos'} />
+            <KpiCard label={isPastView ? 'Realizados' : 'Publicados'} value={kpis.publicados} />
           </div>
 
           {/* Bar chart */}
@@ -372,7 +444,13 @@ export default function Reportes() {
 
           {/* Per-workshop table */}
           <div>
-            <h2 className="text-sm font-semibold text-ink mb-3">Por taller — histórico</h2>
+            <h2 className="text-sm font-semibold text-ink mb-3">{isPastView ? 'Por taller — pasados' : 'Por taller — histórico'}</h2>
+            {isPastView && wsStats.length === 0 && (
+              <div className="bg-surface-100 rounded-xl border border-border px-4 py-10 text-center text-sm text-ink-muted">
+                Todavía no hay talleres que hayan terminado.
+              </div>
+            )}
+            {wsStats.length > 0 && (
             <div className="bg-surface-100 rounded-xl border border-border overflow-hidden">
               <table className="w-full text-sm">
                 <thead>
@@ -399,8 +477,13 @@ export default function Reportes() {
                               Cancelado
                             </span>
                           ) : (
-                            <span className={`text-[10px] ${w.estado === 'PUBLICADO' ? 'text-[#10B981]' : 'text-ink-muted'}`}>
-                              {w.estado === 'PUBLICADO' ? 'Publicado' : 'Finalizado'}
+                            <span className={`text-[10px] ${w.estado === 'PUBLICADO' && !isPastView ? 'text-[#10B981]' : 'text-ink-muted'}`}>
+                              {w.estado === 'PUBLICADO' && !isPastView ? 'Publicado' : 'Finalizado'}
+                            </span>
+                          )}
+                          {isPastView && w.fin && (
+                            <span className="ml-1.5 text-[10px] text-ink-muted font-mono">
+                              {w.fin.toLocaleDateString('es-AR', { day: '2-digit', month: 'short', year: 'numeric' })}
                             </span>
                           )}
                           {w.agotadoManual && (
@@ -449,6 +532,7 @@ export default function Reportes() {
                 )}
               </table>
             </div>
+            )}
             <p className="text-[11px] text-ink-muted mt-2 pl-1">
               * Solo se contabilizan los pagos marcados como cobrados (Mercado Pago procesado o Efectivo confirmado).
             </p>
