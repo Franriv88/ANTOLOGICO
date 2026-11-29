@@ -456,6 +456,10 @@ exports.deleteTenantAuth = onCall(
 // quien tiene un código de verificación de tenant pendiente.
 const C_PERFILES = 'demo_usuarios';
 
+function fotoDesdeAuth(u) {
+  return u.photoURL || u.providerData.find(p => p.photoURL)?.photoURL || '';
+}
+
 function perfilDesdeAuth(u) {
   const google = u.providerData.some(p => p.providerId === 'google.com');
   return {
@@ -463,7 +467,7 @@ function perfilDesdeAuth(u) {
     email:       u.email || '',
     telefono:    u.phoneNumber || '',
     authMethod:  google ? 'google' : 'email',
-    photoURL:    u.photoURL || '',
+    photoURL:    fotoDesdeAuth(u),
     createdAt:   new Date(u.metadata.creationTime).toISOString(),
     lastLoginAt: u.metadata.lastSignInTime ? new Date(u.metadata.lastSignInTime).toISOString() : null,
     origen:      'auth',
@@ -492,9 +496,15 @@ async function sincronizarPerfiles() {
       if (!snaps[i].exists) {
         await refs[i].set(perfilDesdeAuth(u));
         creados++;
-      } else if (!snaps[i].data().nombre && u.displayName) {
-        await refs[i].set({ nombre: u.displayName }, { merge: true });
-        completados++;
+      } else {
+        const actual = snaps[i].data();
+        const patch = {};
+        if (!actual.nombre && u.displayName) patch.nombre = u.displayName;
+        if (!actual.photoURL && fotoDesdeAuth(u)) patch.photoURL = fotoDesdeAuth(u);
+        if (Object.keys(patch).length) {
+          await refs[i].set(patch, { merge: true });
+          completados++;
+        }
       }
     }
   } while (pageToken);

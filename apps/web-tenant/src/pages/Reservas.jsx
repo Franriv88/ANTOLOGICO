@@ -4,6 +4,8 @@ import * as api from '../services/api';
 import Layout from '../components/Layout';
 import useRealtimeQuery from '../hooks/useRealtimeQuery';
 import { listReservasByEspacioRef, listMyWorkshopsRef } from '../dataconnect-generated';
+import { doc, getDoc } from 'firebase/firestore';
+import { firestore } from '../lib/firebase';
 
 function formatDate(iso) {
   if (!iso) return { date: '—', time: null };
@@ -299,6 +301,7 @@ export default function Reservas() {
         ...r,
         nombre: r.usuario?.nombre ?? r.nombre,
         email: r.usuario?.email ?? r.email,
+        usuarioUid: r.usuario?.uid ?? null,
         workshopId: r.workshop?.id ?? r.workshopId,
       })));
     }
@@ -308,6 +311,23 @@ export default function Reservas() {
     if (!espacioId) return;
     api.espacios.getUsuariosBloqueados(espacioId).then(setBloqueados).catch(() => {});
   }, [espacioId]);
+
+  // Foto de perfil del alumno (la guarda su perfil público, sea de Google o subida por él).
+  const [fotos, setFotos] = useState({});
+  useEffect(() => {
+    const faltan = [...new Set(reservas.map(r => r.usuarioUid).filter(Boolean))].filter(uid => !(uid in fotos));
+    if (!faltan.length) return;
+    let cancelled = false;
+    Promise.all(faltan.map(uid =>
+      getDoc(doc(firestore, 'demo_usuarios', uid))
+        .then(snap => [uid, snap.exists() ? (snap.data().photoURL || '') : ''])
+        .catch(() => [uid, ''])
+    )).then(pares => {
+      if (!cancelled) setFotos(prev => ({ ...prev, ...Object.fromEntries(pares) }));
+    });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reservas]);
 
   useEffect(() => {
     setLoading(wsQuery.loading || rvQuery.loading);
@@ -547,9 +567,18 @@ export default function Reservas() {
                     </td>
                     <td className="px-3 py-3.5">
                       <div className="flex items-start gap-2">
-                        <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0 mt-0.5">
-                          <span className="text-xs font-semibold text-primary">{(r.nombre || '?')[0].toUpperCase()}</span>
-                        </div>
+                        {fotos[r.usuarioUid] ? (
+                          <img
+                            src={fotos[r.usuarioUid]}
+                            alt=""
+                            referrerPolicy="no-referrer"
+                            className="w-8 h-8 rounded-full object-cover border border-border shrink-0 mt-0.5"
+                          />
+                        ) : (
+                          <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0 mt-0.5">
+                            <span className="text-xs font-semibold text-primary">{(r.nombre || '?')[0].toUpperCase()}</span>
+                          </div>
+                        )}
                         <div className="min-w-0">
                           <p className="font-medium text-ink text-[13px] leading-tight truncate">{r.nombre}</p>
                           <p className="text-[11px] text-ink-muted truncate">{r.email}</p>
