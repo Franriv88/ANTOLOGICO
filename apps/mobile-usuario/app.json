@@ -19,14 +19,15 @@
       "package": "app.antologico.android",
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
-        "backgroundColor": "#E85D4A"
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundColor": "#E35D4A"
       },
       "permissions": [
         "CAMERA",
         "android.permission.CAMERA",
         "android.permission.RECORD_AUDIO"
       ],
-      "versionCode": 21
+      "versionCode": 23
     },
     "web": {
       "favicon": "./assets/favicon.png"
