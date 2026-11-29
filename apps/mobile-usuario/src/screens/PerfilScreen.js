@@ -14,6 +14,7 @@ import { CopyIcon } from '../components/Icons';
 import CustomAlert from '../components/CustomAlert';
 import { getAuth } from '../lib/firebase';
 import { useAuth } from '../context/AuthContext';
+import { actualizarPerfil } from '../services/perfil';
 import { colors, spacing, radius } from '../lib/theme';
 import { LogoAntologico } from '../components/LogoAntologico';
 
@@ -75,6 +76,7 @@ export default function PerfilScreen({ navigation }) {
       // Update name
       if (nombre.trim() !== user.displayName) {
         await updateProfile(auth.currentUser, { displayName: nombre.trim() });
+        actualizarPerfil(user.uid, { nombre: nombre.trim() }).catch(() => {});
       }
       // Update email (requires re-auth for email/password users)
       if (!isGoogle && email.trim() !== user.email && email.trim()) {
@@ -157,6 +159,7 @@ export default function PerfilScreen({ navigation }) {
 
       // Update Firebase Auth profile
       await updateProfile(getAuth().currentUser, { photoURL: downloadURL });
+      await actualizarPerfil(user.uid, { photoURL: downloadURL }).catch(() => {});
       showAlert('Listo', 'Tu foto de perfil fue actualizada.');
     } catch (err) {
       showAlert('Error', 'No se pudo subir la foto. Intentá de nuevo.');

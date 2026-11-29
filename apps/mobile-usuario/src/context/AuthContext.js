@@ -2,6 +2,7 @@ import { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
 import { getAuth, getFirestore } from '../lib/firebase';
+import { sincronizarPerfil } from '../services/perfil';
 
 const AuthContext = createContext({ user: null, loading: true, blocked: false });
 
@@ -29,6 +30,7 @@ export function AuthProvider({ children }) {
               await signOut(auth);
               return;
             }
+            sincronizarPerfil(u, profileSnap).catch(() => {});
           } catch {}
           setBlocked(false);
         }
