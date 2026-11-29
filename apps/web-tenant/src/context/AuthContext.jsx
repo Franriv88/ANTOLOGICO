@@ -19,7 +19,7 @@ export function AuthProvider({ children }) {
 
       if (firebaseUser) {
         try {
-          const profileSnap = await getDoc(doc(firestore, 'usuarios', firebaseUser.uid));
+          const profileSnap = await getDoc(doc(firestore, 'demo_usuarios', firebaseUser.uid));
           if (stale()) return;
           if (profileSnap.exists() && profileSnap.data().tenantBloqueado) {
             setBlocked(true);

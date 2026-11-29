@@ -449,16 +449,79 @@ exports.deleteTenantAuth = onCall(
   }
 );
 
+// ── Perfiles de usuarios para el Super Admin ────────────────────────────────
+// La lista "Usuarios" del Super Admin se arma con demo_usuarios. La web crea ese
+// perfil al registrarse, la app mobile no: esto crea el que falte. La app no
+// verifica el email (eso es solo para tenants), así que se excluye únicamente a
+// quien tiene un código de verificación de tenant pendiente.
+const C_PERFILES = 'demo_usuarios';
+
+function perfilDesdeAuth(u) {
+  const google = u.providerData.some(p => p.providerId === 'google.com');
+  return {
+    nombre:      u.displayName || '',
+    email:       u.email || '',
+    telefono:    u.phoneNumber || '',
+    authMethod:  google ? 'google' : 'email',
+    photoURL:    u.photoURL || '',
+    createdAt:   new Date(u.metadata.creationTime).toISOString(),
+    lastLoginAt: u.metadata.lastSignInTime ? new Date(u.metadata.lastSignInTime).toISOString() : null,
+    origen:      'auth',
+  };
+}
+
+async function uidsConCodigoPendiente() {
+  return new Set((await db.collection(COLLECTION).select().get()).docs.map(d => d.id));
+}
+
+async function sincronizarPerfiles() {
+  const admins = new Set((await db.collection('sa_admins').get()).docs.map(d => d.id));
+  const pendientes = await uidsConCodigoPendiente();
+  let creados = 0;
+  let completados = 0;
+  let pageToken;
+  do {
+    const page = await auth.listUsers(1000, pageToken);
+    pageToken = page.pageToken;
+    const users = page.users.filter(u => u.email && !admins.has(u.uid) && (u.emailVerified || !pendientes.has(u.uid)));
+    if (!users.length) continue;
+    const refs = users.map(u => db.collection(C_PERFILES).doc(u.uid));
+    const snaps = await db.getAll(...refs);
+    for (let i = 0; i < users.length; i++) {
+      const u = users[i];
+      if (!snaps[i].exists) {
+        await refs[i].set(perfilDesdeAuth(u));
+        creados++;
+      } else if (!snaps[i].data().nombre && u.displayName) {
+        await refs[i].set({ nombre: u.displayName }, { merge: true });
+        completados++;
+      }
+    }
+  } while (pageToken);
+  return { creados, completados };
+}
+
+exports.sincronizarUsuarios = onCall(
+  { region: 'us-central1' },
+  async (request) => {
+    if (!request.auth) throw new HttpsError('unauthenticated', 'Debés estar autenticado.');
+    const adminSnap = await db.collection('sa_admins').doc(request.auth.uid).get();
+    if (!adminSnap.exists) throw new HttpsError('permission-denied', 'Solo super admins pueden hacer esto.');
+    return sincronizarPerfiles();
+  }
+);
+
 // ── Limpieza automática de cuentas no verificadas ───────────────────────────
-// Corre cada 6 horas y elimina cuentas de Firebase Auth creadas hace más de 24h
-// que todavía no verificaron el email. Esto evita acumular "basura" cuando el
-// usuario abandona el flujo de registro sin confirmar.
+// Corre cada 6 horas y elimina las cuentas de tenant que empezaron el registro
+// con código por email hace más de 24h y nunca lo confirmaron. Los usuarios de
+// la app mobile no verifican el email, así que nunca se tocan.
 const UNVERIFIED_TTL_MS = 24 * 60 * 60 * 1000;
 
 exports.purgeUnverifiedUsers = onSchedule(
   { schedule: 'every 6 hours', region: 'us-central1', timeoutSeconds: 540 },
   async () => {
     const now = Date.now();
+    const pendientes = await uidsConCodigoPendiente();
     let deleted = 0;
     let scanned = 0;
     let pageToken;
@@ -468,6 +531,7 @@ exports.purgeUnverifiedUsers = onSchedule(
       for (const user of page.users) {
         scanned++;
         if (user.emailVerified) continue;
+        if (!pendientes.has(user.uid)) continue;
         // Google/Apple vienen con emailVerified=true por defecto, por eso
         // los que llegan acá son solo cuentas email+password abandonadas.
         const createdAt = Date.parse(user.metadata.creationTime);
@@ -476,13 +540,15 @@ exports.purgeUnverifiedUsers = onSchedule(
         try {
           await auth.deleteUser(user.uid);
           await db.collection(COLLECTION).doc(user.uid).delete().catch(() => {});
+          await db.collection(C_PERFILES).doc(user.uid).delete().catch(() => {});
           deleted++;
         } catch (e) {
           console.error('purgeUnverifiedUsers deleteUser error', user.uid, e);
         }
       }
     } while (pageToken);
-    console.log(`purgeUnverifiedUsers: scanned=${scanned} deleted=${deleted}`);
+    const perfiles = await sincronizarPerfiles().catch(err => { console.error('sincronizarPerfiles', err); return {}; });
+    console.log(`purgeUnverifiedUsers: scanned=${scanned} deleted=${deleted} perfilesCreados=${perfiles.creados ?? 0}`);
   }
 );
 

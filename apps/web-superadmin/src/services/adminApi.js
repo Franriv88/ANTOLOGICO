@@ -297,6 +297,8 @@ export const usuarios = {
   },
 
   list: async () => {
+    // Crea el perfil de quienes se registraron desde la app mobile (no lo hace el cliente).
+    await httpsCallable(functions, 'sincronizarUsuarios')().catch(err => console.warn('sincronizarUsuarios', err));
     const [usuariosSnap, dcResult, reservasResult] = await Promise.all([
       getDocs(collection(firestore, C_USUARIOS)),
       adminListAllEspacios({ fetchPolicy: 'SERVER_ONLY' }),

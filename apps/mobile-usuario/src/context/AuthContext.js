@@ -21,7 +21,7 @@ export function AuthProvider({ children }) {
 
         if (u) {
           try {
-            const profileSnap = await getDoc(doc(getFirestore(), 'usuarios', u.uid));
+            const profileSnap = await getDoc(doc(getFirestore(), 'demo_usuarios', u.uid));
             if (profileSnap.exists() && profileSnap.data().alumnoBloqueado) {
               setBlocked(true);
               setUser(null);
