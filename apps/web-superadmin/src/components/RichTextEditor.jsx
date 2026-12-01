@@ -4,6 +4,7 @@ import StarterKit from '@tiptap/starter-kit';
 import Underline from '@tiptap/extension-underline';
 
 const BTN = 'p-1.5 rounded text-ink-muted hover:bg-surface-100 hover:text-ink transition-colors disabled:opacity-30';
+const BTN_ACTIVE = 'p-1.5 rounded bg-primary/10 text-primary transition-colors';
 
 
 
