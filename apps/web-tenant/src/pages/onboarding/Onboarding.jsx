@@ -8,6 +8,7 @@ import StepPerfil   from './StepPerfil';
 import StepEspacio  from './StepEspacio';
 import StepPlan     from './StepPlan';
 import { trackOnboardingComplete } from '../../lib/analytics';
+import { TerminosGate } from '../../components/Terminos';
 
 const STEPS = ['Tu perfil', 'Tu espacio', 'Elige un plan'];
 
@@ -16,6 +17,7 @@ export default function Onboarding() {
   const [data, setData]   = useState({});   // acumula datos entre pasos
   const navigate          = useNavigate();
   const { refresh }       = useEspacio();
+  const { user, logout }  = useAuth();
 
   function next(newData) {
     const merged = { ...data, ...newData };
@@ -50,6 +52,7 @@ export default function Onboarding() {
 
   return (
     <div className="h-screen overflow-y-auto scrollbar-hidden bg-surface-0 flex flex-col items-center justify-center px-4 py-12">
+      <TerminosGate tipo="tenants" user={user} onLogout={logout} />
       {/* Cabecera */}
       <div className="mb-8 text-center">
         <span className="font-display text-2xl text-ink">Antológico</span>

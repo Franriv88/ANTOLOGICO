@@ -10,6 +10,7 @@ import { useTheme } from '../hooks/useTheme';
 import { suscripcion as suscripcionApi } from '../services/api';
 import { trackSuscripcion } from '../lib/analytics';
 import { accesoVigente, trialInfo } from '../lib/suscripcion';
+import { TerminosGate } from './Terminos';
 
 function TrialBanner({ espacio, trialDays }) {
   if (!espacio || espacio.isSuperAdmin) return null;
@@ -505,6 +506,7 @@ export default function Layout({ children }) {
 
   return (
     <div className="flex h-screen overflow-hidden">
+      <TerminosGate tipo="tenants" user={user} onLogout={logout} />
 
       {/* Overlay bloqueante cuando la prueba venció */}
       {trialExpired && subCheck?.fase !== 'verificando' && <TrialExpiredOverlay espacio={activeEspacio} trialDays={trialDays} user={user} />}

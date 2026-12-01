@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { subscribeAuth, loginGoogle, loginEmail, logout, authErrorMsg, checkRedirectResult, getAuthCurrentUser, updateUserProfile } from '../services/userAuth';
+import { TerminosGate } from '../components/Terminos';
 import MobileAppShell from '../components/MobileAppShell';
 import FloatingSave from '../components/FloatingSave';
 import { FullScreenLoader } from '../components/AntologicoLoader';
@@ -126,6 +127,7 @@ export default function MisDatos() {
         navigate('/inicio', { replace: true });
       }}
     >
+      <TerminosGate tipo="usuarios" user={currentUser?.user} onLogout={async () => { await logout(); setCurrentUser(null); navigate('/inicio', { replace: true }); }} />
       <div className="flex-1 p-6">
         <div className="max-w-sm mx-auto">
           <div className="bg-white rounded-2xl shadow-sm border border-[#EDE8DE] p-8">

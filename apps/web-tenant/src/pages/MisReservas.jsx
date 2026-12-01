@@ -5,6 +5,8 @@ import { reservas as reservasApi, espacios as espaciosApi } from '../services/ap
 import useRealtimeQuery from '../hooks/useRealtimeQuery';
 import { listMyReservasRef } from '../dataconnect-generated';
 import { loginGoogle, loginEmail, register, logout, subscribeAuth, authErrorMsg, sendPasswordReset, checkRedirectResult, getAuthCurrentUser, followEspacio, getEspaciosSeguidos, syncFollowedToFirestore } from '../services/userAuth';
+import { useTerminos } from '../lib/terminos';
+import { TerminosCheckbox, TerminosGate } from '../components/Terminos';
 import MobileAppShell from '../components/MobileAppShell';
 import { AntologicoLoaderCream } from '../components/AntologicoLoaderCream';
 
@@ -38,6 +40,8 @@ function isPast(iso) {
 // ── AuthPanel ─────────────────────────────────────────────────────────────────
 
 function AuthPanel({ onSuccess }) {
+  const terminos = useTerminos('usuarios');
+  const [aceptoTerminos, setAceptoTerminos] = useState(false);
   const [tab,      setTab]      = useState('login');
   const [email,    setEmail]    = useState('');
   const [password, setPassword] = useState('');
@@ -65,7 +69,8 @@ function AuthPanel({ onSuccess }) {
         onSuccess(await loginEmail(email, password));
       } else {
         if (!nombre.trim()) { setError('El nombre es requerido'); setLoading(false); return; }
-        onSuccess(await register(email, password, nombre.trim(), telefono.trim()));
+        if (terminos && !aceptoTerminos) { setError('Tenés que aceptar los términos y condiciones'); setLoading(false); return; }
+        onSuccess(await register(email, password, nombre.trim(), telefono.trim(), terminos?.version));
       }
     } catch (e) {
       if (tab === 'login' && (e.code === 'auth/user-not-found' || e.code === 'auth/invalid-credential')) {
@@ -177,7 +182,12 @@ function AuthPanel({ onSuccess }) {
         ) : error ? (
           <p className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2 clear-both">{error}</p>
         ) : null}
-        <button type="submit" disabled={!!loading}
+        {tab === 'register' && (
+          <div className="clear-both">
+            <TerminosCheckbox vigente={terminos} checked={aceptoTerminos} onChange={setAceptoTerminos} />
+          </div>
+        )}
+        <button type="submit" disabled={!!loading || (tab === 'register' && !!terminos && !aceptoTerminos)}
           className="w-full py-2.5 rounded-xl text-sm font-bold bg-[#E85D4A] text-white disabled:opacity-50 mt-1 clear-both">
           {loading === 'form' ? (tab === 'login' ? 'Ingresando…' : 'Creando cuenta…') : (tab === 'login' ? 'Ingresar' : 'Crear cuenta')}
         </button>
@@ -562,6 +572,7 @@ export default function MisReservas() {
       showQR
       onShowQR={() => setShowScanner(true)}
     >
+      <TerminosGate tipo="usuarios" user={currentUser?.user} onLogout={handleLogout} />
       {showScanner && <QRScannerModal onClose={() => setShowScanner(false)} userId={currentUser?.user?.uid} />}
 
       <div className="max-w-lg mx-auto px-4 py-8 w-full">

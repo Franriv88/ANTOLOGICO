@@ -10,6 +10,8 @@ import {
   checkRedirectResult, getAuthCurrentUser,
   followEspacio, unfollowEspacio, getEspaciosSeguidos, syncFollowedToFirestore,
 } from '../services/userAuth';
+import { useTerminos } from '../lib/terminos';
+import { TerminosCheckbox, TerminosGate } from '../components/Terminos';
 import { getSlotStatus } from '../lib/slotStatus';
 import { LogoAntologico } from '../components/LogoAntologico';
 import MobileAppShell from '../components/MobileAppShell';
@@ -117,6 +119,8 @@ const FEATURE_ICONS = {
 // ── AuthSheet (slide-down form) ──────────────────────────────────────────────
 
 function AuthSheet({ mode, onClose, onSuccess }) {
+  const terminos = useTerminos('usuarios');
+  const [aceptoTerminos, setAceptoTerminos] = useState(false);
   const [email,      setEmail]      = useState('');
   const [password,   setPassword]   = useState('');
   const [confirmPwd, setConfirmPwd] = useState('');
@@ -154,7 +158,8 @@ function AuthSheet({ mode, onClose, onSuccess }) {
       } else {
         if (!nombre.trim()) { setError('El nombre es requerido'); setLoading(false); return; }
         if (password !== confirmPwd) { setError('Las contraseñas no coinciden'); setLoading(false); return; }
-        onSuccess(await register(email, password, nombre.trim(), telefono.trim()));
+        if (terminos && !aceptoTerminos) { setError('Tenés que aceptar los términos y condiciones'); setLoading(false); return; }
+        onSuccess(await register(email, password, nombre.trim(), telefono.trim(), terminos?.version));
       }
       animateClose();
     } catch (e) { setError(authErrorMsg(e.code)); setLoading(false); }
@@ -269,7 +274,12 @@ function AuthSheet({ mode, onClose, onSuccess }) {
                   </div>
                 )}
                 {error && <p className="text-xs text-red-200 bg-red-900/30 rounded-lg px-3 py-2 clear-both">{error}</p>}
-                <button type="submit" disabled={!!loading || (mode === 'register' && password !== confirmPwd)}
+                {mode === 'register' && (
+                  <div className="clear-both">
+                    <TerminosCheckbox vigente={terminos} checked={aceptoTerminos} onChange={setAceptoTerminos} />
+                  </div>
+                )}
+                <button type="submit" disabled={!!loading || (mode === 'register' && (password !== confirmPwd || (!!terminos && !aceptoTerminos)))}
                   className="w-full py-2.5 rounded-xl text-sm font-bold bg-white text-[#C4412F] disabled:opacity-50 hover:bg-white/90 transition-colors mt-1 clear-both shadow-lg">
                   {loading === 'form'
                     ? (mode === 'login' ? 'Ingresando…' : 'Creando cuenta…')
@@ -742,6 +752,7 @@ export default function Inicio() {
       showQR
       onShowQR={() => setShowScanner(true)}
     >
+      <TerminosGate tipo="usuarios" user={currentUser?.user} onLogout={handleLogout} />
       {showScanner && <QRScannerModal onClose={() => setShowScanner(false)} onFound={handleQRFound} userId={currentUser?.user?.uid} />}
 
       <div className="max-w-lg mx-auto w-full px-4 py-6">

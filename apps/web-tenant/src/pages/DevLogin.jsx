@@ -14,6 +14,8 @@ import {
 import { httpsCallable } from 'firebase/functions';
 import { auth, functions } from '../lib/firebase';
 import { useAuth } from '../context/AuthContext';
+import { useTerminos, aceptarTerminos } from '../lib/terminos';
+import { TerminosCheckbox } from '../components/Terminos';
 import { useEspacio } from '../context/EspacioContext';
 import { authErrorMsg } from '../services/userAuth';
 
@@ -226,6 +228,8 @@ function TenantLoginPage({ initialTab = 'login' }) {
 
   const passError = regPass ? validatePassword(regPass) : null;
   const passMatch = regConfirm && regPass !== regConfirm;
+  const terminos = useTerminos('tenants');
+  const [aceptoTerminos, setAceptoTerminos] = useState(false);
 
   async function handleRegister(e) {
     e.preventDefault();
@@ -234,6 +238,7 @@ function TenantLoginPage({ initialTab = 'login' }) {
     const pErr = validatePassword(regPass);
     if (pErr) { setError(pErr); return; }
     if (regPass !== regConfirm) { setError('Las contraseñas no coinciden'); return; }
+    if (terminos && !aceptoTerminos) { setError('Tenés que aceptar los términos y condiciones'); return; }
     setError('');
     setLoading(true);
     let createdUser = null;
@@ -241,6 +246,9 @@ function TenantLoginPage({ initialTab = 'login' }) {
       const cred = await createUserWithEmailAndPassword(auth, regEmail, regPass);
       createdUser = cred.user;
       await updateProfile(cred.user, { displayName: regNombre.trim() });
+      if (terminos) {
+        await aceptarTerminos('tenants', terminos.version).catch(err => console.warn('aceptarTerminos', err));
+      }
       await httpsCallable(functions, 'sendVerificationCode')();
       setVerifyEmail(regEmail);
       setVerifyMode(true);
@@ -615,18 +623,14 @@ function TenantLoginPage({ initialTab = 'login' }) {
                 {error}
               </p>
             )}
+            <TerminosCheckbox vigente={terminos} checked={aceptoTerminos} onChange={setAceptoTerminos} />
             <button
               type="submit"
-              disabled={loading || !!passError || passMatch}
+              disabled={loading || !!passError || passMatch || (!!terminos && !aceptoTerminos)}
               className="w-full py-2.5 bg-primary text-white rounded-md text-sm font-semibold hover:bg-primary-strong transition-colors disabled:opacity-50"
             >
               {loading ? 'Creando cuenta…' : 'Crear cuenta →'}
             </button>
-            <p className="text-xs text-ink-muted text-center">
-              Al crear tu cuenta aceptás nuestros{' '}
-              <span className="text-ink">Términos de uso</span> y{' '}
-              <span className="text-ink">Política de privacidad</span>.
-            </p>
             <p className="text-xs text-ink-muted text-center">
               ¿Ya tenés cuenta?{' '}
               <button type="button" onClick={() => { setTab('login'); setError(''); }} className="text-primary hover:underline font-medium">

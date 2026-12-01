@@ -11,6 +11,8 @@ import { functions } from '../lib/firebase';
 import { FullScreenLoader } from '../components/AntologicoLoader';
 import useRealtimeQuery from '../hooks/useRealtimeQuery';
 import { listPublicWorkshopsByEspacioRef } from '../dataconnect-generated';
+import { useTerminos } from '../lib/terminos';
+import { TerminosCheckbox, TerminosGate } from '../components/Terminos';
 
 const MP_WORKER_URL = 'https://antologico-mp.franriv2388.workers.dev';
 // SlotBadge no se usa aquí — reemplazado por PublicSlotBadge con fondo sólido
@@ -69,6 +71,8 @@ function contrastText(hex) {
 // ── AuthModal ─────────────────────────────────────────────────────────────────
 
 function AuthModal({ brand, onClose, onSuccess }) {
+  const terminos = useTerminos('usuarios');
+  const [aceptoTerminos, setAceptoTerminos] = useState(false);
   const [tab,        setTab]        = useState('login');
   const [nombre,     setNombre]     = useState('');
   const [email,      setEmail]      = useState('');
@@ -104,7 +108,8 @@ function AuthModal({ brand, onClose, onSuccess }) {
         onSuccess(await loginEmail(email, password));
       } else {
         if (!nombre.trim()) { setError('El nombre es requerido'); setLoading(false); return; }
-        const result = await register(email, password, nombre.trim(), telefono.trim());
+        if (terminos && !aceptoTerminos) { setError('Tenés que aceptar los términos y condiciones'); setLoading(false); return; }
+        const result = await register(email, password, nombre.trim(), telefono.trim(), terminos?.version);
         // Muestra pantalla de verificación antes de continuar
         setPendingAuth(result);
         setVerifyEmail(email.trim());
@@ -281,7 +286,12 @@ function AuthModal({ brand, onClose, onSuccess }) {
             ) : error ? (
               <p className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2 clear-both">{error}</p>
             ) : null}
-            <button type="submit" disabled={!!loading}
+            {tab === 'register' && (
+              <div className="clear-both">
+                <TerminosCheckbox vigente={terminos} checked={aceptoTerminos} onChange={setAceptoTerminos} color={brand.button} />
+              </div>
+            )}
+            <button type="submit" disabled={!!loading || (tab === 'register' && !!terminos && !aceptoTerminos)}
               className="w-full py-2.5 rounded-xl text-sm font-bold transition-opacity disabled:opacity-50 mt-1 clear-both"
               style={{ backgroundColor: brand.button, color: contrastText(brand.button) }}>
               {loading === 'form' ? (tab === 'login' ? 'Ingresando…' : 'Creando cuenta…') : (tab === 'login' ? 'Ingresar' : 'Crear cuenta')}
@@ -1205,6 +1215,7 @@ export default function EspacioPublico({ overrideEspacioId }) {
 
   return (
     <div className="min-h-screen pb-28" style={{ backgroundColor: brand.bg }}>
+      <TerminosGate tipo="usuarios" user={currentUser?.user} onLogout={handleLogout} color={brand.button} />
       {mpPago && !showAuth && (
         <PagoEstadoView estado={mpPago} brand={brand} onClose={() => setMpPago(null)} />
       )}

@@ -19,6 +19,7 @@ import { auth, firestore } from '../lib/firebase.js';
 import { trackRegistro, trackLogin } from '../lib/analytics.js';
 
 const C_USUARIOS = 'demo_usuarios';
+import { aceptarTerminos } from '../lib/terminos';
 const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
@@ -81,7 +82,7 @@ export async function loginEmail(email, password) {
   return { user, profile: await fetchProfile(user.uid) };
 }
 
-export async function register(email, password, nombre, telefono) {
+export async function register(email, password, nombre, telefono, terminosVersion) {
   const { user } = await createUserWithEmailAndPassword(auth, email, password);
   await updateProfile(user, { displayName: nombre });
   const now = new Date().toISOString();
@@ -95,6 +96,9 @@ export async function register(email, password, nombre, telefono) {
     lastLoginAt: now,
   };
   await saveProfile(user.uid, profile);
+  if (terminosVersion) {
+    await aceptarTerminos('usuarios', terminosVersion).catch(err => console.warn('aceptarTerminos', err));
+  }
   await sendEmailVerification(user);
   trackRegistro({ method: 'email' });
   return { user, profile };

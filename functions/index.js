@@ -521,6 +521,44 @@ exports.sincronizarUsuarios = onCall(
   }
 );
 
+// ── Términos y condiciones de la plataforma ─────────────────────────────────
+// El Super Admin los redacta en demo_config/terminos_{tenants|usuarios}. Cada
+// aceptación queda registrada por el servidor (versión, fecha, IP y dispositivo):
+// la última en aceptaciones_terminos/{uid}_{tipo} y el historial en el log.
+const TIPOS_TERMINOS = ['tenants', 'usuarios'];
+
+exports.aceptarTerminos = onCall(
+  { region: 'us-central1' },
+  async (request) => {
+    if (!request.auth) throw new HttpsError('unauthenticated', 'Debés estar autenticado.');
+    const { tipo, version } = request.data || {};
+    if (!TIPOS_TERMINOS.includes(tipo)) throw new HttpsError('invalid-argument', 'Tipo de términos inválido.');
+
+    const snap = await db.collection('demo_config').doc(`terminos_${tipo}`).get();
+    const vigente = snap.exists ? snap.data() : null;
+    if (!vigente?.html || !Number.isInteger(vigente.version)) {
+      throw new HttpsError('failed-precondition', 'No hay términos publicados.');
+    }
+    if (version !== vigente.version) {
+      throw new HttpsError('failed-precondition', 'Los términos se actualizaron. Volvé a leerlos y aceptalos.');
+    }
+
+    const raw = request.rawRequest;
+    const registro = {
+      uid:        request.auth.uid,
+      email:      request.auth.token.email || null,
+      tipo,
+      version,
+      aceptadoAt: FieldValue.serverTimestamp(),
+      ip:         raw?.headers?.['x-forwarded-for']?.split(',')[0]?.trim() || raw?.ip || null,
+      userAgent:  (raw?.headers?.['user-agent'] || '').slice(0, 300) || null,
+    };
+    await db.collection('aceptaciones_terminos').doc(`${request.auth.uid}_${tipo}`).set(registro);
+    await db.collection('aceptaciones_terminos_log').add(registro);
+    return { ok: true, version };
+  }
+);
+
 // ── Limpieza automática de cuentas no verificadas ───────────────────────────
 // Corre cada 6 horas y elimina las cuentas de tenant que empezaron el registro
 // con código por email hace más de 24h y nunca lo confirmaron. Los usuarios de

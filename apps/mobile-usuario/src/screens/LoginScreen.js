@@ -21,6 +21,8 @@ import {
 import { getAuth } from '../lib/firebase';
 import { colors, spacing, radius } from '../lib/theme';
 import { LogoAntologico } from '../components/LogoAntologico';
+import { TerminosCheckbox } from '../components/Terminos';
+import { obtenerTerminos, aceptarTerminos } from '../services/terminos';
 
 const GOOGLE_WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID || '';
 
@@ -35,6 +37,12 @@ export default function LoginScreen() {
   const [googleLoading, setGoogleLoading] = useState(false);
   const [showPass, setShowPass] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
+  const [terminos, setTerminos] = useState(null);
+  const [aceptoTerminos, setAceptoTerminos] = useState(false);
+
+  useEffect(() => {
+    if (mode === 'register' && !terminos) obtenerTerminos().then(setTerminos);
+  }, [mode]);
   const [alertConfig, setAlertConfig] = useState({ visible: false, title: '', message: '', buttons: [] });
   function showAlert(title, message, buttons = [{ text: 'OK' }]) {
     setAlertConfig({ visible: true, title, message, buttons });
@@ -93,8 +101,14 @@ export default function LoginScreen() {
           setLoading(false);
           return;
         }
+        if (terminos && !aceptoTerminos) {
+          showAlert('Términos y condiciones', 'Para crear tu cuenta tenés que aceptar los términos y condiciones.');
+          setLoading(false);
+          return;
+        }
         const { user } = await createUserWithEmailAndPassword(getAuth(), email.trim(), password);
         await updateProfile(user, { displayName: nombre.trim() });
+        if (terminos) await aceptarTerminos(terminos.version).catch(() => {});
       } else {
         await signInWithEmailAndPassword(getAuth(), email.trim(), password);
       }
@@ -245,6 +259,7 @@ export default function LoginScreen() {
                     : <EyeIcon size={20} color="rgba(255,255,255,0.7)" />}
                 </TouchableOpacity>
               </View>
+              <TerminosCheckbox vigente={terminos} checked={aceptoTerminos} onChange={setAceptoTerminos} />
             </>
           )}
 

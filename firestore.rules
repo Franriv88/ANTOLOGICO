@@ -64,6 +64,19 @@ service cloud.firestore {
       allow write: if isSuperAdmin();
     }
 
+    // Aceptaciones de términos: las escribe solo el servidor (aceptarTerminos).
+    // Cada usuario lee las suyas; el Super Admin, todas.
+    match /aceptaciones_terminos/{docId} {
+      allow get: if request.auth != null
+        && (docId == request.auth.uid + '_tenants' || docId == request.auth.uid + '_usuarios');
+      allow read: if isSuperAdmin();
+      allow write: if false;
+    }
+    match /aceptaciones_terminos_log/{docId} {
+      allow read: if isSuperAdmin();
+      allow write: if false;
+    }
+
     // Sesiones revocadas: el tenant puede leer y borrar su propio doc.
     // Escritura solo desde Cloud Functions o Super Admin (sa_admins).
     match /revoked_sessions/{uid} {

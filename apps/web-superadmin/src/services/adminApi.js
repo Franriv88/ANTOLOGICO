@@ -1,6 +1,6 @@
 import {
   collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc,
-  query, orderBy, where, writeBatch, serverTimestamp,
+  query, orderBy, where, writeBatch, serverTimestamp, getCountFromServer,
 } from 'firebase/firestore';
 import { sendPasswordResetEmail } from 'firebase/auth';
 import { httpsCallable } from 'firebase/functions';
@@ -284,6 +284,28 @@ export const promoCodes = {
 
 // ─── Configuración de plataforma ─────────────────────────────────────────────
 const C_CONFIG = 'demo_config';
+
+// ─── Términos y condiciones de la plataforma ──────────────────────────────────
+// demo_config/terminos_{tenants|usuarios}: { html, version, updatedAt, updatedBy }.
+// Subir la versión hace que todos vuelvan a aceptarlos en su próximo ingreso.
+export const terminosApi = {
+  get: async (tipo) => {
+    const snap = await getDoc(doc(firestore, C_CONFIG, `terminos_${tipo}`));
+    return snap.exists() ? snap.data() : null;
+  },
+  save: async (tipo, html, { nuevaVersion }) => {
+    const ref = doc(firestore, C_CONFIG, `terminos_${tipo}`);
+    const prev = (await getDoc(ref)).data();
+    const version = !prev?.version ? 1 : nuevaVersion ? prev.version + 1 : prev.version;
+    const data = { html, version, updatedAt: new Date().toISOString(), updatedBy: auth.currentUser?.email ?? null };
+    await setDoc(ref, data);
+    return data;
+  },
+  contarAceptaciones: async (tipo, version) => {
+    const q = query(collection(firestore, 'aceptaciones_terminos'), where('tipo', '==', tipo), where('version', '==', version));
+    return (await getCountFromServer(q)).data().count;
+  },
+};
 export const configApi = {
   getTrial: async () => {
     const snap = await getDoc(doc(firestore, C_CONFIG, 'trial'));
