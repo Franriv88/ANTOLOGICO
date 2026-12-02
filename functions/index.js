@@ -7,6 +7,7 @@ const { defineSecret } = require('firebase-functions/params');
 const { initializeApp } = require('firebase-admin/app');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 const { getAuth } = require('firebase-admin/auth');
+const { getDataConnect } = require('firebase-admin/data-connect');
 initializeApp();
 const db = getFirestore();
 const auth = getAuth();
@@ -18,6 +19,15 @@ const VERCEL_PROJECT_ID = 'prj_AvXKwQeIypelwMX7lSYtZ95zP1F9';
 const LOGO_URL  = 'https://www.antologico.app/logo-antologico.png';
 const CODE_EXPIRY_MS = 10 * 60 * 1000; // 10 minutos
 const COLLECTION = 'verification_codes';
+const BOOKING_NOTIFY_WINDOW_MS = 30 * 60 * 1000; // aviso al tenant: reserva de los últimos 30 min
+
+let dcInstance;
+function dc() {
+  if (!dcInstance) {
+    dcInstance = getDataConnect({ serviceId: 'antologico', location: 'southamerica-east1', connector: 'antologico' });
+  }
+  return dcInstance;
+}
 
 async function sendEmail({ to, subject, html }) {
   const res = await fetch('https://api.resend.com/emails', {
@@ -604,18 +614,40 @@ exports.purgeUnverifiedUsers = onSchedule(
 exports.notifyTenantNewBooking = onCall(
   { secrets: [resendKey], region: 'us-central1' },
   async (request) => {
-    const { espacioId, tenantUid: tenantUidParam, workshopName, clientName, clientEmail, clientPhone, metodoPago, cantidad } = request.data || {};
-    if (!espacioId || !workshopName || !clientName || !clientEmail) {
+    if (!request.auth) {
+      throw new HttpsError('unauthenticated', 'Debés estar autenticado.');
+    }
+    const { espacioId: espacioRaw, workshopName, clientName, clientEmail, clientPhone, metodoPago, cantidad } = request.data || {};
+    if (!espacioRaw || !workshopName || !clientName || !clientEmail) {
       throw new HttpsError('invalid-argument', 'Faltan datos de la reserva.');
     }
+    // SQL Connect devuelve los IDs sin guiones; se acepta con o sin y se normaliza.
+    const hex = String(espacioRaw).replace(/-/g, '').toLowerCase();
+    if (!/^[0-9a-f]{32}$/.test(hex)) {
+      throw new HttpsError('invalid-argument', 'Espacio inválido.');
+    }
+    const espacioId = `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 
-    let tenantUid = tenantUidParam;
-    if (!tenantUid) {
-      const espSnap = await db.collection('demo_espacios').doc(espacioId).get();
-      if (!espSnap.exists) {
-        throw new HttpsError('not-found', 'Espacio no encontrado. Pasá tenantUid directamente.');
+    // El destinatario sale del espacio en la base, nunca del cliente, y solo
+    // avisa quien acaba de reservar en ese espacio.
+    let tenantUid;
+    try {
+      const { data: own } = await dc().executeQuery('AdminGetEspacioOwner', { id: espacioId });
+      tenantUid = own?.espacio?.profesional?.uid;
+      const desde = new Date(Date.now() - BOOKING_NOTIFY_WINDOW_MS).toISOString();
+      const { data: rec } = await dc().executeGraphqlRead(
+        `query ReservaReciente($uid: String!, $esp: UUID!, $desde: Timestamp!) {
+          reservas(where: { usuarioUid: { eq: $uid }, estado: { ne: CANCELADA }, createdAt: { ge: $desde }, workshop: { espacioId: { eq: $esp } } }, limit: 1) { id }
+        }`,
+        { variables: { uid: request.auth.uid, esp: espacioId, desde } },
+      );
+      if (!rec?.reservas?.length) {
+        throw new HttpsError('permission-denied', 'No hay una reserva reciente tuya en este espacio.');
       }
-      tenantUid = espSnap.data()?.userId;
+    } catch (err) {
+      if (err instanceof HttpsError) throw err;
+      console.error('notifyTenantNewBooking lookup error:', err.message);
+      throw new HttpsError('internal', 'No se pudo verificar la reserva.');
     }
     if (!tenantUid) {
       throw new HttpsError('not-found', 'El espacio no tiene dueño asignado.');

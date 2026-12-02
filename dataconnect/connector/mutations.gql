@@ -335,17 +335,11 @@ mutation UpdateWorkshop(
   $headerImagePosition: Any
   $estado:           EstadoWorkshop
   $esBorrador:       Boolean
-) @auth(level: USER) @transaction {
-  query @redact {
-    espacio(id: $espacioId) @check(expr: "this != null", message: "Espacio no encontrado") {
-      profesional {
-        uid @check(expr: "this == auth.uid", message: "Sin permiso")
-      }
-    }
-  }
-  # El taller tiene que pertenecer al espacio verificado arriba.
+) @auth(level: USER) {
+  # Solo actualiza si el taller es de ese espacio y el espacio es del usuario.
+  # Sin @transaction para poder ajustar los cupos con SQL nativo al final.
   workshop_update(
-    first: { where: { id: { eq: $id }, espacioId: { eq: $espacioId } } }
+    first: { where: { id: { eq: $id }, espacioId: { eq: $espacioId }, espacio: { profesionalUid: { eq_expr: "auth.uid" } } } }
     data: {
       nombre:            $nombre
       tipo:              $tipo
@@ -368,6 +362,18 @@ mutation UpdateWorkshop(
       updatedAt_expr:    "request.time"
     }
   )
+  # Los cupos libres nunca superan el total menos las reservas activas.
+  cuposAjustados: _execute(
+    sql: """
+      UPDATE workshops
+      SET cupos_disponibles = GREATEST(0, LEAST(cupos_disponibles, cupos_totales - (
+        SELECT COALESCE(SUM(COALESCE(r.cantidad, 1)), 0) FROM reservas r
+        WHERE r.workshop_id = $1::uuid AND r.estado <> 'CANCELADA'
+      )))
+      WHERE id = $1::uuid
+    """
+    params: [$id]
+  )
 }
 
 mutation UpdateWorkshopEstado(
@@ -389,6 +395,18 @@ mutation UpdateWorkshopEstado(
       cuposDisponibles:  $cuposDisponibles
       updatedAt_expr:    "request.time"
     }
+  )
+  # Los cupos libres nunca superan el total menos las reservas activas.
+  cuposAjustados: _execute(
+    sql: """
+      UPDATE workshops
+      SET cupos_disponibles = GREATEST(0, LEAST(cupos_disponibles, cupos_totales - (
+        SELECT COALESCE(SUM(COALESCE(r.cantidad, 1)), 0) FROM reservas r
+        WHERE r.workshop_id = $1::uuid AND r.estado <> 'CANCELADA'
+      )))
+      WHERE id = $1::uuid
+    """
+    params: [$id]
   )
 }
 
@@ -774,14 +792,23 @@ mutation CancelarReservasPorPagoMp(
   $workshopId:    UUID!
   $cantidad:      Int!
   $canceladaPor:  String
-) @auth(level: NO_ACCESS) @transaction {
-  reserva_updateMany(
-    where: { pagoExternoId: { eq: $pagoExternoId }, estado: { ne: CANCELADA } }
-    data: { estado: CANCELADA canceladaPor: $canceladaPor updatedAt_expr: "request.time" }
-  )
-  workshop_update(
-    id: $workshopId
-    data: { cuposDisponibles_update: { inc: $cantidad } updatedAt_expr: "request.time" }
+) @auth(level: NO_ACCESS) {
+  # Una sola sentencia: devuelve al taller exactamente los cupos de las reservas
+  # que cancela ahora (nunca más que $cantidad), aunque alguna ya estuviera cancelada.
+  cupos: _execute(
+    sql: """
+      WITH canceladas AS (
+        UPDATE reservas
+        SET estado = 'CANCELADA'::estado_reserva, cancelada_por = $4::varchar, updated_at = NOW()
+        WHERE pago_externo_id = $1::varchar AND estado <> 'CANCELADA'
+        RETURNING 1
+      )
+      UPDATE workshops
+      SET cupos_disponibles = cupos_disponibles + LEAST((SELECT COUNT(*) FROM canceladas)::int, $3::int),
+          updated_at = NOW()
+      WHERE id = $2::uuid
+    """
+    params: [$pagoExternoId, $workshopId, $cantidad, $canceladaPor]
   )
 }
 
