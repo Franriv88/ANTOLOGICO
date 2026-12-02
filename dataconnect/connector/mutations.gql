@@ -343,8 +343,9 @@ mutation UpdateWorkshop(
       }
     }
   }
+  # El taller tiene que pertenecer al espacio verificado arriba.
   workshop_update(
-    id: $id
+    first: { where: { id: { eq: $id }, espacioId: { eq: $espacioId } } }
     data: {
       nombre:            $nombre
       tipo:              $tipo
@@ -400,7 +401,7 @@ mutation DeleteWorkshop($id: UUID!, $espacioId: UUID!) @auth(level: USER) @trans
       }
     }
   }
-  workshop_delete(id: $id)
+  workshop_delete(first: { where: { id: { eq: $id }, espacioId: { eq: $espacioId } } })
 }
 
 # ─── Suscripciones de Espacio ────────────────────────────────────────────────
@@ -700,14 +701,17 @@ mutation CreateReservaConUsuario(
   $pagoExternoId: String
   $cantidad:      Int
 ) @auth(level: USER) @transaction {
+  # UPDATE condicional: toma el lock de la fila y solo descuenta si queda cupo,
+  # así dos reservas simultáneas por el último lugar no pueden pasar las dos.
   workshop_update(
-    id: $workshopId
+    first: { where: { id: { eq: $workshopId }, estado: { eq: PUBLICADO }, cuposDisponibles: { gt: 0 } } }
     data: { cuposDisponibles_update: { dec: 1 } updatedAt_expr: "request.time" }
   )
   query @redact {
     workshop(id: $workshopId) @check(expr: "this != null", message: "Taller no encontrado") {
       estado @check(expr: "this == 'PUBLICADO'", message: "Este taller ya no está disponible")
-      cuposDisponibles @check(expr: "this >= 0", message: "No hay cupos disponibles")
+      id @check(expr: "response.workshop_update != null", message: "No hay cupos disponibles")
+      cuposDisponibles
     }
   }
   usuario_upsert(data: {
@@ -718,7 +722,7 @@ mutation CreateReservaConUsuario(
   })
   reserva_insert(data: {
     usuarioUid_expr: "auth.uid"
-    workshopId:      $workshopId
+    workshopId_expr: "response.workshop_update.id"
     estado:          PENDIENTE
     metodoPago:      EFECTIVO
     estadoPago:      PENDIENTE
