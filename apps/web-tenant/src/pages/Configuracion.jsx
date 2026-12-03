@@ -2433,7 +2433,7 @@ function TabSuscripcion({ espacio, espacios, refresh }) {
           )}
           {!trialActivo && canceladaConAcceso && (
             <p className="text-sm text-ink-muted mb-4">
-              Tu suscripción fue cancelada. Seguís teniendo acceso hasta el {formatFechaLarga(new Date(espacio.proximaRenovacion))}; si te suscribís de nuevo, el primer cobro será en esa fecha.
+              Has cancelado tu suscripción. Seguís teniendo acceso hasta el {formatFechaLarga(new Date(espacio.proximaRenovacion))}; si te suscribís de nuevo, el primer cobro será en esa fecha.
             </p>
           )}
           {!trialActivo && !canceladaConAcceso && (
