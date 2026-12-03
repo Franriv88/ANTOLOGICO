@@ -18,6 +18,8 @@ import { useTerminos, aceptarTerminos } from '../lib/terminos';
 import { TerminosCheckbox } from '../components/Terminos';
 import { useEspacio } from '../context/EspacioContext';
 import { authErrorMsg } from '../services/userAuth';
+import LinkAccountModal from '../components/LinkAccountModal';
+import { pendingGoogleFromError } from '../lib/accountLink';
 
 const provider = new GoogleAuthProvider();
 provider.setCustomParameters({ prompt: 'select_account' });
@@ -155,6 +157,10 @@ function TenantLoginPage({ initialTab = 'login' }) {
   const [error,   setError]   = useState('');
   const [loading, setLoading] = useState(false);
   const [noAccount, setNoAccount] = useState(null); // { email, method: 'email'|'google', googleUser }
+  // Vincular Google y contraseña en una misma cuenta (ver lib/accountLink)
+  const [link, setLink] = useState(null);
+  // Solo se borra la cuenta al cancelar la verificación si se acaba de crear acá
+  const [verifyDeletable, setVerifyDeletable] = useState(false);
 
   function clearErr() { setError(''); setNoAccount(null); }
 
@@ -173,6 +179,8 @@ function TenantLoginPage({ initialTab = 'login' }) {
       }
       navigate('/workshops', { replace: true });
     } catch (err) {
+      const pending = pendingGoogleFromError(err);
+      if (pending) { setLink({ mode: 'add-google', ...pending }); setLoading(false); return; }
       if (err.code !== 'auth/popup-closed-by-user') setError(authErrorMsg(err.code));
       setLoading(false);
     }
@@ -202,6 +210,7 @@ function TenantLoginPage({ initialTab = 'login' }) {
       if (!cred.user.emailVerified) {
         try { await httpsCallable(functions, 'sendVerificationCode')(); } catch (_) {}
         setVerifyEmail(loginEmail);
+        setVerifyDeletable(false); // cuenta existente (p. ej. alumno de la app): nunca se borra
         setVerifyMode(true);
         setLoading(false);
         return;
@@ -251,8 +260,13 @@ function TenantLoginPage({ initialTab = 'login' }) {
       }
       await httpsCallable(functions, 'sendVerificationCode')();
       setVerifyEmail(regEmail);
+      setVerifyDeletable(true);
       setVerifyMode(true);
     } catch (err) {
+      if (!createdUser && err.code === 'auth/email-already-in-use') {
+        setLink({ mode: 'add-password', email: regEmail.trim(), password: regPass });
+        return;
+      }
       // Si fallamos después de crear la cuenta (ej: envío del código),
       // eliminamos la cuenta recién creada para no dejar basura.
       if (createdUser) {
@@ -343,6 +357,7 @@ function TenantLoginPage({ initialTab = 'login' }) {
     return (
       <VerifyEmailScreen
         email={verifyEmail}
+        deleteOnCancel={verifyDeletable}
         onVerified={() => navigate('/workshops')}
         onCancel={() => { setVerifyMode(false); setVerifyEmail(''); }}
       />
@@ -413,9 +428,33 @@ function TenantLoginPage({ initialTab = 'login' }) {
     );
   }
 
+  async function handleLinked(user) {
+    const mode = link?.mode;
+    setLink(null);
+    try {
+      if (mode === 'add-password') {
+        if (!user.displayName && regNombre.trim()) await updateProfile(user, { displayName: regNombre.trim() }).catch(() => {});
+        if (terminos) await aceptarTerminos('tenants', terminos.version).catch(() => {});
+      } else if (!user.emailVerified) {
+        try { await httpsCallable(functions, 'sendVerificationCode')(); } catch (_) {}
+        setVerifyEmail(user.email);
+        setVerifyDeletable(false);
+        setVerifyMode(true);
+        return;
+      }
+    } catch (_) { /* la cuenta ya quedó vinculada */ }
+    navigate('/workshops', { replace: true });
+  }
+
   // ── Login / Registro ─────────────────────────────────────────────────────────
   return (
     <PageShell>
+      <LinkAccountModal
+        link={link}
+        onDone={handleLinked}
+        onCancel={() => setLink(null)}
+        onLogin={() => { const em = link?.email || ''; setLink(null); setTab('login'); setLoginEmail(em); setError(''); }}
+      />
       <div className="flex flex-col gap-5">
         <div>
           <h2 className="font-display text-xl text-ink mb-1">
@@ -645,7 +684,7 @@ function TenantLoginPage({ initialTab = 'login' }) {
 }
 
 // ─── Pantalla de verificación con código de 6 dígitos ───────────────────────
-function VerifyEmailScreen({ email, onVerified, onCancel }) {
+function VerifyEmailScreen({ email, onVerified, onCancel, deleteOnCancel = false }) {
   const [digits, setDigits]       = useState(['', '', '', '', '', '']);
   const [loading, setLoading]     = useState(false);
   const [resending, setResending] = useState(false);
@@ -660,7 +699,7 @@ function VerifyEmailScreen({ email, onVerified, onCancel }) {
     setCancelling(true);
     const u = auth.currentUser;
     try {
-      if (u && !u.emailVerified) await deleteUser(u);
+      if (u && !u.emailVerified && deleteOnCancel) await deleteUser(u);
       else if (u) await signOut(auth);
     } catch {
       // Si falla deleteUser (ej. requiere re-auth), cerramos sesión al menos.

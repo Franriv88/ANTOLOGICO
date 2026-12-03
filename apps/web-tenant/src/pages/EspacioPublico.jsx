@@ -2,7 +2,9 @@ import { useEffect, useRef, useState, useLayoutEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { espacios as espaciosApi, workshops as workshopsApi, reservas as reservasApi } from '../services/api';
 import { getSlotStatus } from '../lib/slotStatus';
-import { loginGoogle, loginEmail, register, logout, subscribeAuth, authErrorMsg, sendPasswordReset, checkRedirectResult, updateUserProfile } from '../services/userAuth';
+import { loginGoogle, loginEmail, register, logout, subscribeAuth, authErrorMsg, sendPasswordReset, checkRedirectResult, updateUserProfile, completeLinkedLogin } from '../services/userAuth';
+import LinkAccountModal from '../components/LinkAccountModal';
+import { pendingGoogleFromError } from '../lib/accountLink';
 import mpLogo from '../assets/Mercado_Pago.png';
 import { SocialIconsRow } from '../components/SocialIcons';
 import { trackReserva } from '../lib/analytics';
@@ -88,6 +90,8 @@ function AuthModal({ brand, onClose, onSuccess }) {
   // verificación de email tras registro
   const [verifyEmail, setVerifyEmail] = useState(null); // null o email string
   const [pendingAuth, setPendingAuth] = useState(null);
+  // Vincular Google y contraseña en una misma cuenta (ver lib/accountLink)
+  const [link, setLink] = useState(null);
 
   const INPUT = 'w-full px-3 py-2 bg-white border border-[#D2C4A8] rounded-lg text-sm text-[#2B241A] focus:outline-none focus:ring-2 focus:ring-offset-1';
   const LABEL = 'block text-xs font-medium text-[#6B5F4C] mb-1';
@@ -97,6 +101,22 @@ function AuthModal({ brand, onClose, onSuccess }) {
     try {
       const result = await loginGoogle();
       if (result) onSuccess(result);
+    } catch (e) {
+      const pending = pendingGoogleFromError(e);
+      if (pending) setLink({ mode: 'add-google', ...pending });
+      else setError(authErrorMsg(e.code));
+      setLoading(false);
+    }
+  }
+
+  async function handleLinked(user) {
+    const mode = link?.mode;
+    setLink(null);
+    setLoading('form');
+    try {
+      onSuccess(await completeLinkedLogin(user, mode === 'add-password'
+        ? { nombre: nombre.trim(), telefono: telefono.trim(), terminosVersion: terminos?.version }
+        : {}));
     } catch (e) { setError(authErrorMsg(e.code)); setLoading(false); }
   }
 
@@ -116,6 +136,11 @@ function AuthModal({ brand, onClose, onSuccess }) {
         setLoading(false);
       }
     } catch (e) {
+      if (tab !== 'login' && e.code === 'auth/email-already-in-use') {
+        setLink({ mode: 'add-password', email: email.trim(), password });
+        setLoading(false);
+        return;
+      }
       if (tab === 'login' && (e.code === 'auth/user-not-found' || e.code === 'auth/invalid-credential')) {
         setError('NO_ACCOUNT');
       } else {
@@ -219,6 +244,14 @@ function AuthModal({ brand, onClose, onSuccess }) {
   // ── Pantalla principal: login / registro ──────────────────────────────────────
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <LinkAccountModal
+        link={link}
+        accent={brand.button}
+        accentText={contrastText(brand.button)}
+        onDone={handleLinked}
+        onCancel={() => setLink(null)}
+        onLogin={() => { const em = link?.email || ''; setLink(null); setTab('login'); setEmail(em); setPassword(''); setError(''); }}
+      />
       <div className="absolute inset-0 bg-black/55" onClick={onClose} />
       <div className="relative bg-[#FAF8F4] border border-[#D2C4A8] rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden">
         <div className="px-6 pt-6 pb-2">

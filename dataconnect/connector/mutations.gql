@@ -931,3 +931,26 @@ mutation AdminActualizarSuscripcion(
     }
   )
 }
+
+# Perfil huérfano: la cuenta de Auth de $viejo se borró y la persona volvió a
+# entrar con el mismo email como $nuevo. Pasa sus reservas a $nuevo (creando su
+# fila de usuario si no existe) y borra la fila vieja. Lo usa sincronizarPerfiles.
+mutation AdminFusionarUsuario($viejo: String!, $nuevo: String!) @auth(level: NO_ACCESS) {
+  copiado: _execute(
+    sql: """
+      INSERT INTO usuarios (uid, nombre, email, estado, notif_reservas, notif_recordatorios, created_at, updated_at)
+      SELECT $2::text, nombre, email, estado, notif_reservas, notif_recordatorios, created_at, NOW()
+      FROM usuarios WHERE uid = $1::text
+      ON CONFLICT (uid) DO NOTHING
+    """
+    params: [$viejo, $nuevo]
+  )
+  movidas: _execute(
+    sql: """UPDATE reservas SET usuario_uid = $2::text, updated_at = NOW() WHERE usuario_uid = $1::text"""
+    params: [$viejo, $nuevo]
+  )
+  borrado: _execute(
+    sql: """DELETE FROM usuarios WHERE uid = $1::text AND NOT EXISTS (SELECT 1 FROM reservas WHERE usuario_uid = $1::text)"""
+    params: [$viejo]
+  )
+}

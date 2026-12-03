@@ -494,9 +494,15 @@ async function sincronizarPerfiles() {
   let creados = 0;
   let completados = 0;
   let pageToken;
+  const liveUids = new Set();
+  const liveByEmail = new Map();
   do {
     const page = await auth.listUsers(1000, pageToken);
     pageToken = page.pageToken;
+    for (const u of page.users) {
+      liveUids.add(u.uid);
+      if (u.email) liveByEmail.set(u.email.toLowerCase(), u.uid);
+    }
     const users = page.users.filter(u => u.email && !admins.has(u.uid) && (u.emailVerified || !pendientes.has(u.uid)));
     if (!users.length) continue;
     const refs = users.map(u => db.collection(C_PERFILES).doc(u.uid));
@@ -518,7 +524,43 @@ async function sincronizarPerfiles() {
       }
     }
   } while (pageToken);
-  return { creados, completados };
+  const fusionados = await fusionarHuerfanos(liveUids, liveByEmail, admins);
+  return { creados, completados, fusionados };
+}
+
+// Un perfil cuya cuenta de Auth ya no existe, con el mismo email que una cuenta
+// vigente, es la misma persona que volvió a entrar con otro UID: sus reservas
+// pasan a la cuenta vigente, se completan los datos que falten y el perfil viejo
+// se borra, así el Súper Admin no la muestra duplicada.
+async function fusionarHuerfanos(liveUids, liveByEmail, admins) {
+  const snap = await db.collection(C_PERFILES).get();
+  let fusionados = 0;
+  for (const d of snap.docs) {
+    if (liveUids.has(d.id) || admins.has(d.id)) continue;
+    const viejo = d.data();
+    if (viejo.estado === 'ANONIMIZADO' || !viejo.email) continue;
+    const nuevo = liveByEmail.get(String(viejo.email).toLowerCase());
+    if (!nuevo || nuevo === d.id) continue;
+    try {
+      await dc().executeMutation('AdminFusionarUsuario', { viejo: d.id, nuevo });
+      const destRef = db.collection(C_PERFILES).doc(nuevo);
+      const dest = (await destRef.get()).data() || {};
+      const patch = {};
+      for (const [k, v] of Object.entries(viejo)) {
+        if (v != null && v !== '' && (dest[k] == null || dest[k] === '')) patch[k] = v;
+      }
+      if (Array.isArray(viejo.espaciosSeguidos)) {
+        patch.espaciosSeguidos = [...new Set([...(dest.espaciosSeguidos || []), ...viejo.espaciosSeguidos])];
+      }
+      if (Object.keys(patch).length) await destRef.set(patch, { merge: true });
+      await d.ref.delete();
+      fusionados++;
+      console.log('fusionarHuerfanos', d.id, '→', nuevo);
+    } catch (err) {
+      console.error('fusionarHuerfanos', d.id, err.message);
+    }
+  }
+  return fusionados;
 }
 
 exports.sincronizarUsuarios = onCall(

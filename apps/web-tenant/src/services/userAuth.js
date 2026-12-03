@@ -104,6 +104,24 @@ export async function register(email, password, nombre, telefono, terminosVersio
   return { user, profile };
 }
 
+// Después de vincular Google y contraseña en la misma cuenta (lib/accountLink):
+// completa el perfil con lo que haya escrito en el registro y registra el ingreso.
+export async function completeLinkedLogin(user, { nombre, telefono, terminosVersion } = {}) {
+  const existing = await fetchProfile(user.uid);
+  const now = new Date().toISOString();
+  const patch = { lastLoginAt: now };
+  if (!existing.nombre) patch.nombre = nombre || user.displayName || '';
+  if (!existing.email) patch.email = user.email || '';
+  if (!existing.telefono && telefono) patch.telefono = telefono;
+  if (!existing.createdAt) patch.createdAt = now;
+  if (!existing.photoURL && user.photoURL) patch.photoURL = user.photoURL;
+  if (!existing.authMethod) patch.authMethod = 'google';
+  await saveProfile(user.uid, patch);
+  if (terminosVersion) await aceptarTerminos('usuarios', terminosVersion).catch(() => {});
+  trackLogin({ method: 'vinculada' });
+  return { user, profile: await fetchProfile(user.uid) };
+}
+
 export async function sendPasswordReset(email) {
   await sendPasswordResetEmail(auth, email);
 }
@@ -183,7 +201,7 @@ export function authErrorMsg(code) {
   return (
     code === 'auth/wrong-password'          ? 'Contraseña incorrecta' :
     code === 'auth/user-not-found'          ? 'No existe una cuenta con ese email. ¿Querés crear una?' :
-    code === 'auth/invalid-credential'      ? 'Email o contraseña incorrectos' :
+    code === 'auth/invalid-credential'      ? 'Email o contraseña incorrectos. Si te registraste con Google, usá «Continuar con Google».' :
     code === 'auth/email-already-in-use'    ? 'Ya existe una cuenta con ese email' :
     code === 'auth/weak-password'           ? 'La contraseña debe tener al menos 8 caracteres, una letra, un número y un símbolo' :
     code === 'auth/invalid-email'           ? 'Email inválido' :

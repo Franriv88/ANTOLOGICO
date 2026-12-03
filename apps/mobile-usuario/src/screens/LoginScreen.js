@@ -12,7 +12,10 @@ import {
   createUserWithEmailAndPassword,
   updateProfile,
   GoogleAuthProvider,
+  EmailAuthProvider,
   signInWithCredential,
+  linkWithCredential,
+  signOut,
 } from 'firebase/auth';
 import {
   GoogleSignin,
@@ -39,6 +42,9 @@ export default function LoginScreen() {
   const [showConfirm, setShowConfirm] = useState(false);
   const [terminos, setTerminos] = useState(null);
   const [aceptoTerminos, setAceptoTerminos] = useState(false);
+  // Una sola cuenta por email: credencial de Google pendiente de vincular a una
+  // cuenta que ya tiene contraseña (se vincula al ingresar con esa contraseña).
+  const [pendingGoogle, setPendingGoogle] = useState(null);
 
   useEffect(() => {
     if (mode === 'register' && !terminos) obtenerTerminos().then(setTerminos);
@@ -64,19 +70,61 @@ export default function LoginScreen() {
     }
     setGoogleLoading(true);
     try {
-      await GoogleSignin.hasPlayServices();
-      const response = await GoogleSignin.signIn();
-
-      if (isSuccessResponse(response)) {
-        const { idToken } = response.data;
-        if (idToken) {
-          const credential = GoogleAuthProvider.credential(idToken);
-          await signInWithCredential(getAuth(), credential);
-        }
-      }
+      const credential = await googleCredential();
+      if (credential) await signInWithCredential(getAuth(), credential);
     } catch (err) {
-      if (err.code !== 'SIGN_IN_CANCELLED') {
+      if (err.code === 'auth/account-exists-with-different-credential') {
+        // El email ya tiene cuenta con contraseña: se pide la contraseña una vez
+        // y, al ingresar, se le agrega Google a esa misma cuenta.
+        const existingEmail = err.customData?.email || '';
+        setPendingGoogle(GoogleAuthProvider.credentialFromError(err));
+        setMode('login');
+        if (existingEmail) setEmail(existingEmail);
+        setPassword('');
+        showAlert('Ya tenés una cuenta',
+          `${existingEmail || 'Ese email'} ya tiene una cuenta con contraseña. Ingresá tu contraseña y tocá Ingresar: vamos a vincular Google a esa misma cuenta.`);
+      } else if (err.code !== 'SIGN_IN_CANCELLED' && err.code !== '12501') {
         showAlert('Error', err.message || 'No se pudo iniciar con Google');
+      }
+    } finally {
+      setGoogleLoading(false);
+    }
+  }
+
+  async function googleCredential() {
+    await GoogleSignin.hasPlayServices();
+    const response = await GoogleSignin.signIn();
+    if (!isSuccessResponse(response) || !response.data?.idToken) return null;
+    return GoogleAuthProvider.credential(response.data.idToken);
+  }
+
+  // Registro con un email que ya entró con Google: entra con Google y le agrega
+  // la contraseña a esa misma cuenta, sin crear otra.
+  async function addPasswordWithGoogle() {
+    const wanted = email.trim().toLowerCase();
+    setGoogleLoading(true);
+    try {
+      try { await GoogleSignin.signOut(); } catch (_) {}
+      const credential = await googleCredential();
+      if (!credential) return;
+      const { user } = await signInWithCredential(getAuth(), credential);
+      if ((user.email || '').toLowerCase() !== wanted) {
+        await signOut(getAuth()).catch(() => {});
+        showAlert('Otra cuenta de Google', `Elegí la cuenta de Google de ${email.trim()}.`);
+        return;
+      }
+      try {
+        await linkWithCredential(user, EmailAuthProvider.credential(email.trim(), password));
+      } catch (e) {
+        if (e.code !== 'auth/provider-already-linked') throw e;
+      }
+      if (terminos && aceptoTerminos) await aceptarTerminos(terminos.version).catch(() => {});
+    } catch (err) {
+      if (err.code === 'auth/account-exists-with-different-credential') {
+        setMode('login');
+        showAlert('Ya tenés contraseña', 'Ese email ya tiene una cuenta con contraseña. Iniciá sesión con ella.');
+      } else if (err.code !== 'SIGN_IN_CANCELLED' && err.code !== '12501') {
+        showAlert('Error', err.message || 'No se pudo vincular la cuenta.');
       }
     } finally {
       setGoogleLoading(false);
@@ -110,12 +158,26 @@ export default function LoginScreen() {
         await updateProfile(user, { displayName: nombre.trim() });
         if (terminos) await aceptarTerminos(terminos.version).catch(() => {});
       } else {
-        await signInWithEmailAndPassword(getAuth(), email.trim(), password);
+        const { user } = await signInWithEmailAndPassword(getAuth(), email.trim(), password);
+        if (pendingGoogle) {
+          try { await linkWithCredential(user, pendingGoogle); } catch (_) { /* ya estaba vinculada */ }
+          setPendingGoogle(null);
+        }
       }
     } catch (err) {
+      if (mode === 'register' && err.code === 'auth/email-already-in-use') {
+        showAlert('Ese email ya tiene una cuenta',
+          `${email.trim()} ya está registrado. Si lo creaste con Google, entrá con Google y le agregamos esta contraseña: vas a poder ingresar de las dos formas.`,
+          [
+            { text: 'Continuar con Google', onPress: addPasswordWithGoogle },
+            { text: 'Iniciar sesión', onPress: () => setMode('login') },
+          ]);
+        setLoading(false);
+        return;
+      }
       const msg = err.code === 'auth/user-not-found'      ? 'No existe una cuenta con ese email.'
                 : err.code === 'auth/wrong-password'       ? 'Contraseña incorrecta.'
-                : err.code === 'auth/invalid-credential'   ? 'Email o contraseña incorrectos.'
+                : err.code === 'auth/invalid-credential'   ? 'Email o contraseña incorrectos. Si te registraste con Google, usá «Continuar con Google».'
                 : err.code === 'auth/email-already-in-use' ? 'Ese email ya tiene una cuenta. Iniciá sesión.'
                 : err.code === 'auth/weak-password'        ? 'La contraseña debe tener al menos 6 caracteres.'
                 : err.message;
