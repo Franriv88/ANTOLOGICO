@@ -1117,3 +1117,6 @@ Object.assign(exports, require('./pagos')({
 Object.assign(exports, require('./suscripciones')({
   db, auth, sendEmail, resendKey, buildNoticeEmailHtml,
 }));
+
+// Notificaciones push: se disparan con las mutaciones de SQL Connect.
+Object.assign(exports, require('./notificaciones')({ db, auth, dc }).exports);

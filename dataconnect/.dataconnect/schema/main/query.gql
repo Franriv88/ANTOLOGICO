@@ -109,6 +109,20 @@ extend type Query {
     first: Rubro_FirstRow
   ): Rubro @fdc_generated(from: "Rubro", purpose: QUERY_SINGLE)
   """
+  ✨ Look up a single `Seguidor` based on `id`, `key` or `first` and return selected fields (or `null` if not found).
+  """
+  seguidor(
+    """
+    The key used to identify the object.
+    """
+    key: Seguidor_Key
+
+    """
+    Fetch the first row based on the filters and ordering.
+    """
+    first: Seguidor_FirstRow
+  ): Seguidor @fdc_generated(from: "Seguidor", purpose: QUERY_SINGLE)
+  """
   ✨ Look up a single `SuperAdmin` based on `id`, `key` or `first` and return selected fields (or `null` if not found).
   """
   superAdmin(
@@ -359,6 +373,40 @@ extend type Query {
     """
     having: Rubro_Having
   ): [Rubro!]! @fdc_generated(from: "Rubro", purpose: QUERY_MULTIPLE)
+  """
+  ✨ List `Seguidor` objects in the table and return selected fields, optionally filtered by `where` conditions
+  """
+  seguidores(
+    """
+    Filter condition to narrow down the query results.
+    """
+    where: Seguidor_Filter
+
+    """
+    Order the query results by specific fields.
+    """
+    orderBy: [Seguidor_Order!]
+
+    """
+    Number of rows to skip before starting to return the results.
+    """
+    offset: Int
+
+    """
+    Maximum number of rows to return (defaults to 100 rows).
+    """
+    limit: Int = 100
+
+    """
+    Set to true to return distinct results.
+    """
+    distinct: Boolean = false
+
+    """
+    Filter condition to apply to the groups of aggregate queries.
+    """
+    having: Seguidor_Having
+  ): [Seguidor!]! @fdc_generated(from: "Seguidor", purpose: QUERY_MULTIPLE)
   """
   ✨ List `SuperAdmin` objects in the table and return selected fields, optionally filtered by `where` conditions
   """

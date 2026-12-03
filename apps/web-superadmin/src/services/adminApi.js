@@ -1,6 +1,7 @@
 import {
   collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc,
   query, orderBy, where, writeBatch, serverTimestamp, getCountFromServer,
+  onSnapshot, Timestamp,
 } from 'firebase/firestore';
 import { sendPasswordResetEmail } from 'firebase/auth';
 import { httpsCallable } from 'firebase/functions';
@@ -327,6 +328,7 @@ export const userManagement = {
 
 // ─── Usuarios (perfiles — sigue en Firestore) ───────────────────────────────
 export const usuarios = {
+  // Todas las cuentas con perfil: alumnos y tenants (la página Usuarios filtra por tipo).
   count: async () => {
     const snap = await getDocs(collection(firestore, C_USUARIOS));
     return snap.size;
@@ -433,6 +435,8 @@ export const metricas = {
       estado: r.estado,
       fechaReserva: r.fechaReserva,
       pagoExternoId: r.pagoExternoId,
+      metodoPago: r.metodoPago,
+      estadoPago: r.estadoPago,
       createdAt: r.createdAt,
       usuarioNombre: r.usuario?.nombre,
       usuarioEmail: r.usuario?.email,
@@ -491,6 +495,7 @@ export const tenants = {
         proximaRenovacion:    e.proximaRenovacion ?? null,
         downgradePendiente:   e.downgradePendiente ?? null,
         cuponAplicado:        e.cuponAplicado ?? null,
+        provincia:            e.provincia ?? null,
         usuario: profile ? {
           ...profile,
           nombre: profile.nombre || e.profesional?.nombre,
@@ -805,3 +810,30 @@ export const migration = {
     return espacio8.id;
   },
 };
+
+// ─── Tenants conectados ahora (mapa en vivo) ─────────────────────────────────
+// Cada panel de tenant abierto actualiza presencia_tenant/{uid} cada minuto.
+// Se considera conectado si el último aviso fue hace menos de 2,5 minutos.
+export const CONECTADO_MS = 150_000;
+
+export function escucharConectados(cb) {
+  let off = () => {};
+  let ultimos = [];
+  const suscribir = () => {
+    off();
+    const desde = Timestamp.fromMillis(Date.now() - 10 * 60_000);
+    off = onSnapshot(
+      query(collection(firestore, 'presencia_tenant'), where('ultimaVez', '>', desde)),
+      (snap) => {
+        ultimos = snap.docs.map(d => ({ uid: d.id, ...d.data(), ultimaVez: d.data().ultimaVez?.toMillis?.() ?? 0 }));
+        emitir();
+      },
+      () => { ultimos = []; emitir(); },
+    );
+  };
+  const emitir = () => cb(ultimos.filter(c => Date.now() - c.ultimaVez < CONECTADO_MS));
+  suscribir();
+  const tick = setInterval(emitir, 20_000);          // los que dejan de latir se van solos
+  const renovar = setInterval(suscribir, 5 * 60_000); // la ventana de la consulta avanza
+  return () => { off(); clearInterval(tick); clearInterval(renovar); };
+}

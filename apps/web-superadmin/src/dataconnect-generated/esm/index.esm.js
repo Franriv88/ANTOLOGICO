@@ -1,11 +1,5 @@
 import { queryRef, executeQuery, validateArgsWithOptions, mutationRef, executeMutation, validateArgs } from 'firebase/data-connect';
 
-export const EstadoDominio = {
-  PENDIENTE: "PENDIENTE",
-  ACTIVO: "ACTIVO",
-  ERROR: "ERROR",
-}
-
 export const EstadoEspacio = {
   ACTIVO: "ACTIVO",
   SUSPENDIDO: "SUSPENDIDO",
@@ -44,6 +38,33 @@ export const HeaderType = {
 export const MetodoPago = {
   EFECTIVO: "EFECTIVO",
   MERCADO_PAGO: "MERCADO_PAGO",
+}
+
+export const Provincia = {
+  BUENOS_AIRES: "BUENOS_AIRES",
+  CABA: "CABA",
+  CATAMARCA: "CATAMARCA",
+  CHACO: "CHACO",
+  CHUBUT: "CHUBUT",
+  CORDOBA: "CORDOBA",
+  CORRIENTES: "CORRIENTES",
+  ENTRE_RIOS: "ENTRE_RIOS",
+  FORMOSA: "FORMOSA",
+  JUJUY: "JUJUY",
+  LA_PAMPA: "LA_PAMPA",
+  LA_RIOJA: "LA_RIOJA",
+  MENDOZA: "MENDOZA",
+  MISIONES: "MISIONES",
+  NEUQUEN: "NEUQUEN",
+  RIO_NEGRO: "RIO_NEGRO",
+  SALTA: "SALTA",
+  SAN_JUAN: "SAN_JUAN",
+  SAN_LUIS: "SAN_LUIS",
+  SANTA_CRUZ: "SANTA_CRUZ",
+  SANTA_FE: "SANTA_FE",
+  SANTIAGO_DEL_ESTERO: "SANTIAGO_DEL_ESTERO",
+  TIERRA_DEL_FUEGO: "TIERRA_DEL_FUEGO",
+  TUCUMAN: "TUCUMAN",
 }
 
 export const TipoWorkshop = {
@@ -442,6 +463,54 @@ export function adminFusionarUsuario(dcOrVars, vars) {
   return executeMutation(adminFusionarUsuarioRef(dcInstance, inputVars));
 }
 
+export const seguirEspacioRef = (dcOrVars, vars) => {
+  const { dc: dcInstance, vars: inputVars} = validateArgs(connectorConfig, dcOrVars, vars, true);
+  dcInstance._useGeneratedSdk();
+  return mutationRef(dcInstance, 'SeguirEspacio', inputVars);
+}
+seguirEspacioRef.operationName = 'SeguirEspacio';
+
+export function seguirEspacio(dcOrVars, vars) {
+  const { dc: dcInstance, vars: inputVars } = validateArgs(connectorConfig, dcOrVars, vars, true);
+  return executeMutation(seguirEspacioRef(dcInstance, inputVars));
+}
+
+export const importarSeguidoRef = (dcOrVars, vars) => {
+  const { dc: dcInstance, vars: inputVars} = validateArgs(connectorConfig, dcOrVars, vars, true);
+  dcInstance._useGeneratedSdk();
+  return mutationRef(dcInstance, 'ImportarSeguido', inputVars);
+}
+importarSeguidoRef.operationName = 'ImportarSeguido';
+
+export function importarSeguido(dcOrVars, vars) {
+  const { dc: dcInstance, vars: inputVars } = validateArgs(connectorConfig, dcOrVars, vars, true);
+  return executeMutation(importarSeguidoRef(dcInstance, inputVars));
+}
+
+export const dejarDeSeguirEspacioRef = (dcOrVars, vars) => {
+  const { dc: dcInstance, vars: inputVars} = validateArgs(connectorConfig, dcOrVars, vars, true);
+  dcInstance._useGeneratedSdk();
+  return mutationRef(dcInstance, 'DejarDeSeguirEspacio', inputVars);
+}
+dejarDeSeguirEspacioRef.operationName = 'DejarDeSeguirEspacio';
+
+export function dejarDeSeguirEspacio(dcOrVars, vars) {
+  const { dc: dcInstance, vars: inputVars } = validateArgs(connectorConfig, dcOrVars, vars, true);
+  return executeMutation(dejarDeSeguirEspacioRef(dcInstance, inputVars));
+}
+
+export const detectarProvinciaEspacioRef = (dcOrVars, vars) => {
+  const { dc: dcInstance, vars: inputVars} = validateArgs(connectorConfig, dcOrVars, vars, true);
+  dcInstance._useGeneratedSdk();
+  return mutationRef(dcInstance, 'DetectarProvinciaEspacio', inputVars);
+}
+detectarProvinciaEspacioRef.operationName = 'DetectarProvinciaEspacio';
+
+export function detectarProvinciaEspacio(dcOrVars, vars) {
+  const { dc: dcInstance, vars: inputVars } = validateArgs(connectorConfig, dcOrVars, vars, true);
+  return executeMutation(detectarProvinciaEspacioRef(dcInstance, inputVars));
+}
+
 export const listReservasByEspacioRef = (dcOrVars, vars) => {
   const { dc: dcInstance, vars: inputVars} = validateArgs(connectorConfig, dcOrVars, vars, true);
   dcInstance._useGeneratedSdk();
@@ -791,5 +860,31 @@ export function adminListPlanesSql(dcOrOptions, options) {
   
   const { dc: dcInstance, vars: inputVars, options: inputOpts } = validateArgsWithOptions(connectorConfig, dcOrOptions, options, undefined,false, false);
   return executeQuery(adminListPlanesSqlRef(dcInstance, inputVars), inputOpts && { fetchPolicy: inputOpts.fetchPolicy });
+}
+
+export const misSeguidosRef = (dc) => {
+  const { dc: dcInstance} = validateArgs(connectorConfig, dc, undefined);
+  dcInstance._useGeneratedSdk();
+  return queryRef(dcInstance, 'MisSeguidos');
+}
+misSeguidosRef.operationName = 'MisSeguidos';
+
+export function misSeguidos(dcOrOptions, options) {
+  
+  const { dc: dcInstance, vars: inputVars, options: inputOpts } = validateArgsWithOptions(connectorConfig, dcOrOptions, options, undefined,false, false);
+  return executeQuery(misSeguidosRef(dcInstance, inputVars), inputOpts && { fetchPolicy: inputOpts.fetchPolicy });
+}
+
+export const seguidoresDeMiEspacioRef = (dcOrVars, vars) => {
+  const { dc: dcInstance, vars: inputVars} = validateArgs(connectorConfig, dcOrVars, vars, true);
+  dcInstance._useGeneratedSdk();
+  return queryRef(dcInstance, 'SeguidoresDeMiEspacio', inputVars);
+}
+seguidoresDeMiEspacioRef.operationName = 'SeguidoresDeMiEspacio';
+
+export function seguidoresDeMiEspacio(dcOrVars, varsOrOptions, options) {
+  
+  const { dc: dcInstance, vars: inputVars, options: inputOpts } = validateArgsWithOptions(connectorConfig, dcOrVars, varsOrOptions, options, true, true);
+  return executeQuery(seguidoresDeMiEspacioRef(dcInstance, inputVars), inputOpts && { fetchPolicy: inputOpts.fetchPolicy });
 }
 

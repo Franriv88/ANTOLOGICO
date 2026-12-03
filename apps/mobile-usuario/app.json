@@ -25,7 +25,8 @@
       "permissions": [
         "CAMERA",
         "android.permission.CAMERA",
-        "android.permission.RECORD_AUDIO"
+        "android.permission.RECORD_AUDIO",
+        "android.permission.POST_NOTIFICATIONS"
       ],
       "versionCode": 26
     },
@@ -39,7 +40,18 @@
           "cameraPermission": "Necesitamos acceso a la cámara para escanear códigos QR de espacios."
         }
       ],
-      "@react-native-google-signin/google-signin"
+      "@react-native-google-signin/google-signin",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/android-icon-monochrome.png",
+          "color": "#E85D4A",
+          "defaultChannel": "avisos",
+          "sounds": [
+            "./assets/sounds/notificacion.wav"
+          ]
+        }
+      ]
     ],
     "extra": {
       "eas": {

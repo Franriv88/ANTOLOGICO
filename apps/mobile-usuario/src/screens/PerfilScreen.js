@@ -13,6 +13,7 @@ import {
 import { CopyIcon } from '../components/Icons';
 import CustomAlert from '../components/CustomAlert';
 import { getAuth } from '../lib/firebase';
+import { olvidarDispositivo } from '../lib/notificaciones';
 import { useAuth } from '../context/AuthContext';
 import { actualizarPerfil } from '../services/perfil';
 import { colors, spacing, radius } from '../lib/theme';
@@ -179,6 +180,7 @@ export default function PerfilScreen({ navigation }) {
           style: 'destructive',
           onPress: async () => {
             setLoggingOut(true);
+            await olvidarDispositivo(user?.uid).catch(() => {});
             try { await signOut(getAuth()); } catch {}
             setLoggingOut(false);
           },

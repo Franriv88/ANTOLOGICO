@@ -37,6 +37,8 @@ This README will guide you through the process of using the generated JavaScript
   - [*AdminGetEspacioSuscripcion*](#admingetespaciosuscripcion)
   - [*AdminListEspaciosConSuscripcion*](#adminlistespaciosconsuscripcion)
   - [*AdminListPlanesSql*](#adminlistplanessql)
+  - [*MisSeguidos*](#misseguidos)
+  - [*SeguidoresDeMiEspacio*](#seguidoresdemiespacio)
 - [**Mutations**](#mutations)
   - [*UpsertProfesional*](#upsertprofesional)
   - [*CreateEspacio*](#createespacio)
@@ -70,6 +72,10 @@ This README will guide you through the process of using the generated JavaScript
   - [*ElegirPlan*](#elegirplan)
   - [*AdminActualizarSuscripcion*](#adminactualizarsuscripcion)
   - [*AdminFusionarUsuario*](#adminfusionarusuario)
+  - [*SeguirEspacio*](#seguirespacio)
+  - [*ImportarSeguido*](#importarseguido)
+  - [*DejarDeSeguirEspacio*](#dejardeseguirespacio)
+  - [*DetectarProvinciaEspacio*](#detectarprovinciaespacio)
 
 # Accessing the connector
 A connector is a collection of Queries and Mutations. One SDK is generated for each connector - this SDK is generated for the connector `antologico`. You can find more information about connectors in the [Data Connect documentation](https://firebase.google.com/docs/data-connect#how-does).
@@ -601,6 +607,7 @@ export interface ListMyEspaciosData {
     downgradePendiente?: unknown | null;
     cuponAplicado?: unknown | null;
     suscripcionEstado?: string | null;
+    provincia?: Provincia | null;
     rubro?: {
       id: UUIDString;
       nombre: string;
@@ -743,6 +750,7 @@ export interface GetMyEspacioData {
     downgradePendiente?: unknown | null;
     cuponAplicado?: unknown | null;
     suscripcionEstado?: string | null;
+    provincia?: Provincia | null;
     rubro?: {
       id: UUIDString;
       nombre: string;
@@ -2180,6 +2188,7 @@ export interface AdminListAllEspaciosData {
     cuponAplicado?: unknown | null;
     suscripcionEstado?: string | null;
     mpPreapprovalId?: string | null;
+    provincia?: Provincia | null;
     profesional: {
       uid: string;
       nombre: string;
@@ -2405,6 +2414,8 @@ export interface AdminListAllReservasData {
     pagoExternoId?: string | null;
     createdAt: TimestampString;
     participante?: string | null;
+    metodoPago?: MetodoPago | null;
+    estadoPago?: EstadoPago | null;
     usuario: {
       uid: string;
       nombre: string;
@@ -3372,6 +3383,219 @@ console.log(data.planes);
 executeQuery(ref).then((response) => {
   const data = response.data;
   console.log(data.planes);
+});
+```
+
+## MisSeguidos
+You can execute the `MisSeguidos` query using the following action shortcut function, or by calling `executeQuery()` after calling the following `QueryRef` function, both of which are defined in [dataconnect-generated/index.d.ts](./index.d.ts):
+```typescript
+misSeguidos(options?: ExecuteQueryOptions): QueryPromise<MisSeguidosData, undefined>;
+
+interface MisSeguidosRef {
+  ...
+  /* Allow users to create refs without passing in DataConnect */
+  (): QueryRef<MisSeguidosData, undefined>;
+}
+export const misSeguidosRef: MisSeguidosRef;
+```
+You can also pass in a `DataConnect` instance to the action shortcut function or `QueryRef` function.
+```typescript
+misSeguidos(dc: DataConnect, options?: ExecuteQueryOptions): QueryPromise<MisSeguidosData, undefined>;
+
+interface MisSeguidosRef {
+  ...
+  (dc: DataConnect): QueryRef<MisSeguidosData, undefined>;
+}
+export const misSeguidosRef: MisSeguidosRef;
+```
+
+If you need the name of the operation without creating a ref, you can retrieve the operation name by calling the `operationName` property on the misSeguidosRef:
+```typescript
+const name = misSeguidosRef.operationName;
+console.log(name);
+```
+
+### Variables
+The `MisSeguidos` query has no variables.
+### Return Type
+Recall that executing the `MisSeguidos` query returns a `QueryPromise` that resolves to an object with a `data` property.
+
+The `data` property is an object of type `MisSeguidosData`, which is defined in [dataconnect-generated/index.d.ts](./index.d.ts). It has the following fields:
+```typescript
+export interface MisSeguidosData {
+  seguidores: ({
+    espacioId: UUIDString;
+  })[];
+}
+```
+### Using `MisSeguidos`'s action shortcut function
+
+```typescript
+import { getDataConnect } from 'firebase/data-connect';
+import { connectorConfig, misSeguidos } from '@antologico/dataconnect';
+
+
+// Call the `misSeguidos()` function to execute the query.
+// You can use the `await` keyword to wait for the promise to resolve.
+const { data } = await misSeguidos();
+
+// You can also pass in a `DataConnect` instance to the action shortcut function.
+const dataConnect = getDataConnect(connectorConfig);
+const { data } = await misSeguidos(dataConnect);
+
+console.log(data.seguidores);
+
+// Or, you can use the `Promise` API.
+misSeguidos().then((response) => {
+  const data = response.data;
+  console.log(data.seguidores);
+});
+```
+
+### Using `MisSeguidos`'s `QueryRef` function
+
+```typescript
+import { getDataConnect, executeQuery } from 'firebase/data-connect';
+import { connectorConfig, misSeguidosRef } from '@antologico/dataconnect';
+
+
+// Call the `misSeguidosRef()` function to get a reference to the query.
+const ref = misSeguidosRef();
+
+// You can also pass in a `DataConnect` instance to the `QueryRef` function.
+const dataConnect = getDataConnect(connectorConfig);
+const ref = misSeguidosRef(dataConnect);
+
+// Call `executeQuery()` on the reference to execute the query.
+// You can use the `await` keyword to wait for the promise to resolve.
+const { data } = await executeQuery(ref);
+
+console.log(data.seguidores);
+
+// Or, you can use the `Promise` API.
+executeQuery(ref).then((response) => {
+  const data = response.data;
+  console.log(data.seguidores);
+});
+```
+
+## SeguidoresDeMiEspacio
+You can execute the `SeguidoresDeMiEspacio` query using the following action shortcut function, or by calling `executeQuery()` after calling the following `QueryRef` function, both of which are defined in [dataconnect-generated/index.d.ts](./index.d.ts):
+```typescript
+seguidoresDeMiEspacio(vars: SeguidoresDeMiEspacioVariables, options?: ExecuteQueryOptions): QueryPromise<SeguidoresDeMiEspacioData, SeguidoresDeMiEspacioVariables>;
+
+interface SeguidoresDeMiEspacioRef {
+  ...
+  /* Allow users to create refs without passing in DataConnect */
+  (vars: SeguidoresDeMiEspacioVariables): QueryRef<SeguidoresDeMiEspacioData, SeguidoresDeMiEspacioVariables>;
+}
+export const seguidoresDeMiEspacioRef: SeguidoresDeMiEspacioRef;
+```
+You can also pass in a `DataConnect` instance to the action shortcut function or `QueryRef` function.
+```typescript
+seguidoresDeMiEspacio(dc: DataConnect, vars: SeguidoresDeMiEspacioVariables, options?: ExecuteQueryOptions): QueryPromise<SeguidoresDeMiEspacioData, SeguidoresDeMiEspacioVariables>;
+
+interface SeguidoresDeMiEspacioRef {
+  ...
+  (dc: DataConnect, vars: SeguidoresDeMiEspacioVariables): QueryRef<SeguidoresDeMiEspacioData, SeguidoresDeMiEspacioVariables>;
+}
+export const seguidoresDeMiEspacioRef: SeguidoresDeMiEspacioRef;
+```
+
+If you need the name of the operation without creating a ref, you can retrieve the operation name by calling the `operationName` property on the seguidoresDeMiEspacioRef:
+```typescript
+const name = seguidoresDeMiEspacioRef.operationName;
+console.log(name);
+```
+
+### Variables
+The `SeguidoresDeMiEspacio` query requires an argument of type `SeguidoresDeMiEspacioVariables`, which is defined in [dataconnect-generated/index.d.ts](./index.d.ts). It has the following fields:
+
+```typescript
+export interface SeguidoresDeMiEspacioVariables {
+  espacioId: UUIDString;
+}
+```
+### Return Type
+Recall that executing the `SeguidoresDeMiEspacio` query returns a `QueryPromise` that resolves to an object with a `data` property.
+
+The `data` property is an object of type `SeguidoresDeMiEspacioData`, which is defined in [dataconnect-generated/index.d.ts](./index.d.ts). It has the following fields:
+```typescript
+export interface SeguidoresDeMiEspacioData {
+  espacio?: {
+    profesional: {
+      uid: string;
+    } & Profesional_Key;
+  };
+  seguidores: ({
+    usuarioUid: string;
+  })[];
+}
+```
+### Using `SeguidoresDeMiEspacio`'s action shortcut function
+
+```typescript
+import { getDataConnect } from 'firebase/data-connect';
+import { connectorConfig, seguidoresDeMiEspacio, SeguidoresDeMiEspacioVariables } from '@antologico/dataconnect';
+
+// The `SeguidoresDeMiEspacio` query requires an argument of type `SeguidoresDeMiEspacioVariables`:
+const seguidoresDeMiEspacioVars: SeguidoresDeMiEspacioVariables = {
+  espacioId: ..., 
+};
+
+// Call the `seguidoresDeMiEspacio()` function to execute the query.
+// You can use the `await` keyword to wait for the promise to resolve.
+const { data } = await seguidoresDeMiEspacio(seguidoresDeMiEspacioVars);
+// Variables can be defined inline as well.
+const { data } = await seguidoresDeMiEspacio({ espacioId: ..., });
+
+// You can also pass in a `DataConnect` instance to the action shortcut function.
+const dataConnect = getDataConnect(connectorConfig);
+const { data } = await seguidoresDeMiEspacio(dataConnect, seguidoresDeMiEspacioVars);
+
+console.log(data.espacio);
+console.log(data.seguidores);
+
+// Or, you can use the `Promise` API.
+seguidoresDeMiEspacio(seguidoresDeMiEspacioVars).then((response) => {
+  const data = response.data;
+  console.log(data.espacio);
+  console.log(data.seguidores);
+});
+```
+
+### Using `SeguidoresDeMiEspacio`'s `QueryRef` function
+
+```typescript
+import { getDataConnect, executeQuery } from 'firebase/data-connect';
+import { connectorConfig, seguidoresDeMiEspacioRef, SeguidoresDeMiEspacioVariables } from '@antologico/dataconnect';
+
+// The `SeguidoresDeMiEspacio` query requires an argument of type `SeguidoresDeMiEspacioVariables`:
+const seguidoresDeMiEspacioVars: SeguidoresDeMiEspacioVariables = {
+  espacioId: ..., 
+};
+
+// Call the `seguidoresDeMiEspacioRef()` function to get a reference to the query.
+const ref = seguidoresDeMiEspacioRef(seguidoresDeMiEspacioVars);
+// Variables can be defined inline as well.
+const ref = seguidoresDeMiEspacioRef({ espacioId: ..., });
+
+// You can also pass in a `DataConnect` instance to the `QueryRef` function.
+const dataConnect = getDataConnect(connectorConfig);
+const ref = seguidoresDeMiEspacioRef(dataConnect, seguidoresDeMiEspacioVars);
+
+// Call `executeQuery()` on the reference to execute the query.
+// You can use the `await` keyword to wait for the promise to resolve.
+const { data } = await executeQuery(ref);
+
+console.log(data.espacio);
+console.log(data.seguidores);
+
+// Or, you can use the `Promise` API.
+executeQuery(ref).then((response) => {
+  const data = response.data;
+  console.log(data.espacio);
+  console.log(data.seguidores);
 });
 ```
 
@@ -7299,6 +7523,445 @@ executeMutation(ref).then((response) => {
   console.log(data.copiado);
   console.log(data.movidas);
   console.log(data.borrado);
+});
+```
+
+## SeguirEspacio
+You can execute the `SeguirEspacio` mutation using the following action shortcut function, or by calling `executeMutation()` after calling the following `MutationRef` function, both of which are defined in [dataconnect-generated/index.d.ts](./index.d.ts):
+```typescript
+seguirEspacio(vars: SeguirEspacioVariables): MutationPromise<SeguirEspacioData, SeguirEspacioVariables>;
+
+interface SeguirEspacioRef {
+  ...
+  /* Allow users to create refs without passing in DataConnect */
+  (vars: SeguirEspacioVariables): MutationRef<SeguirEspacioData, SeguirEspacioVariables>;
+}
+export const seguirEspacioRef: SeguirEspacioRef;
+```
+You can also pass in a `DataConnect` instance to the action shortcut function or `MutationRef` function.
+```typescript
+seguirEspacio(dc: DataConnect, vars: SeguirEspacioVariables): MutationPromise<SeguirEspacioData, SeguirEspacioVariables>;
+
+interface SeguirEspacioRef {
+  ...
+  (dc: DataConnect, vars: SeguirEspacioVariables): MutationRef<SeguirEspacioData, SeguirEspacioVariables>;
+}
+export const seguirEspacioRef: SeguirEspacioRef;
+```
+
+If you need the name of the operation without creating a ref, you can retrieve the operation name by calling the `operationName` property on the seguirEspacioRef:
+```typescript
+const name = seguirEspacioRef.operationName;
+console.log(name);
+```
+
+### Variables
+The `SeguirEspacio` mutation requires an argument of type `SeguirEspacioVariables`, which is defined in [dataconnect-generated/index.d.ts](./index.d.ts). It has the following fields:
+
+```typescript
+export interface SeguirEspacioVariables {
+  espacioId: UUIDString;
+}
+```
+### Return Type
+Recall that executing the `SeguirEspacio` mutation returns a `MutationPromise` that resolves to an object with a `data` property.
+
+The `data` property is an object of type `SeguirEspacioData`, which is defined in [dataconnect-generated/index.d.ts](./index.d.ts). It has the following fields:
+```typescript
+export interface SeguirEspacioData {
+  seguidor_upsert: Seguidor_Key;
+}
+```
+### Using `SeguirEspacio`'s action shortcut function
+
+```typescript
+import { getDataConnect } from 'firebase/data-connect';
+import { connectorConfig, seguirEspacio, SeguirEspacioVariables } from '@antologico/dataconnect';
+
+// The `SeguirEspacio` mutation requires an argument of type `SeguirEspacioVariables`:
+const seguirEspacioVars: SeguirEspacioVariables = {
+  espacioId: ..., 
+};
+
+// Call the `seguirEspacio()` function to execute the mutation.
+// You can use the `await` keyword to wait for the promise to resolve.
+const { data } = await seguirEspacio(seguirEspacioVars);
+// Variables can be defined inline as well.
+const { data } = await seguirEspacio({ espacioId: ..., });
+
+// You can also pass in a `DataConnect` instance to the action shortcut function.
+const dataConnect = getDataConnect(connectorConfig);
+const { data } = await seguirEspacio(dataConnect, seguirEspacioVars);
+
+console.log(data.seguidor_upsert);
+
+// Or, you can use the `Promise` API.
+seguirEspacio(seguirEspacioVars).then((response) => {
+  const data = response.data;
+  console.log(data.seguidor_upsert);
+});
+```
+
+### Using `SeguirEspacio`'s `MutationRef` function
+
+```typescript
+import { getDataConnect, executeMutation } from 'firebase/data-connect';
+import { connectorConfig, seguirEspacioRef, SeguirEspacioVariables } from '@antologico/dataconnect';
+
+// The `SeguirEspacio` mutation requires an argument of type `SeguirEspacioVariables`:
+const seguirEspacioVars: SeguirEspacioVariables = {
+  espacioId: ..., 
+};
+
+// Call the `seguirEspacioRef()` function to get a reference to the mutation.
+const ref = seguirEspacioRef(seguirEspacioVars);
+// Variables can be defined inline as well.
+const ref = seguirEspacioRef({ espacioId: ..., });
+
+// You can also pass in a `DataConnect` instance to the `MutationRef` function.
+const dataConnect = getDataConnect(connectorConfig);
+const ref = seguirEspacioRef(dataConnect, seguirEspacioVars);
+
+// Call `executeMutation()` on the reference to execute the mutation.
+// You can use the `await` keyword to wait for the promise to resolve.
+const { data } = await executeMutation(ref);
+
+console.log(data.seguidor_upsert);
+
+// Or, you can use the `Promise` API.
+executeMutation(ref).then((response) => {
+  const data = response.data;
+  console.log(data.seguidor_upsert);
+});
+```
+
+## ImportarSeguido
+You can execute the `ImportarSeguido` mutation using the following action shortcut function, or by calling `executeMutation()` after calling the following `MutationRef` function, both of which are defined in [dataconnect-generated/index.d.ts](./index.d.ts):
+```typescript
+importarSeguido(vars: ImportarSeguidoVariables): MutationPromise<ImportarSeguidoData, ImportarSeguidoVariables>;
+
+interface ImportarSeguidoRef {
+  ...
+  /* Allow users to create refs without passing in DataConnect */
+  (vars: ImportarSeguidoVariables): MutationRef<ImportarSeguidoData, ImportarSeguidoVariables>;
+}
+export const importarSeguidoRef: ImportarSeguidoRef;
+```
+You can also pass in a `DataConnect` instance to the action shortcut function or `MutationRef` function.
+```typescript
+importarSeguido(dc: DataConnect, vars: ImportarSeguidoVariables): MutationPromise<ImportarSeguidoData, ImportarSeguidoVariables>;
+
+interface ImportarSeguidoRef {
+  ...
+  (dc: DataConnect, vars: ImportarSeguidoVariables): MutationRef<ImportarSeguidoData, ImportarSeguidoVariables>;
+}
+export const importarSeguidoRef: ImportarSeguidoRef;
+```
+
+If you need the name of the operation without creating a ref, you can retrieve the operation name by calling the `operationName` property on the importarSeguidoRef:
+```typescript
+const name = importarSeguidoRef.operationName;
+console.log(name);
+```
+
+### Variables
+The `ImportarSeguido` mutation requires an argument of type `ImportarSeguidoVariables`, which is defined in [dataconnect-generated/index.d.ts](./index.d.ts). It has the following fields:
+
+```typescript
+export interface ImportarSeguidoVariables {
+  espacioId: UUIDString;
+}
+```
+### Return Type
+Recall that executing the `ImportarSeguido` mutation returns a `MutationPromise` that resolves to an object with a `data` property.
+
+The `data` property is an object of type `ImportarSeguidoData`, which is defined in [dataconnect-generated/index.d.ts](./index.d.ts). It has the following fields:
+```typescript
+export interface ImportarSeguidoData {
+  seguidor_upsert: Seguidor_Key;
+}
+```
+### Using `ImportarSeguido`'s action shortcut function
+
+```typescript
+import { getDataConnect } from 'firebase/data-connect';
+import { connectorConfig, importarSeguido, ImportarSeguidoVariables } from '@antologico/dataconnect';
+
+// The `ImportarSeguido` mutation requires an argument of type `ImportarSeguidoVariables`:
+const importarSeguidoVars: ImportarSeguidoVariables = {
+  espacioId: ..., 
+};
+
+// Call the `importarSeguido()` function to execute the mutation.
+// You can use the `await` keyword to wait for the promise to resolve.
+const { data } = await importarSeguido(importarSeguidoVars);
+// Variables can be defined inline as well.
+const { data } = await importarSeguido({ espacioId: ..., });
+
+// You can also pass in a `DataConnect` instance to the action shortcut function.
+const dataConnect = getDataConnect(connectorConfig);
+const { data } = await importarSeguido(dataConnect, importarSeguidoVars);
+
+console.log(data.seguidor_upsert);
+
+// Or, you can use the `Promise` API.
+importarSeguido(importarSeguidoVars).then((response) => {
+  const data = response.data;
+  console.log(data.seguidor_upsert);
+});
+```
+
+### Using `ImportarSeguido`'s `MutationRef` function
+
+```typescript
+import { getDataConnect, executeMutation } from 'firebase/data-connect';
+import { connectorConfig, importarSeguidoRef, ImportarSeguidoVariables } from '@antologico/dataconnect';
+
+// The `ImportarSeguido` mutation requires an argument of type `ImportarSeguidoVariables`:
+const importarSeguidoVars: ImportarSeguidoVariables = {
+  espacioId: ..., 
+};
+
+// Call the `importarSeguidoRef()` function to get a reference to the mutation.
+const ref = importarSeguidoRef(importarSeguidoVars);
+// Variables can be defined inline as well.
+const ref = importarSeguidoRef({ espacioId: ..., });
+
+// You can also pass in a `DataConnect` instance to the `MutationRef` function.
+const dataConnect = getDataConnect(connectorConfig);
+const ref = importarSeguidoRef(dataConnect, importarSeguidoVars);
+
+// Call `executeMutation()` on the reference to execute the mutation.
+// You can use the `await` keyword to wait for the promise to resolve.
+const { data } = await executeMutation(ref);
+
+console.log(data.seguidor_upsert);
+
+// Or, you can use the `Promise` API.
+executeMutation(ref).then((response) => {
+  const data = response.data;
+  console.log(data.seguidor_upsert);
+});
+```
+
+## DejarDeSeguirEspacio
+You can execute the `DejarDeSeguirEspacio` mutation using the following action shortcut function, or by calling `executeMutation()` after calling the following `MutationRef` function, both of which are defined in [dataconnect-generated/index.d.ts](./index.d.ts):
+```typescript
+dejarDeSeguirEspacio(vars: DejarDeSeguirEspacioVariables): MutationPromise<DejarDeSeguirEspacioData, DejarDeSeguirEspacioVariables>;
+
+interface DejarDeSeguirEspacioRef {
+  ...
+  /* Allow users to create refs without passing in DataConnect */
+  (vars: DejarDeSeguirEspacioVariables): MutationRef<DejarDeSeguirEspacioData, DejarDeSeguirEspacioVariables>;
+}
+export const dejarDeSeguirEspacioRef: DejarDeSeguirEspacioRef;
+```
+You can also pass in a `DataConnect` instance to the action shortcut function or `MutationRef` function.
+```typescript
+dejarDeSeguirEspacio(dc: DataConnect, vars: DejarDeSeguirEspacioVariables): MutationPromise<DejarDeSeguirEspacioData, DejarDeSeguirEspacioVariables>;
+
+interface DejarDeSeguirEspacioRef {
+  ...
+  (dc: DataConnect, vars: DejarDeSeguirEspacioVariables): MutationRef<DejarDeSeguirEspacioData, DejarDeSeguirEspacioVariables>;
+}
+export const dejarDeSeguirEspacioRef: DejarDeSeguirEspacioRef;
+```
+
+If you need the name of the operation without creating a ref, you can retrieve the operation name by calling the `operationName` property on the dejarDeSeguirEspacioRef:
+```typescript
+const name = dejarDeSeguirEspacioRef.operationName;
+console.log(name);
+```
+
+### Variables
+The `DejarDeSeguirEspacio` mutation requires an argument of type `DejarDeSeguirEspacioVariables`, which is defined in [dataconnect-generated/index.d.ts](./index.d.ts). It has the following fields:
+
+```typescript
+export interface DejarDeSeguirEspacioVariables {
+  espacioId: UUIDString;
+}
+```
+### Return Type
+Recall that executing the `DejarDeSeguirEspacio` mutation returns a `MutationPromise` that resolves to an object with a `data` property.
+
+The `data` property is an object of type `DejarDeSeguirEspacioData`, which is defined in [dataconnect-generated/index.d.ts](./index.d.ts). It has the following fields:
+```typescript
+export interface DejarDeSeguirEspacioData {
+  seguidor_delete?: Seguidor_Key | null;
+}
+```
+### Using `DejarDeSeguirEspacio`'s action shortcut function
+
+```typescript
+import { getDataConnect } from 'firebase/data-connect';
+import { connectorConfig, dejarDeSeguirEspacio, DejarDeSeguirEspacioVariables } from '@antologico/dataconnect';
+
+// The `DejarDeSeguirEspacio` mutation requires an argument of type `DejarDeSeguirEspacioVariables`:
+const dejarDeSeguirEspacioVars: DejarDeSeguirEspacioVariables = {
+  espacioId: ..., 
+};
+
+// Call the `dejarDeSeguirEspacio()` function to execute the mutation.
+// You can use the `await` keyword to wait for the promise to resolve.
+const { data } = await dejarDeSeguirEspacio(dejarDeSeguirEspacioVars);
+// Variables can be defined inline as well.
+const { data } = await dejarDeSeguirEspacio({ espacioId: ..., });
+
+// You can also pass in a `DataConnect` instance to the action shortcut function.
+const dataConnect = getDataConnect(connectorConfig);
+const { data } = await dejarDeSeguirEspacio(dataConnect, dejarDeSeguirEspacioVars);
+
+console.log(data.seguidor_delete);
+
+// Or, you can use the `Promise` API.
+dejarDeSeguirEspacio(dejarDeSeguirEspacioVars).then((response) => {
+  const data = response.data;
+  console.log(data.seguidor_delete);
+});
+```
+
+### Using `DejarDeSeguirEspacio`'s `MutationRef` function
+
+```typescript
+import { getDataConnect, executeMutation } from 'firebase/data-connect';
+import { connectorConfig, dejarDeSeguirEspacioRef, DejarDeSeguirEspacioVariables } from '@antologico/dataconnect';
+
+// The `DejarDeSeguirEspacio` mutation requires an argument of type `DejarDeSeguirEspacioVariables`:
+const dejarDeSeguirEspacioVars: DejarDeSeguirEspacioVariables = {
+  espacioId: ..., 
+};
+
+// Call the `dejarDeSeguirEspacioRef()` function to get a reference to the mutation.
+const ref = dejarDeSeguirEspacioRef(dejarDeSeguirEspacioVars);
+// Variables can be defined inline as well.
+const ref = dejarDeSeguirEspacioRef({ espacioId: ..., });
+
+// You can also pass in a `DataConnect` instance to the `MutationRef` function.
+const dataConnect = getDataConnect(connectorConfig);
+const ref = dejarDeSeguirEspacioRef(dataConnect, dejarDeSeguirEspacioVars);
+
+// Call `executeMutation()` on the reference to execute the mutation.
+// You can use the `await` keyword to wait for the promise to resolve.
+const { data } = await executeMutation(ref);
+
+console.log(data.seguidor_delete);
+
+// Or, you can use the `Promise` API.
+executeMutation(ref).then((response) => {
+  const data = response.data;
+  console.log(data.seguidor_delete);
+});
+```
+
+## DetectarProvinciaEspacio
+You can execute the `DetectarProvinciaEspacio` mutation using the following action shortcut function, or by calling `executeMutation()` after calling the following `MutationRef` function, both of which are defined in [dataconnect-generated/index.d.ts](./index.d.ts):
+```typescript
+detectarProvinciaEspacio(vars: DetectarProvinciaEspacioVariables): MutationPromise<DetectarProvinciaEspacioData, DetectarProvinciaEspacioVariables>;
+
+interface DetectarProvinciaEspacioRef {
+  ...
+  /* Allow users to create refs without passing in DataConnect */
+  (vars: DetectarProvinciaEspacioVariables): MutationRef<DetectarProvinciaEspacioData, DetectarProvinciaEspacioVariables>;
+}
+export const detectarProvinciaEspacioRef: DetectarProvinciaEspacioRef;
+```
+You can also pass in a `DataConnect` instance to the action shortcut function or `MutationRef` function.
+```typescript
+detectarProvinciaEspacio(dc: DataConnect, vars: DetectarProvinciaEspacioVariables): MutationPromise<DetectarProvinciaEspacioData, DetectarProvinciaEspacioVariables>;
+
+interface DetectarProvinciaEspacioRef {
+  ...
+  (dc: DataConnect, vars: DetectarProvinciaEspacioVariables): MutationRef<DetectarProvinciaEspacioData, DetectarProvinciaEspacioVariables>;
+}
+export const detectarProvinciaEspacioRef: DetectarProvinciaEspacioRef;
+```
+
+If you need the name of the operation without creating a ref, you can retrieve the operation name by calling the `operationName` property on the detectarProvinciaEspacioRef:
+```typescript
+const name = detectarProvinciaEspacioRef.operationName;
+console.log(name);
+```
+
+### Variables
+The `DetectarProvinciaEspacio` mutation requires an argument of type `DetectarProvinciaEspacioVariables`, which is defined in [dataconnect-generated/index.d.ts](./index.d.ts). It has the following fields:
+
+```typescript
+export interface DetectarProvinciaEspacioVariables {
+  id: UUIDString;
+  provincia: Provincia;
+}
+```
+### Return Type
+Recall that executing the `DetectarProvinciaEspacio` mutation returns a `MutationPromise` that resolves to an object with a `data` property.
+
+The `data` property is an object of type `DetectarProvinciaEspacioData`, which is defined in [dataconnect-generated/index.d.ts](./index.d.ts). It has the following fields:
+```typescript
+export interface DetectarProvinciaEspacioData {
+  espacio_updateMany: number;
+}
+```
+### Using `DetectarProvinciaEspacio`'s action shortcut function
+
+```typescript
+import { getDataConnect } from 'firebase/data-connect';
+import { connectorConfig, detectarProvinciaEspacio, DetectarProvinciaEspacioVariables } from '@antologico/dataconnect';
+
+// The `DetectarProvinciaEspacio` mutation requires an argument of type `DetectarProvinciaEspacioVariables`:
+const detectarProvinciaEspacioVars: DetectarProvinciaEspacioVariables = {
+  id: ..., 
+  provincia: ..., 
+};
+
+// Call the `detectarProvinciaEspacio()` function to execute the mutation.
+// You can use the `await` keyword to wait for the promise to resolve.
+const { data } = await detectarProvinciaEspacio(detectarProvinciaEspacioVars);
+// Variables can be defined inline as well.
+const { data } = await detectarProvinciaEspacio({ id: ..., provincia: ..., });
+
+// You can also pass in a `DataConnect` instance to the action shortcut function.
+const dataConnect = getDataConnect(connectorConfig);
+const { data } = await detectarProvinciaEspacio(dataConnect, detectarProvinciaEspacioVars);
+
+console.log(data.espacio_updateMany);
+
+// Or, you can use the `Promise` API.
+detectarProvinciaEspacio(detectarProvinciaEspacioVars).then((response) => {
+  const data = response.data;
+  console.log(data.espacio_updateMany);
+});
+```
+
+### Using `DetectarProvinciaEspacio`'s `MutationRef` function
+
+```typescript
+import { getDataConnect, executeMutation } from 'firebase/data-connect';
+import { connectorConfig, detectarProvinciaEspacioRef, DetectarProvinciaEspacioVariables } from '@antologico/dataconnect';
+
+// The `DetectarProvinciaEspacio` mutation requires an argument of type `DetectarProvinciaEspacioVariables`:
+const detectarProvinciaEspacioVars: DetectarProvinciaEspacioVariables = {
+  id: ..., 
+  provincia: ..., 
+};
+
+// Call the `detectarProvinciaEspacioRef()` function to get a reference to the mutation.
+const ref = detectarProvinciaEspacioRef(detectarProvinciaEspacioVars);
+// Variables can be defined inline as well.
+const ref = detectarProvinciaEspacioRef({ id: ..., provincia: ..., });
+
+// You can also pass in a `DataConnect` instance to the `MutationRef` function.
+const dataConnect = getDataConnect(connectorConfig);
+const ref = detectarProvinciaEspacioRef(dataConnect, detectarProvinciaEspacioVars);
+
+// Call `executeMutation()` on the reference to execute the mutation.
+// You can use the `await` keyword to wait for the promise to resolve.
+const { data } = await executeMutation(ref);
+
+console.log(data.espacio_updateMany);
+
+// Or, you can use the `Promise` API.
+executeMutation(ref).then((response) => {
+  const data = response.data;
+  console.log(data.espacio_updateMany);
 });
 ```
 

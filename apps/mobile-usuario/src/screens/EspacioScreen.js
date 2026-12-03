@@ -10,7 +10,7 @@ import { LogoAntologico } from '../components/LogoAntologico';
 import { AntologicoSpinner } from '../components/Icons';
 import { SocialIconsRow } from '../components/SocialIcons';
 import * as api from '../services/api';
-import { getFollows, saveFollows } from './InicioScreen';
+import { listarSeguidos, seguir, dejarDeSeguir } from '../lib/seguidos';
 
 function contrastText(hex) {
   if (!hex?.startsWith('#') || hex.length < 7) return '#ffffff';
@@ -255,10 +255,10 @@ export default function EspacioScreen({ route, navigation }) {
         } catch (_) {}
       }
 
-      const follows = await getFollows(user?.uid);
+      const follows = await listarSeguidos(user?.uid);
       if (autoFollow && !follows.includes(realId)) {
-        await saveFollows([...follows, realId], user?.uid);
         setFollowing(true);
+        seguir(user?.uid, realId).catch(() => setFollowing(false));
       } else {
         setFollowing(follows.includes(realId));
       }
@@ -283,18 +283,30 @@ export default function EspacioScreen({ route, navigation }) {
     });
   }, [navigation, espacio?.id, user]);
 
+  const [followBusy, setFollowBusy] = useState(false);
+  function showFollowError() {
+    setAlertConfig({
+      visible: true,
+      title: 'Sin conexión',
+      message: 'No pudimos actualizar el seguimiento. Revisá tu conexión y probá de nuevo.',
+      buttons: [{ text: 'OK' }],
+    });
+  }
   async function toggleFollow() {
     const id = espacio?.id;
-    if (!id) return;
-    const follows = await getFollows(user?.uid);
-    let next;
-    if (following) {
-      next = follows.filter(fid => fid !== id);
-    } else {
-      next = [...follows, id];
+    if (!id || followBusy) return;
+    const antes = following;
+    setFollowing(!antes);
+    setFollowBusy(true);
+    try {
+      if (antes) await dejarDeSeguir(user?.uid, id);
+      else await seguir(user?.uid, id);
+    } catch {
+      setFollowing(antes);
+      showFollowError();
+    } finally {
+      setFollowBusy(false);
     }
-    await saveFollows(next, user?.uid);
-    setFollowing(!following);
   }
 
   async function onRefresh() {

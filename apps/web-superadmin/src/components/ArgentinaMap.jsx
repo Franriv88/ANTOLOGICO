@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback } from 'react';
+import { provinciaPorClave } from '../lib/provincias';
 
 const INITIAL_VB = { x: 250, y: -10, w: 460, h: 980 };
 const MIN_ZOOM = 0.5;
@@ -96,46 +97,73 @@ const PROVINCE_CENTERS = {
 };
 
 function normalize(name) {
-  return (name || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+  return (name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 }
 
-export default function ArgentinaMap({ data = [] }) {
+// Escala de calor Antológico: crema → coral → coral profundo.
+const ESCALA = [[243, 217, 201], [232, 93, 74], [140, 46, 31]];
+function colorCalor(t) {
+  const x = Math.max(0, Math.min(1, t));
+  const [a, b, u] = x < 0.5 ? [ESCALA[0], ESCALA[1], x / 0.5] : [ESCALA[1], ESCALA[2], (x - 0.5) / 0.5];
+  const c = a.map((v, i) => Math.round(v + (b[i] - v) * u));
+  return `rgb(${c[0]}, ${c[1]}, ${c[2]})`;
+}
+
+// Nombre de provincia del mapa a partir de la clave del enum (o de un nombre viejo).
+function nombreProvincia(clave, viejo) {
+  if (clave) {
+    const p = provinciaPorClave(clave);
+    const prov = p && PROVINCES.find(x => x.id === `AR-${p.iso}`);
+    if (prov) return prov.name;
+  }
+  if (!viejo) return null;
+  const norm = normalize(viejo);
+  const aliased = PROVINCE_ALIASES[norm];
+  const match = aliased
+    ? PROVINCES.find(p => p.name === aliased)
+    : PROVINCES.find(p => normalize(p.name) === norm || normalize(p.label) === norm);
+  return match?.name ?? null;
+}
+
+const etiqueta = (name) => PROVINCES.find(p => p.name === name)?.label ?? name;
+
+function BotonMapa({ onClick, title, disabled, children }) {
+  return (
+    <button onClick={onClick} title={title} disabled={disabled}
+      className="w-8 h-8 rounded-lg bg-surface-0 border border-border shadow-sm flex items-center justify-center text-ink hover:bg-surface-200 transition-colors disabled:opacity-30">
+      {children}
+    </button>
+  );
+}
+
+// data: espacios (con `provincia` de registro). conectados: tenants con el panel
+// abierto ahora ({ espacioNombre, provincia, pais }).
+export default function ArgentinaMap({ data = [], conectados = [] }) {
+  const [modo, setModo] = useState('vivo'); // 'vivo' | 'registros'
   const [hovered, setHovered] = useState(null);
   const [vb, setVb] = useState(INITIAL_VB);
+  const [arrastrando, setArrastrando] = useState(false);
   const svgRef = useRef(null);
   const dragRef = useRef(null);
 
   const zoom = INITIAL_VB.w / vb.w;
 
-  const handleZoom = useCallback((factor, clientX, clientY) => {
+  const handleZoom = useCallback((factor) => {
     setVb(prev => {
       const newZoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, (INITIAL_VB.w / prev.w) * factor));
       const newW = INITIAL_VB.w / newZoom;
       const newH = INITIAL_VB.h / newZoom;
-
-      const svg = svgRef.current;
-      let cx = prev.x + prev.w / 2;
-      let cy = prev.y + prev.h / 2;
-      if (svg && clientX != null) {
-        const rect = svg.getBoundingClientRect();
-        cx = prev.x + ((clientX - rect.left) / rect.width) * prev.w;
-        cy = prev.y + ((clientY - rect.top) / rect.height) * prev.h;
-      }
-
-      return {
-        x: cx - newW / 2,
-        y: cy - newH / 2,
-        w: newW,
-        h: newH,
-      };
+      const cx = prev.x + prev.w / 2;
+      const cy = prev.y + prev.h / 2;
+      return { x: cx - newW / 2, y: cy - newH / 2, w: newW, h: newH };
     });
   }, []);
-
 
   const handlePointerDown = useCallback(e => {
     if (e.button !== 0) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     dragRef.current = { px: e.clientX, py: e.clientY, vb: { ...vb } };
+    setArrastrando(true);
   }, [vb]);
 
   const handlePointerMove = useCallback(e => {
@@ -145,87 +173,85 @@ export default function ArgentinaMap({ data = [] }) {
     const rect = svg.getBoundingClientRect();
     const dx = ((e.clientX - dragRef.current.px) / rect.width) * dragRef.current.vb.w;
     const dy = ((e.clientY - dragRef.current.py) / rect.height) * dragRef.current.vb.h;
-    setVb({
-      ...dragRef.current.vb,
-      x: dragRef.current.vb.x - dx,
-      y: dragRef.current.vb.y - dy,
-    });
+    setVb({ ...dragRef.current.vb, x: dragRef.current.vb.x - dx, y: dragRef.current.vb.y - dy });
   }, []);
 
-  const handlePointerUp = useCallback(() => {
-    dragRef.current = null;
-  }, []);
-
+  const handlePointerUp = useCallback(() => { dragRef.current = null; setArrastrando(false); }, []);
   const resetView = useCallback(() => setVb(INITIAL_VB), []);
 
-  const countByProv = {};
-  data.forEach(d => {
-    const prov = d.geo?.provincia;
-    if (!prov) return;
-    const norm = normalize(prov);
-    const aliased = PROVINCE_ALIASES[norm];
-    const match = aliased
-      ? PROVINCES.find(p => p.name === aliased)
-      : PROVINCES.find(p => normalize(p.name) === norm || normalize(p.label) === norm);
-    const key = match?.name ?? prov;
-    countByProv[key] = (countByProv[key] || 0) + 1;
+  // ── Registros: provincia donde se registró cada tenant ──
+  const tenants = data.filter(d => !d.isSuperAdmin);
+  const registros = {};
+  tenants.forEach(d => {
+    const n = nombreProvincia(d.provincia, d.geo?.provincia);
+    if (n) registros[n] = (registros[n] || 0) + 1;
+  });
+  const totalReg = Object.values(registros).reduce((s, v) => s + v, 0);
+  const sinReg = tenants.length - totalReg;
+
+  // ── En vivo: dónde están conectados ahora ──
+  const vivos = {};
+  let vivosFuera = 0;
+  conectados.forEach(c => {
+    const n = c.pais === 'AR' ? nombreProvincia(c.provincia) : null;
+    if (!n) { vivosFuera++; return; }
+    (vivos[n] = vivos[n] || []).push(c.espacioNombre || 'Espacio sin nombre');
   });
 
-  const maxCount = Math.max(1, ...Object.values(countByProv));
-  const totalGeo = Object.values(countByProv).reduce((s, v) => s + v, 0);
-  const sinGeo = data.length - totalGeo;
+  const enVivo = modo === 'vivo';
+  const conteo = enVivo
+    ? Object.fromEntries(Object.entries(vivos).map(([k, v]) => [k, v.length]))
+    : registros;
+  const maxCount = Math.max(1, ...Object.values(conteo));
 
-  function getProvColor(name) {
-    const count = countByProv[name] || 0;
-    if (count === 0) return null;
-    const t = count / maxCount;
-    const opacity = 0.25 + t * 0.65;
-    return `rgba(91, 111, 168, ${opacity})`;
-  }
+  const fillDe = (name) => {
+    const n = conteo[name] || 0;
+    if (!n) return 'rgb(var(--color-surface-200))';
+    if (enVivo) return 'rgba(232, 93, 74, 0.28)';
+    return colorCalor(maxCount === 1 ? 0.6 : 0.15 + (n - 1) / (maxCount - 1) * 0.85);
+  };
 
-  const hoveredProv = PROVINCES.find(p => p.name === hovered);
-  const hoveredCount = hovered ? countByProv[hovered] || 0 : 0;
+  const nHover = hovered ? conteo[hovered] || 0 : 0;
 
   return (
     <div className="flex flex-col gap-4">
-      <div
-        className="relative mx-auto w-full overflow-hidden rounded-lg border border-border bg-surface-100"
-        style={{ maxWidth: 420 }}
-      >
-        {/* Controls */}
+      {/* Modo */}
+      <div className="self-center inline-flex p-1 bg-surface-0 border border-border rounded-lg" role="tablist" aria-label="Qué mostrar en el mapa">
+        {[['vivo', 'En vivo'], ['registros', 'Registros']].map(([k, label]) => (
+          <button key={k} role="tab" aria-selected={modo === k} onClick={() => { setModo(k); setHovered(null); }}
+            className={`flex items-center gap-1.5 px-3 py-1 text-xs font-medium rounded-md transition-colors ${
+              modo === k ? 'bg-surface-200 text-ink' : 'text-ink-muted hover:text-ink'}`}>
+            {k === 'vivo' && <span className="relative flex w-2 h-2">
+              {conectados.length > 0 && <span className="absolute inline-flex w-full h-full rounded-full bg-[#E85D4A] opacity-60 animate-ping" />}
+              <span className={`relative inline-flex w-2 h-2 rounded-full ${conectados.length > 0 ? 'bg-[#E85D4A]' : 'bg-ink-muted/40'}`} />
+            </span>}
+            {label}
+            <span className="font-mono text-[10px] opacity-70">{k === 'vivo' ? conectados.length : totalReg}</span>
+          </button>
+        ))}
+      </div>
+
+      <div className="relative mx-auto w-full overflow-hidden rounded-lg border border-border bg-surface-0" style={{ maxWidth: 420 }}>
         <div className="absolute top-3 left-3 z-20 flex flex-col gap-1">
-          <button
-            onClick={() => handleZoom(1.4)}
-            className="w-8 h-8 rounded-lg bg-surface-0 border border-border shadow-sm flex items-center justify-center text-ink hover:bg-surface-200 transition-colors"
-            title="Acercar"
-          >
+          <BotonMapa onClick={() => handleZoom(1.4)} title="Acercar">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
               <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/>
             </svg>
-          </button>
-          <button
-            onClick={() => handleZoom(1 / 1.4)}
-            className="w-8 h-8 rounded-lg bg-surface-0 border border-border shadow-sm flex items-center justify-center text-ink hover:bg-surface-200 transition-colors"
-            title="Alejar"
-          >
+          </BotonMapa>
+          <BotonMapa onClick={() => handleZoom(1 / 1.4)} title="Alejar">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
               <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/>
             </svg>
-          </button>
-          <button
-            onClick={resetView}
-            disabled={zoom === 1 && vb.x === INITIAL_VB.x && vb.y === INITIAL_VB.y}
-            className="w-8 h-8 rounded-lg bg-surface-0 border border-border shadow-sm flex items-center justify-center text-ink hover:bg-surface-200 transition-colors disabled:opacity-30"
-            title="Restablecer"
-          >
+          </BotonMapa>
+          <BotonMapa onClick={resetView} title="Restablecer" disabled={zoom === 1 && vb.x === INITIAL_VB.x && vb.y === INITIAL_VB.y}>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
             </svg>
-          </button>
+          </BotonMapa>
         </div>
 
         {zoom > 1 && (
-          <div className="absolute top-3 right-14 z-20 bg-surface-0/80 border border-border rounded px-1.5 py-0.5 text-[10px] font-mono text-ink-muted">
+          <div className="absolute bottom-3 left-3 z-20 bg-surface-0/80 border border-border rounded px-1.5 py-0.5 text-[10px] font-mono text-ink-muted">
             {zoom.toFixed(1)}x
           </div>
         )}
@@ -233,45 +259,48 @@ export default function ArgentinaMap({ data = [] }) {
         <svg
           ref={svgRef}
           viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`}
-          className="w-full h-auto block select-none"
-          style={{ cursor: dragRef.current ? 'grabbing' : 'grab' }}
+          className="w-full h-auto block select-none touch-none"
+          style={{ cursor: arrastrando ? 'grabbing' : 'grab' }}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerUp}
+          role="img"
+          aria-label={enVivo ? 'Mapa de Argentina con los tenants conectados ahora' : 'Mapa de Argentina con la provincia de registro de cada tenant'}
         >
           {PROVINCES.map(prov => {
             const isHovered = hovered === prov.name;
-            const fill = getProvColor(prov.name);
             return (
               <path
                 key={prov.id}
                 d={prov.d}
-                fill={fill || 'rgb(var(--color-surface-200))'}
-                stroke={isHovered ? '#E85D4A' : 'rgb(var(--color-border))'}
-                strokeWidth={isHovered ? 1.5 : 0.5}
-                className="cursor-pointer transition-colors duration-150"
+                style={{
+                  fill: fillDe(prov.name),
+                  stroke: isHovered ? '#E85D4A' : 'rgb(var(--color-border))',
+                  strokeWidth: isHovered ? 1.8 : 0.6,
+                  transition: 'fill .25s ease',
+                }}
+                className="cursor-pointer"
                 onMouseEnter={() => setHovered(prov.name)}
                 onMouseLeave={() => setHovered(null)}
               />
             );
           })}
-          {Object.entries(countByProv).map(([name, count]) => {
+          {Object.entries(conteo).map(([name, total]) => {
             const center = PROVINCE_CENTERS[name];
             if (!center) return null;
-            const r = Math.min(20, 6 + (count / maxCount) * 14);
+            const r = Math.min(16, 7 + (total / maxCount) * 9);
             return (
-              <g key={`dot-${name}`}
-                onMouseEnter={() => setHovered(name)}
-                onMouseLeave={() => setHovered(null)}
-                className="cursor-pointer"
-              >
-                <circle cx={center.cx} cy={center.cy} r={r + 4} fill="#E85D4A" opacity={0.15} />
-                <circle cx={center.cx} cy={center.cy} r={r} fill="#E85D4A" opacity={0.85} stroke="#fff" strokeWidth={1.5} />
+              <g key={`${modo}-${name}`} onMouseEnter={() => setHovered(name)} onMouseLeave={() => setHovered(null)} className="cursor-pointer">
+                {enVivo && <>
+                  <circle cx={center.cx} cy={center.cy} r={r} className="mapa-pulso" style={{ fill: '#E85D4A' }} />
+                  <circle cx={center.cx} cy={center.cy} r={r} className="mapa-pulso mapa-pulso-2" style={{ fill: '#E85D4A' }} />
+                </>}
+                <circle cx={center.cx} cy={center.cy} r={r}
+                  style={{ fill: enVivo ? '#E85D4A' : '#1A1611', opacity: enVivo ? 0.95 : 0.82, stroke: '#FAF8F4', strokeWidth: 1.5 }} />
                 <text x={center.cx} y={center.cy + 0.5} textAnchor="middle" dominantBaseline="central"
-                  fill="#fff" fontSize={r > 8 ? 10 : 8} fontWeight="600" fontFamily="IBM Plex Mono, monospace"
-                  style={{ pointerEvents: 'none' }}>
-                  {count}
+                  style={{ fill: '#FAF8F4', fontSize: r > 9 ? 10 : 8, fontWeight: 600, fontFamily: 'IBM Plex Mono, monospace', pointerEvents: 'none' }}>
+                  {total}
                 </text>
               </g>
             );
@@ -279,49 +308,63 @@ export default function ArgentinaMap({ data = [] }) {
         </svg>
 
         {hovered && (
-          <div className="absolute top-3 right-3 bg-[#1A1611] border border-white/10 rounded-lg px-3 py-2 text-xs text-white shadow-lg pointer-events-none z-10">
+          <div className="absolute top-3 right-3 bg-[#1A1611] border border-white/10 rounded-lg px-3 py-2 text-xs text-[#EFE7D8] shadow-lg pointer-events-none z-10 max-w-[210px]">
             <p className="font-medium">{hovered}</p>
-            <p className="text-[#5B9FD8] mt-0.5">
-              {hoveredCount} tenant{hoveredCount !== 1 ? 's' : ''}
+            <p className="mt-0.5 font-mono text-[#F0A493]">
+              {nHover} {enVivo ? `conectado${nHover !== 1 ? 's' : ''} ahora` : `tenant${nHover !== 1 ? 's' : ''} registrado${nHover !== 1 ? 's' : ''}`}
             </p>
+            {enVivo && vivos[hovered]?.length > 0 && (
+              <ul className="mt-1 text-[10px] text-[#EFE7D8]/70 leading-snug">
+                {vivos[hovered].slice(0, 5).map((n, i) => <li key={i} className="truncate">{n}</li>)}
+                {vivos[hovered].length > 5 && <li>y {vivos[hovered].length - 5} más</li>}
+              </ul>
+            )}
+          </div>
+        )}
+
+        {!enVivo && totalReg > 0 && (
+          <div className="absolute bottom-3 right-3 z-10 bg-surface-0/90 border border-border rounded-md px-2 py-1.5 pointer-events-none">
+            <div className="h-1.5 w-24 rounded-full" style={{ background: `linear-gradient(90deg, ${colorCalor(0)}, ${colorCalor(0.5)}, ${colorCalor(1)})` }} />
+            <div className="flex justify-between mt-0.5 text-[9px] font-mono text-ink-muted"><span>1</span><span>{maxCount}</span></div>
           </div>
         )}
       </div>
 
-      <div className="flex items-center justify-center gap-4 text-xs text-ink-muted">
-        <span>{totalGeo} con ubicación</span>
-        {sinGeo > 0 && <span>· {sinGeo} sin datos</span>}
-      </div>
-
-      {Object.keys(countByProv).length > 0 && (
-        <div className="flex flex-col gap-1.5 mt-2">
-          {Object.entries(countByProv)
-            .sort((a, b) => b[1] - a[1])
-            .slice(0, 8)
-            .map(([prov, count]) => {
-              const provObj = PROVINCES.find(p => p.name === prov);
-              const displayName = provObj?.label ?? prov;
-              return (
-              <div key={prov} className="flex items-center gap-2">
-                <span className="text-xs text-ink flex-1 truncate">{displayName}</span>
-                <div className="w-20 h-1.5 bg-surface-200 rounded-full overflow-hidden shrink-0">
-                  <div
-                    className="h-full rounded-full bg-[#5B6FA8]"
-                    style={{ width: `${Math.round((count / maxCount) * 100)}%` }}
-                  />
-                </div>
-                <span className="font-mono text-xs text-ink-muted w-6 text-right shrink-0">
-                  {count}
-                </span>
-              </div>
-              );
-            })}
+      {enVivo ? (
+        <div className="text-xs text-ink-muted text-center">
+          {conectados.length === 0
+            ? 'Ningún tenant tiene el panel abierto en este momento.'
+            : <>
+                <span className="font-mono text-ink">{conectados.length}</span> tenant{conectados.length !== 1 ? 's' : ''} con el panel abierto ahora
+                {vivosFuera > 0 && <> · <span className="font-mono text-ink">{vivosFuera}</span> fuera de Argentina o sin ubicación</>}
+              </>}
+          <p className="mt-1 text-[10px] text-ink-muted/70">Se actualiza solo. Ubicación según la conexión de cada uno en este momento.</p>
+        </div>
+      ) : (
+        <div className="text-xs text-ink-muted text-center">
+          <span className="font-mono text-ink">{totalReg}</span> con provincia de registro
+          {sinReg > 0 && <> · <span className="font-mono text-ink">{sinReg}</span> sin datos todavía</>}
+          {totalReg === 0 && <p className="mt-1">La provincia se toma de la conexión del tenant la primera vez que usa el panel.</p>}
         </div>
       )}
 
-      <p className="text-[9px] text-ink-muted/40 text-center mt-1">
-        Mapa: amcharts.com
-      </p>
+      {Object.keys(conteo).length > 0 && (
+        <div className="flex flex-col gap-1.5 mt-1">
+          {Object.entries(conteo)
+            .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+            .map(([prov, total]) => (
+              <div key={prov} className="flex items-center gap-2" onMouseEnter={() => setHovered(prov)} onMouseLeave={() => setHovered(null)}>
+                <span className={`text-xs flex-1 truncate ${hovered === prov ? 'text-primary' : 'text-ink'}`}>{etiqueta(prov)}</span>
+                <div className="w-20 h-1.5 bg-surface-200 rounded-full overflow-hidden shrink-0">
+                  <div className="h-full rounded-full" style={{ width: `${Math.round((total / maxCount) * 100)}%`, background: enVivo ? '#E85D4A' : colorCalor(0.15 + (total / maxCount) * 0.85) }} />
+                </div>
+                <span className="font-mono text-xs text-ink-muted w-6 text-right shrink-0">{total}</span>
+              </div>
+            ))}
+        </div>
+      )}
+
+      <p className="text-[9px] text-ink-muted/40 text-center mt-1">Mapa: amcharts.com</p>
     </div>
   );
 }

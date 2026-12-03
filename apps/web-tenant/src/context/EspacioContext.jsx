@@ -2,7 +2,22 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useAuth } from './AuthContext';
 import { espacios as espacioApi } from '../services/api';
-import { createEspacio } from '../dataconnect-generated';
+import { createEspacio, detectarProvinciaEspacio } from '../dataconnect-generated';
+import { obtenerUbicacion } from '../lib/geo';
+
+// Provincia de registro: si el espacio todavía no tiene, se toma la de la
+// conexión (Vercel la deduce de la IP). Se guarda una sola vez y no cambia.
+async function detectarProvincia(espacio) {
+  if (!espacio?.id || espacio.provincia) return null;
+  const marca = `geo_intentado_${espacio.id}`;
+  try { if (sessionStorage.getItem(marca)) return null; sessionStorage.setItem(marca, '1'); } catch { /* sin storage */ }
+  const ub = await obtenerUbicacion();
+  if (!ub?.provincia) return null;
+  try {
+    await detectarProvinciaEspacio({ id: espacio.id, provincia: ub.provincia });
+    return ub.provincia;
+  } catch { return null; }
+}
 
 const EspacioContext = createContext(null);
 
@@ -57,6 +72,14 @@ export function EspacioProvider({ children }) {
         setActive((prev) => {
           const match = prev ? list.find((e) => e.id === prev.id) : null;
           return match ?? list[0] ?? null;
+        });
+        list.filter(e => !e.provincia && !e.isSuperAdmin).forEach(e => {
+          detectarProvincia(e).then((clave) => {
+            if (!clave) return;
+            const conProv = { ...e, provincia: clave };
+            setEspacios(prev => prev.map(x => (x.id === e.id && !x.provincia ? conProv : x)));
+            setActive(prev => (prev?.id === e.id && !prev.provincia ? { ...prev, provincia: clave } : prev));
+          });
         });
       } catch (e) {
         console.error(e);

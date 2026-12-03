@@ -8,12 +8,6 @@ export type Int64String = string;
 export type DateString = string;
 
 
-export enum EstadoDominio {
-  PENDIENTE = "PENDIENTE",
-  ACTIVO = "ACTIVO",
-  ERROR = "ERROR",
-};
-
 export enum EstadoEspacio {
   ACTIVO = "ACTIVO",
   SUSPENDIDO = "SUSPENDIDO",
@@ -52,6 +46,33 @@ export enum HeaderType {
 export enum MetodoPago {
   EFECTIVO = "EFECTIVO",
   MERCADO_PAGO = "MERCADO_PAGO",
+};
+
+export enum Provincia {
+  BUENOS_AIRES = "BUENOS_AIRES",
+  CABA = "CABA",
+  CATAMARCA = "CATAMARCA",
+  CHACO = "CHACO",
+  CHUBUT = "CHUBUT",
+  CORDOBA = "CORDOBA",
+  CORRIENTES = "CORRIENTES",
+  ENTRE_RIOS = "ENTRE_RIOS",
+  FORMOSA = "FORMOSA",
+  JUJUY = "JUJUY",
+  LA_PAMPA = "LA_PAMPA",
+  LA_RIOJA = "LA_RIOJA",
+  MENDOZA = "MENDOZA",
+  MISIONES = "MISIONES",
+  NEUQUEN = "NEUQUEN",
+  RIO_NEGRO = "RIO_NEGRO",
+  SALTA = "SALTA",
+  SAN_JUAN = "SAN_JUAN",
+  SAN_LUIS = "SAN_LUIS",
+  SANTA_CRUZ = "SANTA_CRUZ",
+  SANTA_FE = "SANTA_FE",
+  SANTIAGO_DEL_ESTERO = "SANTIAGO_DEL_ESTERO",
+  TIERRA_DEL_FUEGO = "TIERRA_DEL_FUEGO",
+  TUCUMAN = "TUCUMAN",
 };
 
 export enum TipoWorkshop {
@@ -280,6 +301,7 @@ export interface AdminListAllEspaciosData {
     cuponAplicado?: unknown | null;
     suscripcionEstado?: string | null;
     mpPreapprovalId?: string | null;
+    provincia?: Provincia | null;
     profesional: {
       uid: string;
       nombre: string;
@@ -308,6 +330,8 @@ export interface AdminListAllReservasData {
     pagoExternoId?: string | null;
     createdAt: TimestampString;
     participante?: string | null;
+    metodoPago?: MetodoPago | null;
+    estadoPago?: EstadoPago | null;
     usuario: {
       uid: string;
       nombre: string;
@@ -502,6 +526,14 @@ export interface CreateWorkshopVariables {
   esBorrador?: boolean | null;
 }
 
+export interface DejarDeSeguirEspacioData {
+  seguidor_delete?: Seguidor_Key | null;
+}
+
+export interface DejarDeSeguirEspacioVariables {
+  espacioId: UUIDString;
+}
+
 export interface DeleteWorkshopData {
   workshop_delete?: Workshop_Key | null;
 }
@@ -509,6 +541,15 @@ export interface DeleteWorkshopData {
 export interface DeleteWorkshopVariables {
   id: UUIDString;
   espacioId: UUIDString;
+}
+
+export interface DetectarProvinciaEspacioData {
+  espacio_updateMany: number;
+}
+
+export interface DetectarProvinciaEspacioVariables {
+  id: UUIDString;
+  provincia: Provincia;
 }
 
 export interface Dominio_Key {
@@ -573,6 +614,7 @@ export interface GetMyEspacioData {
     downgradePendiente?: unknown | null;
     cuponAplicado?: unknown | null;
     suscripcionEstado?: string | null;
+    provincia?: Provincia | null;
     rubro?: {
       id: UUIDString;
       nombre: string;
@@ -701,6 +743,14 @@ export interface GetPublicEspaciosVariables {
   ids: UUIDString[];
 }
 
+export interface ImportarSeguidoData {
+  seguidor_upsert: Seguidor_Key;
+}
+
+export interface ImportarSeguidoVariables {
+  espacioId: UUIDString;
+}
+
 export interface ListMyEspaciosData {
   espacios: ({
     id: UUIDString;
@@ -729,6 +779,7 @@ export interface ListMyEspaciosData {
     downgradePendiente?: unknown | null;
     cuponAplicado?: unknown | null;
     suscripcionEstado?: string | null;
+    provincia?: Provincia | null;
     rubro?: {
       id: UUIDString;
       nombre: string;
@@ -997,6 +1048,12 @@ export interface MarkReservaUnpaidVariables {
   id: UUIDString;
 }
 
+export interface MisSeguidosData {
+  seguidores: ({
+    espacioId: UUIDString;
+  })[];
+}
+
 export interface Plan_Key {
   id: UUIDString;
   __typename?: 'Plan_Key';
@@ -1045,6 +1102,35 @@ export interface SearchMyWorkshopsData {
 export interface SearchMyWorkshopsVariables {
   espacioId: UUIDString;
   q: string;
+}
+
+export interface Seguidor_Key {
+  usuarioUid: string;
+  espacioId: UUIDString;
+  __typename?: 'Seguidor_Key';
+}
+
+export interface SeguidoresDeMiEspacioData {
+  espacio?: {
+    profesional: {
+      uid: string;
+    } & Profesional_Key;
+  };
+  seguidores: ({
+    usuarioUid: string;
+  })[];
+}
+
+export interface SeguidoresDeMiEspacioVariables {
+  espacioId: UUIDString;
+}
+
+export interface SeguirEspacioData {
+  seguidor_upsert: Seguidor_Key;
+}
+
+export interface SeguirEspacioVariables {
+  espacioId: UUIDString;
 }
 
 export interface SuperAdmin_Key {
@@ -1566,6 +1652,54 @@ export const adminFusionarUsuarioRef: AdminFusionarUsuarioRef;
 export function adminFusionarUsuario(vars: AdminFusionarUsuarioVariables): MutationPromise<AdminFusionarUsuarioData, AdminFusionarUsuarioVariables>;
 export function adminFusionarUsuario(dc: DataConnect, vars: AdminFusionarUsuarioVariables): MutationPromise<AdminFusionarUsuarioData, AdminFusionarUsuarioVariables>;
 
+interface SeguirEspacioRef {
+  /* Allow users to create refs without passing in DataConnect */
+  (vars: SeguirEspacioVariables): MutationRef<SeguirEspacioData, SeguirEspacioVariables>;
+  /* Allow users to pass in custom DataConnect instances */
+  (dc: DataConnect, vars: SeguirEspacioVariables): MutationRef<SeguirEspacioData, SeguirEspacioVariables>;
+  operationName: string;
+}
+export const seguirEspacioRef: SeguirEspacioRef;
+
+export function seguirEspacio(vars: SeguirEspacioVariables): MutationPromise<SeguirEspacioData, SeguirEspacioVariables>;
+export function seguirEspacio(dc: DataConnect, vars: SeguirEspacioVariables): MutationPromise<SeguirEspacioData, SeguirEspacioVariables>;
+
+interface ImportarSeguidoRef {
+  /* Allow users to create refs without passing in DataConnect */
+  (vars: ImportarSeguidoVariables): MutationRef<ImportarSeguidoData, ImportarSeguidoVariables>;
+  /* Allow users to pass in custom DataConnect instances */
+  (dc: DataConnect, vars: ImportarSeguidoVariables): MutationRef<ImportarSeguidoData, ImportarSeguidoVariables>;
+  operationName: string;
+}
+export const importarSeguidoRef: ImportarSeguidoRef;
+
+export function importarSeguido(vars: ImportarSeguidoVariables): MutationPromise<ImportarSeguidoData, ImportarSeguidoVariables>;
+export function importarSeguido(dc: DataConnect, vars: ImportarSeguidoVariables): MutationPromise<ImportarSeguidoData, ImportarSeguidoVariables>;
+
+interface DejarDeSeguirEspacioRef {
+  /* Allow users to create refs without passing in DataConnect */
+  (vars: DejarDeSeguirEspacioVariables): MutationRef<DejarDeSeguirEspacioData, DejarDeSeguirEspacioVariables>;
+  /* Allow users to pass in custom DataConnect instances */
+  (dc: DataConnect, vars: DejarDeSeguirEspacioVariables): MutationRef<DejarDeSeguirEspacioData, DejarDeSeguirEspacioVariables>;
+  operationName: string;
+}
+export const dejarDeSeguirEspacioRef: DejarDeSeguirEspacioRef;
+
+export function dejarDeSeguirEspacio(vars: DejarDeSeguirEspacioVariables): MutationPromise<DejarDeSeguirEspacioData, DejarDeSeguirEspacioVariables>;
+export function dejarDeSeguirEspacio(dc: DataConnect, vars: DejarDeSeguirEspacioVariables): MutationPromise<DejarDeSeguirEspacioData, DejarDeSeguirEspacioVariables>;
+
+interface DetectarProvinciaEspacioRef {
+  /* Allow users to create refs without passing in DataConnect */
+  (vars: DetectarProvinciaEspacioVariables): MutationRef<DetectarProvinciaEspacioData, DetectarProvinciaEspacioVariables>;
+  /* Allow users to pass in custom DataConnect instances */
+  (dc: DataConnect, vars: DetectarProvinciaEspacioVariables): MutationRef<DetectarProvinciaEspacioData, DetectarProvinciaEspacioVariables>;
+  operationName: string;
+}
+export const detectarProvinciaEspacioRef: DetectarProvinciaEspacioRef;
+
+export function detectarProvinciaEspacio(vars: DetectarProvinciaEspacioVariables): MutationPromise<DetectarProvinciaEspacioData, DetectarProvinciaEspacioVariables>;
+export function detectarProvinciaEspacio(dc: DataConnect, vars: DetectarProvinciaEspacioVariables): MutationPromise<DetectarProvinciaEspacioData, DetectarProvinciaEspacioVariables>;
+
 interface ListReservasByEspacioRef {
   /* Allow users to create refs without passing in DataConnect */
   (vars: ListReservasByEspacioVariables): QueryRef<ListReservasByEspacioData, ListReservasByEspacioVariables>;
@@ -1889,4 +2023,28 @@ export const adminListPlanesSqlRef: AdminListPlanesSqlRef;
 
 export function adminListPlanesSql(options?: ExecuteQueryOptions): QueryPromise<AdminListPlanesSqlData, undefined>;
 export function adminListPlanesSql(dc: DataConnect, options?: ExecuteQueryOptions): QueryPromise<AdminListPlanesSqlData, undefined>;
+
+interface MisSeguidosRef {
+  /* Allow users to create refs without passing in DataConnect */
+  (): QueryRef<MisSeguidosData, undefined>;
+  /* Allow users to pass in custom DataConnect instances */
+  (dc: DataConnect): QueryRef<MisSeguidosData, undefined>;
+  operationName: string;
+}
+export const misSeguidosRef: MisSeguidosRef;
+
+export function misSeguidos(options?: ExecuteQueryOptions): QueryPromise<MisSeguidosData, undefined>;
+export function misSeguidos(dc: DataConnect, options?: ExecuteQueryOptions): QueryPromise<MisSeguidosData, undefined>;
+
+interface SeguidoresDeMiEspacioRef {
+  /* Allow users to create refs without passing in DataConnect */
+  (vars: SeguidoresDeMiEspacioVariables): QueryRef<SeguidoresDeMiEspacioData, SeguidoresDeMiEspacioVariables>;
+  /* Allow users to pass in custom DataConnect instances */
+  (dc: DataConnect, vars: SeguidoresDeMiEspacioVariables): QueryRef<SeguidoresDeMiEspacioData, SeguidoresDeMiEspacioVariables>;
+  operationName: string;
+}
+export const seguidoresDeMiEspacioRef: SeguidoresDeMiEspacioRef;
+
+export function seguidoresDeMiEspacio(vars: SeguidoresDeMiEspacioVariables, options?: ExecuteQueryOptions): QueryPromise<SeguidoresDeMiEspacioData, SeguidoresDeMiEspacioVariables>;
+export function seguidoresDeMiEspacio(dc: DataConnect, vars: SeguidoresDeMiEspacioVariables, options?: ExecuteQueryOptions): QueryPromise<SeguidoresDeMiEspacioData, SeguidoresDeMiEspacioVariables>;
 

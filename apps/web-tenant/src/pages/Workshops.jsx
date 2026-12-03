@@ -59,6 +59,31 @@ function formatScheduleDates(dates) {
     .join(' · ');
 }
 
+// Cuándo termina el taller: la última fecha del cronograma (o la única) más la duración.
+function finTaller(w) {
+  if (!w?.fecha) return null;
+  const inicio = new Date(w.fecha);
+  const durMs = ((w.duracionHoras || 0) * 60 + (w.duracionMinutos || 0)) * 60000;
+  const sd = w.scheduleData;
+  let ultimo = inicio;
+  const conHora = (ymd) => {
+    const d = new Date(`${ymd}T12:00:00`);
+    d.setHours(inicio.getHours(), inicio.getMinutes(), 0, 0);
+    return d;
+  };
+  if (sd?.mode === 'WEEKLY' && sd.endDate) ultimo = conHora(sd.endDate);
+  else if (sd?.mode === 'SPECIFIC_DATES' && sd.dates?.length) {
+    ultimo = sd.dates.map(conHora).reduce((a, b) => (b > a ? b : a), inicio);
+  }
+  return new Date(Math.max(ultimo.getTime(), inicio.getTime()) + durMs);
+}
+
+function yaRealizado(w) {
+  if (w.esBorrador) return false;
+  const fin = finTaller(w);
+  return !!fin && fin.getTime() < Date.now();
+}
+
 function ScheduleChip({ w }) {
   const sd = w.scheduleData;
   if (!sd?.mode) return null;
@@ -170,6 +195,7 @@ export default function Workshops() {
   const [searchResults, setSearchResults] = useState(null);
   const [estado, setEstado] = useState('');
   const [q, setQ] = useState('');
+  const [vista, setVista] = useState('proximos'); // 'proximos' | 'realizados'
   const [confirm, setConfirm] = useState(null); // { action, id, nombre, reservas? }
   const [cancelLoading, setCancelLoading] = useState(false);
   const [cancelSummary, setCancelSummary] = useState(null); // { workshopName, sent, reservas }
@@ -335,7 +361,11 @@ export default function Workshops() {
   }
 
   const sourceItems = q && searchResults ? searchResults : items;
-  const displayItems = [...sourceItems].sort((a, b) => {
+  const realizados = sourceItems.filter(yaRealizado);
+  const proximos = sourceItems.filter(w => !yaRealizado(w));
+  const displayItems = vista === 'realizados'
+    ? [...realizados].sort((a, b) => (finTaller(b)?.getTime() || 0) - (finTaller(a)?.getTime() || 0))
+    : [...proximos].sort((a, b) => {
     const aDraft = a.esBorrador ? 0 : 1;
     const bDraft = b.esBorrador ? 0 : 1;
     if (aDraft !== bDraft) return aDraft - bDraft;
@@ -530,6 +560,23 @@ export default function Workshops() {
           </button>
         </div>
 
+        {/* Próximos / Realizados */}
+        <div className="inline-flex p-1 mb-4 bg-surface-100 border border-border rounded-lg" role="tablist">
+          {[['proximos', 'Próximos', proximos.length], ['realizados', 'Realizados', realizados.length]].map(([key, label, n]) => (
+            <button
+              key={key}
+              role="tab"
+              aria-selected={vista === key}
+              onClick={() => setVista(key)}
+              className={`px-4 py-1.5 text-sm font-medium rounded-md transition-colors ${
+                vista === key ? 'bg-surface-0 text-ink shadow-sm' : 'text-ink-muted hover:text-ink'
+              }`}
+            >
+              {label} <span className="font-mono text-xs opacity-70">{n}</span>
+            </button>
+          ))}
+        </div>
+
         {/* Filtros */}
         <div className="flex gap-3 mb-5">
           <input
@@ -558,7 +605,13 @@ export default function Workshops() {
             {error}
           </p>
         )}
-        {!loading && !error && displayItems.length === 0 && (
+        {!loading && !error && displayItems.length === 0 && vista === 'realizados' && (
+          <div className="text-center py-16 text-ink-muted">
+            <p className="text-sm">Todavía no hay talleres realizados{q || estado ? ' con estos filtros' : ''}.</p>
+            <p className="text-xs mt-1">Cuando pase la fecha de un taller, lo vas a encontrar acá.</p>
+          </div>
+        )}
+        {!loading && !error && displayItems.length === 0 && vista === 'proximos' && (
           <div className="text-center py-16 text-ink-muted">
             <p className="text-sm">No hay talleres todavía.</p>
             <button onClick={handleNuevoTaller} className="mt-2 inline-block text-sm text-primary hover:underline">
@@ -580,6 +633,7 @@ export default function Workshops() {
             const hasImage = !!headerImg;
             const isOculto = w.estado === 'BORRADOR' && !isDraft;
             const isAgotado = w.cuposDisponibles === 0 && w.estado === 'PUBLICADO';
+            const realizado = vista === 'realizados';
 
             const cardTextMain   = isDraft ? '#9B9895' : (brand.textCard || '#2B241A');
             const cardTextMuted  = isDraft ? '#B0ADAA' : '#6B5F4C';
@@ -634,6 +688,11 @@ export default function Workshops() {
                         Cancelado
                       </span>
                     )}
+                    {realizado && w.estado !== 'CANCELADO' && (
+                      <span className="absolute bottom-2 left-3 text-xs bg-black/55 text-white px-2 py-0.5 rounded font-medium">
+                        Realizado
+                      </span>
+                    )}
                   </div>
                 ) : (
                   /* Franja fina — toda la info/acciones viven en el body */
@@ -664,6 +723,11 @@ export default function Workshops() {
                       {w.estado === 'CANCELADO' && (
                         <span className="text-[11px] bg-danger/10 text-danger px-2 py-0.5 rounded font-medium">
                           Cancelado
+                        </span>
+                      )}
+                      {realizado && w.estado !== 'CANCELADO' && (
+                        <span className="text-[11px] bg-ink/10 text-ink px-2 py-0.5 rounded font-medium">
+                          Realizado
                         </span>
                       )}
                     </div>
@@ -734,6 +798,13 @@ export default function Workshops() {
                       >
                         Continuar configuración
                       </button>
+                    ) : realizado ? (
+                      <p className="text-xs" style={{ color: cardTextMuted }}>
+                        {w.estado === 'CANCELADO' ? 'Cancelado' : 'Finalizó'} el {formatFecha(finTaller(w).toISOString())}
+                        {w.estado !== 'CANCELADO' && (
+                          <> · <span className="font-mono">{Math.max(0, w.cuposTotales - w.cuposDisponibles)}</span> de <span className="font-mono">{w.cuposTotales}</span> lugares ocupados</>
+                        )}
+                      </p>
                     ) : <>
                     <SlotBadge status={getSlotStatus(w.cuposDisponibles, w.cuposTotales)} />
 

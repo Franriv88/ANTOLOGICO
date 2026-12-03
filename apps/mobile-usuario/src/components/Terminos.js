@@ -7,6 +7,7 @@ import { colors, spacing, radius } from '../lib/theme';
 import { getAuth } from '../lib/firebase';
 import { useAuth } from '../context/AuthContext';
 import { obtenerTerminos, versionAceptada, aceptarTerminos } from '../services/terminos';
+import { olvidarDispositivo } from '../lib/notificaciones';
 
 // ── HTML simple (el que genera el editor del Super Admin) → componentes nativos ──
 
@@ -176,7 +177,7 @@ export function TerminosGate() {
           <TouchableOpacity style={[s.btn, (!acepto || saving) && { opacity: 0.45 }]} onPress={aceptar} disabled={!acepto || saving}>
             {saving ? <ActivityIndicator color="#fff" /> : <Text style={s.btnText}>Aceptar y continuar</Text>}
           </TouchableOpacity>
-          <TouchableOpacity onPress={() => signOut(getAuth())} disabled={saving} style={s.logout}>
+          <TouchableOpacity onPress={async () => { await olvidarDispositivo(getAuth().currentUser?.uid).catch(() => {}); signOut(getAuth()); }} disabled={saving} style={s.logout}>
             <Text style={s.logoutText}>Cerrar sesión</Text>
           </TouchableOpacity>
         </View>

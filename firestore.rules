@@ -101,6 +101,42 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/sa_admins/$(request.auth.uid));
     }
 
+    // Notificaciones: un doc por persona y por app (mobile = alumno, tenant =
+    // panel web, sa = Súper Admin) con sus tokens de dispositivo y sus
+    // preferencias. Cada uno lee y edita solo el suyo; las envía el servidor.
+    function notifValido() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['tokens', 'prefs', 'actualizado'])
+        && (!('tokens' in d) || (d.tokens is map && d.tokens.size() <= 10))
+        && (!('prefs' in d) || (d.prefs is map && d.prefs.size() <= 12));
+    }
+    match /notif_mobile/{uid} {
+      allow get, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid && notifValido();
+    }
+    match /notif_tenant/{uid} {
+      allow get, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid && notifValido();
+    }
+    match /notif_sa/{uid} {
+      allow get, delete: if request.auth != null && request.auth.uid == uid && isSuperAdmin();
+      allow create, update: if request.auth != null && request.auth.uid == uid && isSuperAdmin() && notifValido();
+    }
+    // presencia_tenant: "conectado ahora" para el mapa en vivo del Súper Admin.
+    // Cada tenant escribe solo el suyo, con la hora del servidor.
+    match /presencia_tenant/{uid} {
+      allow read: if isSuperAdmin();
+      allow delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['espacioId', 'espacioNombre', 'provincia', 'pais', 'ultimaVez'])
+        && request.resource.data.espacioId is string && request.resource.data.espacioId.size() <= 64
+        && request.resource.data.espacioNombre is string && request.resource.data.espacioNombre.size() <= 200
+        && (request.resource.data.provincia == null || request.resource.data.provincia in ['BUENOS_AIRES','CABA','CATAMARCA','CHACO','CHUBUT','CORDOBA','CORRIENTES','ENTRE_RIOS','FORMOSA','JUJUY','LA_PAMPA','LA_RIOJA','MENDOZA','MISIONES','NEUQUEN','RIO_NEGRO','SALTA','SAN_JUAN','SAN_LUIS','SANTA_CRUZ','SANTA_FE','SANTIAGO_DEL_ESTERO','TIERRA_DEL_FUEGO','TUCUMAN'])
+        && (request.resource.data.pais == null || (request.resource.data.pais is string && request.resource.data.pais.size() <= 3))
+        && request.resource.data.ultimaVez == request.time;
+    }
+    // notif_eventos: registro del servidor para no repetir avisos (sin acceso de cliente).
+
     // Todo lo demás: denegado por defecto.
     match /{document=**} {
       allow read, write: if false;

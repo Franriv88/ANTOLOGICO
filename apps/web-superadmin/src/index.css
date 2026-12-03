@@ -17,3 +17,20 @@ html.theme-transition *::before,
 html.theme-transition *::after {
   transition: background-color 0.3s ease, color 0.2s ease, border-color 0.3s ease, box-shadow 0.3s ease !important;
 }
+
+/* ── Mapa en vivo: pulsaciones de tenants conectados ──────────────────────── */
+@keyframes mapa-pulso {
+  0%   { transform: scale(1);   opacity: 0.55; }
+  100% { transform: scale(2.8); opacity: 0; }
+}
+.mapa-pulso {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mapa-pulso 2s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+  pointer-events: none;
+}
+.mapa-pulso-2 { animation-delay: 1s; }
+@media (prefers-reduced-motion: reduce) {
+  .mapa-pulso { animation: none; opacity: 0.25; transform: scale(1.6); }
+  .animate-ping { animation: none; }
+}

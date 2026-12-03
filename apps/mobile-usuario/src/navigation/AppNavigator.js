@@ -11,7 +11,8 @@ import { getAuth } from '../lib/firebase';
 import { useAuth } from '../context/AuthContext';
 import { colors, spacing, radius } from '../lib/theme';
 import { LogoAntologico, IconAntologico } from '../components/LogoAntologico';
-import { HomeIcon, CalendarIcon, UserIcon, LogoutIcon, QRIcon, AntologicoSpinner } from '../components/Icons';
+import { HomeIcon, CalendarIcon, UserIcon, LogoutIcon, QRIcon, AntologicoSpinner, BellIcon } from '../components/Icons';
+import { olvidarDispositivo } from '../lib/notificaciones';
 
 import InicioScreen from '../screens/InicioScreen';
 import EspacioScreen from '../screens/EspacioScreen';
@@ -19,6 +20,7 @@ import BookingScreen from '../screens/BookingScreen';
 import MisReservasScreen from '../screens/MisReservasScreen';
 import PerfilScreen from '../screens/PerfilScreen';
 import QRScannerScreen from '../screens/QRScannerScreen';
+import NotificacionesScreen from '../screens/NotificacionesScreen';
 import LoginScreen from '../screens/LoginScreen';
 
 const Stack = createNativeStackNavigator();
@@ -78,6 +80,7 @@ function CustomDrawerContent(props) {
           style: 'destructive',
           onPress: async () => {
             try {
+              await olvidarDispositivo(getAuth().currentUser?.uid).catch(() => {});
               await GoogleSignin.signOut().catch(() => {});
               await signOut(getAuth());
             } catch {}
@@ -91,6 +94,7 @@ function CustomDrawerContent(props) {
     { key: 'Inicio', label: 'Inicio', Icon: HomeIcon },
     { key: 'MisReservas', label: 'Mis reservas', Icon: CalendarIcon },
     { key: 'Perfil', label: 'Mi perfil', Icon: UserIcon },
+    { key: 'Notificaciones', label: 'Notificaciones', Icon: BellIcon },
   ];
 
   return (
@@ -167,6 +171,7 @@ function DrawerScreens() {
       <Drawer.Screen name="Inicio" component={InicioScreen} />
       <Drawer.Screen name="MisReservas" component={MisReservasScreen} options={{ title: 'Mis reservas' }} />
       <Drawer.Screen name="Perfil" component={PerfilScreen} options={{ title: 'Mi perfil' }} />
+      <Drawer.Screen name="Notificaciones" component={NotificacionesScreen} options={{ title: 'Notificaciones' }} />
     </Drawer.Navigator>
   );
 }

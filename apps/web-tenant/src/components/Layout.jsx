@@ -11,6 +11,8 @@ import { suscripcion as suscripcionApi } from '../services/api';
 import { trackSuscripcion } from '../lib/analytics';
 import { accesoVigente, trialInfo } from '../lib/suscripcion';
 import { TerminosGate } from './Terminos';
+import AvisosPush from './AvisosPush';
+import { iniciarPresencia } from '../lib/presencia';
 
 function TrialBanner({ espacio, trialDays }) {
   if (!espacio || espacio.isSuperAdmin) return null;
@@ -449,6 +451,7 @@ function ThemeToggleButton({ isDark, onClick }) {
 export default function Layout({ children }) {
   const { user, logout } = useAuth();
   const { espacios, activeEspacio, setActive, refresh } = useEspacio();
+  useEffect(() => iniciarPresencia(user?.uid, activeEspacio), [user?.uid, activeEspacio?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const trialDays = useTrialDays();
   const planesFs = usePlanes();
   const { isDark, toggle: toggleTheme } = useTheme();
@@ -670,6 +673,7 @@ export default function Layout({ children }) {
           </button>
         </header>
 
+        <AvisosPush uid={user?.uid} />
         <TrialBanner espacio={activeEspacio} trialDays={trialDays} />
         <main id="dashboard-main" className="flex-1 overflow-y-auto scrollbar-brand p-8">{children}</main>
       </div>

@@ -23,6 +23,12 @@ It accepts a CEL expression.
 """
 scalar EstadoEspacio_Expr
 """
+✨ `EstadoPago_Expr` is a server value variant of enum type `EstadoPago`.
+
+It accepts a CEL expression.
+"""
+scalar EstadoPago_Expr
+"""
 ✨ `EstadoProfesional_Expr` is a server value variant of enum type `EstadoProfesional`.
 
 It accepts a CEL expression.
@@ -53,6 +59,12 @@ It accepts a CEL expression.
 """
 scalar HeaderType_Expr
 """
+✨ `MetodoPago_Expr` is a server value variant of enum type `MetodoPago`.
+
+It accepts a CEL expression.
+"""
+scalar MetodoPago_Expr
+"""
 ✨ `Plan_KeyOutput` returns the primary key fields of table type `Plan`.
 
 It has the same format as `Plan_Key`, but is only used as mutation return value.
@@ -76,6 +88,12 @@ scalar Reserva_KeyOutput
 It has the same format as `Rubro_Key`, but is only used as mutation return value.
 """
 scalar Rubro_KeyOutput
+"""
+✨ `Seguidor_KeyOutput` returns the primary key fields of table type `Seguidor`.
+
+It has the same format as `Seguidor_Key`, but is only used as mutation return value.
+"""
+scalar Seguidor_KeyOutput
 """
 ✨ `SuperAdmin_KeyOutput` returns the primary key fields of table type `SuperAdmin`.
 
@@ -512,6 +530,14 @@ input Espacio_Data {
   """
   rubro: Rubro_Key @fdc_forbiddenInVariables
   """
+  ✨ Generated from Field `Espacio`.`bloqueado` of type `Boolean!`
+  """
+  bloqueado: Boolean
+  """
+  ✨ `_expr` server value variant of `bloqueado` (✨ Generated from Field `Espacio`.`bloqueado` of type `Boolean!`)
+  """
+  bloqueado_expr: Boolean_Expr @fdc_forbiddenInVariables
+  """
   ✨ Generated from Field `Espacio`.`brandColors` of type `Any`
   """
   brandColors: Any
@@ -536,6 +562,14 @@ input Espacio_Data {
   """
   cancelacionPendiente_expr: Boolean_Expr @fdc_forbiddenInVariables
   """
+  ✨ Generated from Field `Espacio`.`cobros` of type `Any`
+  """
+  cobros: Any
+  """
+  ✨ `_expr` server value variant of `cobros` (✨ Generated from Field `Espacio`.`cobros` of type `Any`)
+  """
+  cobros_expr: Any_Expr @fdc_forbiddenInVariables
+  """
   ✨ Generated from Field `Espacio`.`createdAt` of type `Timestamp!`
   """
   createdAt: Timestamp
@@ -552,6 +586,30 @@ input Espacio_Data {
   """
   createdAt_update: [Timestamp_Update!] @fdc_forbiddenInVariables
   """
+  ✨ Generated from Field `Espacio`.`cuponAplicado` of type `Any`
+  """
+  cuponAplicado: Any
+  """
+  ✨ `_expr` server value variant of `cuponAplicado` (✨ Generated from Field `Espacio`.`cuponAplicado` of type `Any`)
+  """
+  cuponAplicado_expr: Any_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `Espacio`.`direcciones` of type `Any`
+  """
+  direcciones: Any
+  """
+  ✨ `_expr` server value variant of `direcciones` (✨ Generated from Field `Espacio`.`direcciones` of type `Any`)
+  """
+  direcciones_expr: Any_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `Espacio`.`downgradePendiente` of type `Any`
+  """
+  downgradePendiente: Any
+  """
+  ✨ `_expr` server value variant of `downgradePendiente` (✨ Generated from Field `Espacio`.`downgradePendiente` of type `Any`)
+  """
+  downgradePendiente_expr: Any_Expr @fdc_forbiddenInVariables
+  """
   ✨ Generated from Field `Espacio`.`estado` of type `EstadoEspacio!`
   """
   estado: EstadoEspacio
@@ -559,6 +617,34 @@ input Espacio_Data {
   ✨ `_expr` server value variant of `estado` (✨ Generated from Field `Espacio`.`estado` of type `EstadoEspacio!`)
   """
   estado_expr: EstadoEspacio_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `Espacio`.`isSuperAdmin` of type `Boolean!`
+  """
+  isSuperAdmin: Boolean
+  """
+  ✨ `_expr` server value variant of `isSuperAdmin` (✨ Generated from Field `Espacio`.`isSuperAdmin` of type `Boolean!`)
+  """
+  isSuperAdmin_expr: Boolean_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `Espacio`.`logoPosition` of type `Any`
+  """
+  logoPosition: Any
+  """
+  ✨ `_expr` server value variant of `logoPosition` (✨ Generated from Field `Espacio`.`logoPosition` of type `Any`)
+  """
+  logoPosition_expr: Any_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `Espacio`.`logoScale` of type `Float`
+  """
+  logoScale: Float
+  """
+  ✨ `_expr` server value variant of `logoScale` (✨ Generated from Field `Espacio`.`logoScale` of type `Float`)
+  """
+  logoScale_expr: Float_Expr @fdc_forbiddenInVariables
+  """
+  ✨ `_update` server value variant of `logoScale` (✨ Generated from Field `Espacio`.`logoScale` of type `Float`)
+  """
+  logoScale_update: [Float_Update!] @fdc_forbiddenInVariables
   """
   ✨ Generated from Field `Espacio`.`logoShape` of type `String`
   """
@@ -584,6 +670,14 @@ input Espacio_Data {
   """
   metodoPagoToken_expr: String_Expr @fdc_forbiddenInVariables
   """
+  ✨ Generated from Field `Espacio`.`mpPreapprovalId` of type `String`
+  """
+  mpPreapprovalId: String
+  """
+  ✨ `_expr` server value variant of `mpPreapprovalId` (✨ Generated from Field `Espacio`.`mpPreapprovalId` of type `String`)
+  """
+  mpPreapprovalId_expr: String_Expr @fdc_forbiddenInVariables
+  """
   ✨ Generated from Field `Espacio`.`nombre` of type `String!`
   """
   nombre: String
@@ -591,6 +685,50 @@ input Espacio_Data {
   ✨ `_expr` server value variant of `nombre` (✨ Generated from Field `Espacio`.`nombre` of type `String!`)
   """
   nombre_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `Espacio`.`periodoFacturacion` of type `String`
+  """
+  periodoFacturacion: String
+  """
+  ✨ `_expr` server value variant of `periodoFacturacion` (✨ Generated from Field `Espacio`.`periodoFacturacion` of type `String`)
+  """
+  periodoFacturacion_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `Espacio`.`precioActual` of type `Float`
+  """
+  precioActual: Float
+  """
+  ✨ `_expr` server value variant of `precioActual` (✨ Generated from Field `Espacio`.`precioActual` of type `Float`)
+  """
+  precioActual_expr: Float_Expr @fdc_forbiddenInVariables
+  """
+  ✨ `_update` server value variant of `precioActual` (✨ Generated from Field `Espacio`.`precioActual` of type `Float`)
+  """
+  precioActual_update: [Float_Update!] @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `Espacio`.`proximaRenovacion` of type `Timestamp`
+  """
+  proximaRenovacion: Timestamp
+  """
+  ✨ `_expr` server value variant of `proximaRenovacion` (✨ Generated from Field `Espacio`.`proximaRenovacion` of type `Timestamp`)
+  """
+  proximaRenovacion_expr: Timestamp_Expr @fdc_forbiddenInVariables
+  """
+  ✨ `_time` server value variant of `proximaRenovacion` (✨ Generated from Field `Espacio`.`proximaRenovacion` of type `Timestamp`)
+  """
+  proximaRenovacion_time: Timestamp_Relative @fdc_forbiddenInVariables
+  """
+  ✨ `_update` server value variant of `proximaRenovacion` (✨ Generated from Field `Espacio`.`proximaRenovacion` of type `Timestamp`)
+  """
+  proximaRenovacion_update: [Timestamp_Update!] @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `Espacio`.`redesSociales` of type `Any`
+  """
+  redesSociales: Any
+  """
+  ✨ `_expr` server value variant of `redesSociales` (✨ Generated from Field `Espacio`.`redesSociales` of type `Any`)
+  """
+  redesSociales_expr: Any_Expr @fdc_forbiddenInVariables
   """
   ✨ Generated from Field `Espacio`.`rubroPersonalizado` of type `String`
   """
@@ -600,6 +738,22 @@ input Espacio_Data {
   """
   rubroPersonalizado_expr: String_Expr @fdc_forbiddenInVariables
   """
+  ✨ Generated from Field `Espacio`.`slug` of type `String`
+  """
+  slug: String
+  """
+  ✨ `_expr` server value variant of `slug` (✨ Generated from Field `Espacio`.`slug` of type `String`)
+  """
+  slug_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `Espacio`.`suscripcionEstado` of type `String`
+  """
+  suscripcionEstado: String
+  """
+  ✨ `_expr` server value variant of `suscripcionEstado` (✨ Generated from Field `Espacio`.`suscripcionEstado` of type `String`)
+  """
+  suscripcionEstado_expr: String_Expr @fdc_forbiddenInVariables
+  """
   ✨ Generated from Field `Espacio`.`template` of type `String`
   """
   template: String
@@ -607,6 +761,38 @@ input Espacio_Data {
   ✨ `_expr` server value variant of `template` (✨ Generated from Field `Espacio`.`template` of type `String`)
   """
   template_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `Espacio`.`terminosCondiciones` of type `String`
+  """
+  terminosCondiciones: String
+  """
+  ✨ `_expr` server value variant of `terminosCondiciones` (✨ Generated from Field `Espacio`.`terminosCondiciones` of type `String`)
+  """
+  terminosCondiciones_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `Espacio`.`trialStartedAt` of type `Timestamp`
+  """
+  trialStartedAt: Timestamp
+  """
+  ✨ `_expr` server value variant of `trialStartedAt` (✨ Generated from Field `Espacio`.`trialStartedAt` of type `Timestamp`)
+  """
+  trialStartedAt_expr: Timestamp_Expr @fdc_forbiddenInVariables
+  """
+  ✨ `_time` server value variant of `trialStartedAt` (✨ Generated from Field `Espacio`.`trialStartedAt` of type `Timestamp`)
+  """
+  trialStartedAt_time: Timestamp_Relative @fdc_forbiddenInVariables
+  """
+  ✨ `_update` server value variant of `trialStartedAt` (✨ Generated from Field `Espacio`.`trialStartedAt` of type `Timestamp`)
+  """
+  trialStartedAt_update: [Timestamp_Update!] @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `Espacio`.`tycEnabled` of type `Boolean!`
+  """
+  tycEnabled: Boolean
+  """
+  ✨ `_expr` server value variant of `tycEnabled` (✨ Generated from Field `Espacio`.`tycEnabled` of type `Boolean!`)
+  """
+  tycEnabled_expr: Boolean_Expr @fdc_forbiddenInVariables
   """
   ✨ Generated from Field `Espacio`.`updatedAt` of type `Timestamp!`
   """
@@ -677,6 +863,10 @@ input Espacio_Filter {
   """
   rubro: Rubro_Filter
   """
+  ✨ Generated from Field `Espacio`.`bloqueado` of type `Boolean!`
+  """
+  bloqueado: Boolean_Filter
+  """
   ✨ Generated from Field `Espacio`.`brandColors` of type `Any`
   """
   brandColors: Any_Filter
@@ -689,13 +879,41 @@ input Espacio_Filter {
   """
   cancelacionPendiente: Boolean_Filter
   """
+  ✨ Generated from Field `Espacio`.`cobros` of type `Any`
+  """
+  cobros: Any_Filter
+  """
   ✨ Generated from Field `Espacio`.`createdAt` of type `Timestamp!`
   """
   createdAt: Timestamp_Filter
   """
+  ✨ Generated from Field `Espacio`.`cuponAplicado` of type `Any`
+  """
+  cuponAplicado: Any_Filter
+  """
+  ✨ Generated from Field `Espacio`.`direcciones` of type `Any`
+  """
+  direcciones: Any_Filter
+  """
+  ✨ Generated from Field `Espacio`.`downgradePendiente` of type `Any`
+  """
+  downgradePendiente: Any_Filter
+  """
   ✨ Generated from Field `Espacio`.`estado` of type `EstadoEspacio!`
   """
   estado: EstadoEspacio_Filter
+  """
+  ✨ Generated from Field `Espacio`.`isSuperAdmin` of type `Boolean!`
+  """
+  isSuperAdmin: Boolean_Filter
+  """
+  ✨ Generated from Field `Espacio`.`logoPosition` of type `Any`
+  """
+  logoPosition: Any_Filter
+  """
+  ✨ Generated from Field `Espacio`.`logoScale` of type `Float`
+  """
+  logoScale: Float_Filter
   """
   ✨ Generated from Field `Espacio`.`logoShape` of type `String`
   """
@@ -709,17 +927,57 @@ input Espacio_Filter {
   """
   metodoPagoToken: String_Filter
   """
+  ✨ Generated from Field `Espacio`.`mpPreapprovalId` of type `String`
+  """
+  mpPreapprovalId: String_Filter
+  """
   ✨ Generated from Field `Espacio`.`nombre` of type `String!`
   """
   nombre: String_Filter
+  """
+  ✨ Generated from Field `Espacio`.`periodoFacturacion` of type `String`
+  """
+  periodoFacturacion: String_Filter
+  """
+  ✨ Generated from Field `Espacio`.`precioActual` of type `Float`
+  """
+  precioActual: Float_Filter
+  """
+  ✨ Generated from Field `Espacio`.`proximaRenovacion` of type `Timestamp`
+  """
+  proximaRenovacion: Timestamp_Filter
+  """
+  ✨ Generated from Field `Espacio`.`redesSociales` of type `Any`
+  """
+  redesSociales: Any_Filter
   """
   ✨ Generated from Field `Espacio`.`rubroPersonalizado` of type `String`
   """
   rubroPersonalizado: String_Filter
   """
+  ✨ Generated from Field `Espacio`.`slug` of type `String`
+  """
+  slug: String_Filter
+  """
+  ✨ Generated from Field `Espacio`.`suscripcionEstado` of type `String`
+  """
+  suscripcionEstado: String_Filter
+  """
   ✨ Generated from Field `Espacio`.`template` of type `String`
   """
   template: String_Filter
+  """
+  ✨ Generated from Field `Espacio`.`terminosCondiciones` of type `String`
+  """
+  terminosCondiciones: String_Filter
+  """
+  ✨ Generated from Field `Espacio`.`trialStartedAt` of type `Timestamp`
+  """
+  trialStartedAt: Timestamp_Filter
+  """
+  ✨ Generated from Field `Espacio`.`tycEnabled` of type `Boolean!`
+  """
+  tycEnabled: Boolean_Filter
   """
   ✨ Generated from Field `Espacio`.`updatedAt` of type `Timestamp!`
   """
@@ -771,6 +1029,10 @@ input Espacio_Having {
   """
   _count: Int_Filter
   """
+  ✨ Generated from Field `Espacio`.`bloqueado_count` of type `Int!`
+  """
+  bloqueado_count: Int_Filter
+  """
   ✨ Generated from Field `Espacio`.`brandColors_count` of type `Int!`
   """
   brandColors_count: Int_Filter
@@ -783,9 +1045,25 @@ input Espacio_Having {
   """
   cancelacionPendiente_count: Int_Filter
   """
+  ✨ Generated from Field `Espacio`.`cobros_count` of type `Int!`
+  """
+  cobros_count: Int_Filter
+  """
   ✨ Generated from Field `Espacio`.`createdAt_count` of type `Int!`
   """
   createdAt_count: Int_Filter
+  """
+  ✨ Generated from Field `Espacio`.`cuponAplicado_count` of type `Int!`
+  """
+  cuponAplicado_count: Int_Filter
+  """
+  ✨ Generated from Field `Espacio`.`direcciones_count` of type `Int!`
+  """
+  direcciones_count: Int_Filter
+  """
+  ✨ Generated from Field `Espacio`.`downgradePendiente_count` of type `Int!`
+  """
+  downgradePendiente_count: Int_Filter
   """
   ✨ Generated from Field `Espacio`.`estado_count` of type `Int!`
   """
@@ -794,6 +1072,18 @@ input Espacio_Having {
   ✨ Generated from Field `Espacio`.`id_count` of type `Int!`
   """
   id_count: Int_Filter
+  """
+  ✨ Generated from Field `Espacio`.`isSuperAdmin_count` of type `Int!`
+  """
+  isSuperAdmin_count: Int_Filter
+  """
+  ✨ Generated from Field `Espacio`.`logoPosition_count` of type `Int!`
+  """
+  logoPosition_count: Int_Filter
+  """
+  ✨ Generated from Field `Espacio`.`logoScale_count` of type `Int!`
+  """
+  logoScale_count: Int_Filter
   """
   ✨ Generated from Field `Espacio`.`logoShape_count` of type `Int!`
   """
@@ -807,17 +1097,37 @@ input Espacio_Having {
   """
   metodoPagoToken_count: Int_Filter
   """
+  ✨ Generated from Field `Espacio`.`mpPreapprovalId_count` of type `Int!`
+  """
+  mpPreapprovalId_count: Int_Filter
+  """
   ✨ Generated from Field `Espacio`.`nombre_count` of type `Int!`
   """
   nombre_count: Int_Filter
+  """
+  ✨ Generated from Field `Espacio`.`periodoFacturacion_count` of type `Int!`
+  """
+  periodoFacturacion_count: Int_Filter
   """
   ✨ Generated from Field `Espacio`.`planId_count` of type `Int!`
   """
   planId_count: Int_Filter
   """
+  ✨ Generated from Field `Espacio`.`precioActual_count` of type `Int!`
+  """
+  precioActual_count: Int_Filter
+  """
   ✨ Generated from Field `Espacio`.`profesionalUid_count` of type `Int!`
   """
   profesionalUid_count: Int_Filter
+  """
+  ✨ Generated from Field `Espacio`.`proximaRenovacion_count` of type `Int!`
+  """
+  proximaRenovacion_count: Int_Filter
+  """
+  ✨ Generated from Field `Espacio`.`redesSociales_count` of type `Int!`
+  """
+  redesSociales_count: Int_Filter
   """
   ✨ Generated from Field `Espacio`.`rubroId_count` of type `Int!`
   """
@@ -827,21 +1137,97 @@ input Espacio_Having {
   """
   rubroPersonalizado_count: Int_Filter
   """
+  ✨ Generated from Field `Espacio`.`slug_count` of type `Int!`
+  """
+  slug_count: Int_Filter
+  """
+  ✨ Generated from Field `Espacio`.`suscripcionEstado_count` of type `Int!`
+  """
+  suscripcionEstado_count: Int_Filter
+  """
   ✨ Generated from Field `Espacio`.`template_count` of type `Int!`
   """
   template_count: Int_Filter
+  """
+  ✨ Generated from Field `Espacio`.`terminosCondiciones_count` of type `Int!`
+  """
+  terminosCondiciones_count: Int_Filter
+  """
+  ✨ Generated from Field `Espacio`.`trialStartedAt_count` of type `Int!`
+  """
+  trialStartedAt_count: Int_Filter
+  """
+  ✨ Generated from Field `Espacio`.`tycEnabled_count` of type `Int!`
+  """
+  tycEnabled_count: Int_Filter
   """
   ✨ Generated from Field `Espacio`.`updatedAt_count` of type `Int!`
   """
   updatedAt_count: Int_Filter
   """
+  ✨ Generated from Field `Espacio`.`logoScale_sum` of type `Float`
+  """
+  logoScale_sum: Float_Filter
+  """
+  ✨ Generated from Field `Espacio`.`precioActual_sum` of type `Float`
+  """
+  precioActual_sum: Float_Filter
+  """
+  ✨ Generated from Field `Espacio`.`logoScale_avg` of type `Float`
+  """
+  logoScale_avg: Float_Filter
+  """
+  ✨ Generated from Field `Espacio`.`precioActual_avg` of type `Float`
+  """
+  precioActual_avg: Float_Filter
+  """
   ✨ Generated from Field `Espacio`.`brandColors_min` of type `Any`
   """
   brandColors_min: Any_Filter
   """
+  ✨ Generated from Field `Espacio`.`cobros_min` of type `Any`
+  """
+  cobros_min: Any_Filter
+  """
   ✨ Generated from Field `Espacio`.`createdAt_min` of type `Timestamp`
   """
   createdAt_min: Timestamp_Filter
+  """
+  ✨ Generated from Field `Espacio`.`cuponAplicado_min` of type `Any`
+  """
+  cuponAplicado_min: Any_Filter
+  """
+  ✨ Generated from Field `Espacio`.`direcciones_min` of type `Any`
+  """
+  direcciones_min: Any_Filter
+  """
+  ✨ Generated from Field `Espacio`.`downgradePendiente_min` of type `Any`
+  """
+  downgradePendiente_min: Any_Filter
+  """
+  ✨ Generated from Field `Espacio`.`logoPosition_min` of type `Any`
+  """
+  logoPosition_min: Any_Filter
+  """
+  ✨ Generated from Field `Espacio`.`logoScale_min` of type `Float`
+  """
+  logoScale_min: Float_Filter
+  """
+  ✨ Generated from Field `Espacio`.`precioActual_min` of type `Float`
+  """
+  precioActual_min: Float_Filter
+  """
+  ✨ Generated from Field `Espacio`.`proximaRenovacion_min` of type `Timestamp`
+  """
+  proximaRenovacion_min: Timestamp_Filter
+  """
+  ✨ Generated from Field `Espacio`.`redesSociales_min` of type `Any`
+  """
+  redesSociales_min: Any_Filter
+  """
+  ✨ Generated from Field `Espacio`.`trialStartedAt_min` of type `Timestamp`
+  """
+  trialStartedAt_min: Timestamp_Filter
   """
   ✨ Generated from Field `Espacio`.`updatedAt_min` of type `Timestamp`
   """
@@ -851,9 +1237,49 @@ input Espacio_Having {
   """
   brandColors_max: Any_Filter
   """
+  ✨ Generated from Field `Espacio`.`cobros_max` of type `Any`
+  """
+  cobros_max: Any_Filter
+  """
   ✨ Generated from Field `Espacio`.`createdAt_max` of type `Timestamp`
   """
   createdAt_max: Timestamp_Filter
+  """
+  ✨ Generated from Field `Espacio`.`cuponAplicado_max` of type `Any`
+  """
+  cuponAplicado_max: Any_Filter
+  """
+  ✨ Generated from Field `Espacio`.`direcciones_max` of type `Any`
+  """
+  direcciones_max: Any_Filter
+  """
+  ✨ Generated from Field `Espacio`.`downgradePendiente_max` of type `Any`
+  """
+  downgradePendiente_max: Any_Filter
+  """
+  ✨ Generated from Field `Espacio`.`logoPosition_max` of type `Any`
+  """
+  logoPosition_max: Any_Filter
+  """
+  ✨ Generated from Field `Espacio`.`logoScale_max` of type `Float`
+  """
+  logoScale_max: Float_Filter
+  """
+  ✨ Generated from Field `Espacio`.`precioActual_max` of type `Float`
+  """
+  precioActual_max: Float_Filter
+  """
+  ✨ Generated from Field `Espacio`.`proximaRenovacion_max` of type `Timestamp`
+  """
+  proximaRenovacion_max: Timestamp_Filter
+  """
+  ✨ Generated from Field `Espacio`.`redesSociales_max` of type `Any`
+  """
+  redesSociales_max: Any_Filter
+  """
+  ✨ Generated from Field `Espacio`.`trialStartedAt_max` of type `Timestamp`
+  """
+  trialStartedAt_max: Timestamp_Filter
   """
   ✨ Generated from Field `Espacio`.`updatedAt_max` of type `Timestamp`
   """
@@ -918,6 +1344,10 @@ input Espacio_Order {
   """
   rubro: Rubro_Order
   """
+  ✨ Generated from Field `Espacio`.`bloqueado` of type `Boolean!`
+  """
+  bloqueado: OrderDirection
+  """
   ✨ Generated from Field `Espacio`.`brandColors` of type `Any`
   """
   brandColors: OrderDirection
@@ -930,13 +1360,41 @@ input Espacio_Order {
   """
   cancelacionPendiente: OrderDirection
   """
+  ✨ Generated from Field `Espacio`.`cobros` of type `Any`
+  """
+  cobros: OrderDirection
+  """
   ✨ Generated from Field `Espacio`.`createdAt` of type `Timestamp!`
   """
   createdAt: OrderDirection
   """
+  ✨ Generated from Field `Espacio`.`cuponAplicado` of type `Any`
+  """
+  cuponAplicado: OrderDirection
+  """
+  ✨ Generated from Field `Espacio`.`direcciones` of type `Any`
+  """
+  direcciones: OrderDirection
+  """
+  ✨ Generated from Field `Espacio`.`downgradePendiente` of type `Any`
+  """
+  downgradePendiente: OrderDirection
+  """
   ✨ Generated from Field `Espacio`.`estado` of type `EstadoEspacio!`
   """
   estado: OrderDirection
+  """
+  ✨ Generated from Field `Espacio`.`isSuperAdmin` of type `Boolean!`
+  """
+  isSuperAdmin: OrderDirection
+  """
+  ✨ Generated from Field `Espacio`.`logoPosition` of type `Any`
+  """
+  logoPosition: OrderDirection
+  """
+  ✨ Generated from Field `Espacio`.`logoScale` of type `Float`
+  """
+  logoScale: OrderDirection
   """
   ✨ Generated from Field `Espacio`.`logoShape` of type `String`
   """
@@ -950,17 +1408,57 @@ input Espacio_Order {
   """
   metodoPagoToken: OrderDirection
   """
+  ✨ Generated from Field `Espacio`.`mpPreapprovalId` of type `String`
+  """
+  mpPreapprovalId: OrderDirection
+  """
   ✨ Generated from Field `Espacio`.`nombre` of type `String!`
   """
   nombre: OrderDirection
+  """
+  ✨ Generated from Field `Espacio`.`periodoFacturacion` of type `String`
+  """
+  periodoFacturacion: OrderDirection
+  """
+  ✨ Generated from Field `Espacio`.`precioActual` of type `Float`
+  """
+  precioActual: OrderDirection
+  """
+  ✨ Generated from Field `Espacio`.`proximaRenovacion` of type `Timestamp`
+  """
+  proximaRenovacion: OrderDirection
+  """
+  ✨ Generated from Field `Espacio`.`redesSociales` of type `Any`
+  """
+  redesSociales: OrderDirection
   """
   ✨ Generated from Field `Espacio`.`rubroPersonalizado` of type `String`
   """
   rubroPersonalizado: OrderDirection
   """
+  ✨ Generated from Field `Espacio`.`slug` of type `String`
+  """
+  slug: OrderDirection
+  """
+  ✨ Generated from Field `Espacio`.`suscripcionEstado` of type `String`
+  """
+  suscripcionEstado: OrderDirection
+  """
   ✨ Generated from Field `Espacio`.`template` of type `String`
   """
   template: OrderDirection
+  """
+  ✨ Generated from Field `Espacio`.`terminosCondiciones` of type `String`
+  """
+  terminosCondiciones: OrderDirection
+  """
+  ✨ Generated from Field `Espacio`.`trialStartedAt` of type `Timestamp`
+  """
+  trialStartedAt: OrderDirection
+  """
+  ✨ Generated from Field `Espacio`.`tycEnabled` of type `Boolean!`
+  """
+  tycEnabled: OrderDirection
   """
   ✨ Generated from Field `Espacio`.`updatedAt` of type `Timestamp!`
   """
@@ -969,6 +1467,10 @@ input Espacio_Order {
   ✨ Generated from Field `Espacio`.`_count` of type `Int!`
   """
   _count: OrderDirection
+  """
+  ✨ Generated from Field `Espacio`.`bloqueado_count` of type `Int!`
+  """
+  bloqueado_count: OrderDirection
   """
   ✨ Generated from Field `Espacio`.`brandColors_count` of type `Int!`
   """
@@ -982,9 +1484,25 @@ input Espacio_Order {
   """
   cancelacionPendiente_count: OrderDirection
   """
+  ✨ Generated from Field `Espacio`.`cobros_count` of type `Int!`
+  """
+  cobros_count: OrderDirection
+  """
   ✨ Generated from Field `Espacio`.`createdAt_count` of type `Int!`
   """
   createdAt_count: OrderDirection
+  """
+  ✨ Generated from Field `Espacio`.`cuponAplicado_count` of type `Int!`
+  """
+  cuponAplicado_count: OrderDirection
+  """
+  ✨ Generated from Field `Espacio`.`direcciones_count` of type `Int!`
+  """
+  direcciones_count: OrderDirection
+  """
+  ✨ Generated from Field `Espacio`.`downgradePendiente_count` of type `Int!`
+  """
+  downgradePendiente_count: OrderDirection
   """
   ✨ Generated from Field `Espacio`.`estado_count` of type `Int!`
   """
@@ -993,6 +1511,18 @@ input Espacio_Order {
   ✨ Generated from Field `Espacio`.`id_count` of type `Int!`
   """
   id_count: OrderDirection
+  """
+  ✨ Generated from Field `Espacio`.`isSuperAdmin_count` of type `Int!`
+  """
+  isSuperAdmin_count: OrderDirection
+  """
+  ✨ Generated from Field `Espacio`.`logoPosition_count` of type `Int!`
+  """
+  logoPosition_count: OrderDirection
+  """
+  ✨ Generated from Field `Espacio`.`logoScale_count` of type `Int!`
+  """
+  logoScale_count: OrderDirection
   """
   ✨ Generated from Field `Espacio`.`logoShape_count` of type `Int!`
   """
@@ -1006,17 +1536,37 @@ input Espacio_Order {
   """
   metodoPagoToken_count: OrderDirection
   """
+  ✨ Generated from Field `Espacio`.`mpPreapprovalId_count` of type `Int!`
+  """
+  mpPreapprovalId_count: OrderDirection
+  """
   ✨ Generated from Field `Espacio`.`nombre_count` of type `Int!`
   """
   nombre_count: OrderDirection
+  """
+  ✨ Generated from Field `Espacio`.`periodoFacturacion_count` of type `Int!`
+  """
+  periodoFacturacion_count: OrderDirection
   """
   ✨ Generated from Field `Espacio`.`planId_count` of type `Int!`
   """
   planId_count: OrderDirection
   """
+  ✨ Generated from Field `Espacio`.`precioActual_count` of type `Int!`
+  """
+  precioActual_count: OrderDirection
+  """
   ✨ Generated from Field `Espacio`.`profesionalUid_count` of type `Int!`
   """
   profesionalUid_count: OrderDirection
+  """
+  ✨ Generated from Field `Espacio`.`proximaRenovacion_count` of type `Int!`
+  """
+  proximaRenovacion_count: OrderDirection
+  """
+  ✨ Generated from Field `Espacio`.`redesSociales_count` of type `Int!`
+  """
+  redesSociales_count: OrderDirection
   """
   ✨ Generated from Field `Espacio`.`rubroId_count` of type `Int!`
   """
@@ -1026,21 +1576,97 @@ input Espacio_Order {
   """
   rubroPersonalizado_count: OrderDirection
   """
+  ✨ Generated from Field `Espacio`.`slug_count` of type `Int!`
+  """
+  slug_count: OrderDirection
+  """
+  ✨ Generated from Field `Espacio`.`suscripcionEstado_count` of type `Int!`
+  """
+  suscripcionEstado_count: OrderDirection
+  """
   ✨ Generated from Field `Espacio`.`template_count` of type `Int!`
   """
   template_count: OrderDirection
+  """
+  ✨ Generated from Field `Espacio`.`terminosCondiciones_count` of type `Int!`
+  """
+  terminosCondiciones_count: OrderDirection
+  """
+  ✨ Generated from Field `Espacio`.`trialStartedAt_count` of type `Int!`
+  """
+  trialStartedAt_count: OrderDirection
+  """
+  ✨ Generated from Field `Espacio`.`tycEnabled_count` of type `Int!`
+  """
+  tycEnabled_count: OrderDirection
   """
   ✨ Generated from Field `Espacio`.`updatedAt_count` of type `Int!`
   """
   updatedAt_count: OrderDirection
   """
+  ✨ Generated from Field `Espacio`.`logoScale_sum` of type `Float`
+  """
+  logoScale_sum: OrderDirection
+  """
+  ✨ Generated from Field `Espacio`.`precioActual_sum` of type `Float`
+  """
+  precioActual_sum: OrderDirection
+  """
+  ✨ Generated from Field `Espacio`.`logoScale_avg` of type `Float`
+  """
+  logoScale_avg: OrderDirection
+  """
+  ✨ Generated from Field `Espacio`.`precioActual_avg` of type `Float`
+  """
+  precioActual_avg: OrderDirection
+  """
   ✨ Generated from Field `Espacio`.`brandColors_min` of type `Any`
   """
   brandColors_min: OrderDirection
   """
+  ✨ Generated from Field `Espacio`.`cobros_min` of type `Any`
+  """
+  cobros_min: OrderDirection
+  """
   ✨ Generated from Field `Espacio`.`createdAt_min` of type `Timestamp`
   """
   createdAt_min: OrderDirection
+  """
+  ✨ Generated from Field `Espacio`.`cuponAplicado_min` of type `Any`
+  """
+  cuponAplicado_min: OrderDirection
+  """
+  ✨ Generated from Field `Espacio`.`direcciones_min` of type `Any`
+  """
+  direcciones_min: OrderDirection
+  """
+  ✨ Generated from Field `Espacio`.`downgradePendiente_min` of type `Any`
+  """
+  downgradePendiente_min: OrderDirection
+  """
+  ✨ Generated from Field `Espacio`.`logoPosition_min` of type `Any`
+  """
+  logoPosition_min: OrderDirection
+  """
+  ✨ Generated from Field `Espacio`.`logoScale_min` of type `Float`
+  """
+  logoScale_min: OrderDirection
+  """
+  ✨ Generated from Field `Espacio`.`precioActual_min` of type `Float`
+  """
+  precioActual_min: OrderDirection
+  """
+  ✨ Generated from Field `Espacio`.`proximaRenovacion_min` of type `Timestamp`
+  """
+  proximaRenovacion_min: OrderDirection
+  """
+  ✨ Generated from Field `Espacio`.`redesSociales_min` of type `Any`
+  """
+  redesSociales_min: OrderDirection
+  """
+  ✨ Generated from Field `Espacio`.`trialStartedAt_min` of type `Timestamp`
+  """
+  trialStartedAt_min: OrderDirection
   """
   ✨ Generated from Field `Espacio`.`updatedAt_min` of type `Timestamp`
   """
@@ -1050,9 +1676,49 @@ input Espacio_Order {
   """
   brandColors_max: OrderDirection
   """
+  ✨ Generated from Field `Espacio`.`cobros_max` of type `Any`
+  """
+  cobros_max: OrderDirection
+  """
   ✨ Generated from Field `Espacio`.`createdAt_max` of type `Timestamp`
   """
   createdAt_max: OrderDirection
+  """
+  ✨ Generated from Field `Espacio`.`cuponAplicado_max` of type `Any`
+  """
+  cuponAplicado_max: OrderDirection
+  """
+  ✨ Generated from Field `Espacio`.`direcciones_max` of type `Any`
+  """
+  direcciones_max: OrderDirection
+  """
+  ✨ Generated from Field `Espacio`.`downgradePendiente_max` of type `Any`
+  """
+  downgradePendiente_max: OrderDirection
+  """
+  ✨ Generated from Field `Espacio`.`logoPosition_max` of type `Any`
+  """
+  logoPosition_max: OrderDirection
+  """
+  ✨ Generated from Field `Espacio`.`logoScale_max` of type `Float`
+  """
+  logoScale_max: OrderDirection
+  """
+  ✨ Generated from Field `Espacio`.`precioActual_max` of type `Float`
+  """
+  precioActual_max: OrderDirection
+  """
+  ✨ Generated from Field `Espacio`.`proximaRenovacion_max` of type `Timestamp`
+  """
+  proximaRenovacion_max: OrderDirection
+  """
+  ✨ Generated from Field `Espacio`.`redesSociales_max` of type `Any`
+  """
+  redesSociales_max: OrderDirection
+  """
+  ✨ Generated from Field `Espacio`.`trialStartedAt_max` of type `Timestamp`
+  """
+  trialStartedAt_max: OrderDirection
   """
   ✨ Generated from Field `Espacio`.`updatedAt_max` of type `Timestamp`
   """
@@ -1261,6 +1927,108 @@ input EstadoEspacio_ListFilter {
   Condition of the related objects to filter for.
   """
   exist: EstadoEspacio_Filter
+}
+"""
+✨ Generated filter input type for table 'EstadoPago'. This input allows filtering objects using various conditions. Use `_or`, `_and`, and `_not` to compose complex filters.
+"""
+input EstadoPago_Filter {
+  """
+  Match if field is exactly equal to provided value.
+  """
+  eq: EstadoPago
+  """
+  ✨ `_expr` server value variant of `eq` (Match if field is exactly equal to provided value.)
+  """
+  eq_expr: EstadoPago_Expr @fdc_forbiddenInVariables
+  """
+  Match if field is not equal to provided value.
+  """
+  ne: EstadoPago
+  """
+  ✨ `_expr` server value variant of `ne` (Match if field is not equal to provided value.)
+  """
+  ne_expr: EstadoPago_Expr @fdc_forbiddenInVariables
+  """
+  When true, match if field `IS NULL`. When false, match if field is `NOT NULL`.
+  """
+  isNull: Boolean
+  """
+  Match if field value is among the provided list of values.
+  """
+  in: [EstadoPago!]
+  """
+  Match if field value is not among the provided list of values.
+  """
+  nin: [EstadoPago!]
+  """
+  Match if field value is greater than the provided value, based on index ordering of supported enum values.
+  """
+  gt: EstadoPago
+  """
+  ✨ `_expr` server value variant of `gt` (Match if field value is greater than the provided value, based on index ordering of supported enum values.)
+  """
+  gt_expr: EstadoPago_Expr @fdc_forbiddenInVariables
+  """
+  Match if field is greater than or equal to the provided value.
+  """
+  ge: EstadoPago
+  """
+  ✨ `_expr` server value variant of `ge` (Match if field is greater than or equal to the provided value.)
+  """
+  ge_expr: EstadoPago_Expr @fdc_forbiddenInVariables
+  """
+  Match if field value is less than the provided value, based on index ordering of supported enum values.
+  """
+  lt: EstadoPago
+  """
+  ✨ `_expr` server value variant of `lt` (Match if field value is less than the provided value, based on index ordering of supported enum values.)
+  """
+  lt_expr: EstadoPago_Expr @fdc_forbiddenInVariables
+  """
+  Match if field is less than or equal to the provided value, based on index ordering of supported enum values.
+  """
+  le: EstadoPago
+  """
+  ✨ `_expr` server value variant of `le` (Match if field is less than or equal to the provided value, based on index ordering of supported enum values.)
+  """
+  le_expr: EstadoPago_Expr @fdc_forbiddenInVariables
+}
+"""
+✨ Generated list filter input type for table 'EstadoPago'. This input applies filtering logic based on the count or existence of related objects that matches certain criteria.
+"""
+input EstadoPago_ListFilter {
+  """
+  Match if list field contains the provided value as a member.
+  """
+  includes: EstadoPago
+  """
+  ✨ `_expr` server value variant of `includes` (Match if list field contains the provided value as a member.)
+  """
+  includes_expr: EstadoPago_Expr @fdc_forbiddenInVariables
+  """
+  Match if list field contains all of the provided values as members.
+  """
+  includesAll: [EstadoPago!]
+  """
+  Match if list field does not contain the provided value as a member.
+  """
+  excludes: EstadoPago
+  """
+  ✨ `_expr` server value variant of `excludes` (Match if list field does not contain the provided value as a member.)
+  """
+  excludes_expr: EstadoPago_Expr @fdc_forbiddenInVariables
+  """
+  Match if list field does not contain any of the provided values as members.
+  """
+  excludesAll: [EstadoPago!]
+  """
+  The desired number of enum values that match the condition (defaults to at least one).
+  """
+  count: Int_Filter = {gt:0}
+  """
+  Condition of the related objects to filter for.
+  """
+  exist: EstadoPago_Filter
 }
 """
 ✨ Generated filter input type for table 'EstadoProfesional'. This input allows filtering objects using various conditions. Use `_or`, `_and`, and `_not` to compose complex filters.
@@ -1773,6 +2541,108 @@ input HeaderType_ListFilter {
   exist: HeaderType_Filter
 }
 """
+✨ Generated filter input type for table 'MetodoPago'. This input allows filtering objects using various conditions. Use `_or`, `_and`, and `_not` to compose complex filters.
+"""
+input MetodoPago_Filter {
+  """
+  Match if field is exactly equal to provided value.
+  """
+  eq: MetodoPago
+  """
+  ✨ `_expr` server value variant of `eq` (Match if field is exactly equal to provided value.)
+  """
+  eq_expr: MetodoPago_Expr @fdc_forbiddenInVariables
+  """
+  Match if field is not equal to provided value.
+  """
+  ne: MetodoPago
+  """
+  ✨ `_expr` server value variant of `ne` (Match if field is not equal to provided value.)
+  """
+  ne_expr: MetodoPago_Expr @fdc_forbiddenInVariables
+  """
+  When true, match if field `IS NULL`. When false, match if field is `NOT NULL`.
+  """
+  isNull: Boolean
+  """
+  Match if field value is among the provided list of values.
+  """
+  in: [MetodoPago!]
+  """
+  Match if field value is not among the provided list of values.
+  """
+  nin: [MetodoPago!]
+  """
+  Match if field value is greater than the provided value, based on index ordering of supported enum values.
+  """
+  gt: MetodoPago
+  """
+  ✨ `_expr` server value variant of `gt` (Match if field value is greater than the provided value, based on index ordering of supported enum values.)
+  """
+  gt_expr: MetodoPago_Expr @fdc_forbiddenInVariables
+  """
+  Match if field is greater than or equal to the provided value.
+  """
+  ge: MetodoPago
+  """
+  ✨ `_expr` server value variant of `ge` (Match if field is greater than or equal to the provided value.)
+  """
+  ge_expr: MetodoPago_Expr @fdc_forbiddenInVariables
+  """
+  Match if field value is less than the provided value, based on index ordering of supported enum values.
+  """
+  lt: MetodoPago
+  """
+  ✨ `_expr` server value variant of `lt` (Match if field value is less than the provided value, based on index ordering of supported enum values.)
+  """
+  lt_expr: MetodoPago_Expr @fdc_forbiddenInVariables
+  """
+  Match if field is less than or equal to the provided value, based on index ordering of supported enum values.
+  """
+  le: MetodoPago
+  """
+  ✨ `_expr` server value variant of `le` (Match if field is less than or equal to the provided value, based on index ordering of supported enum values.)
+  """
+  le_expr: MetodoPago_Expr @fdc_forbiddenInVariables
+}
+"""
+✨ Generated list filter input type for table 'MetodoPago'. This input applies filtering logic based on the count or existence of related objects that matches certain criteria.
+"""
+input MetodoPago_ListFilter {
+  """
+  Match if list field contains the provided value as a member.
+  """
+  includes: MetodoPago
+  """
+  ✨ `_expr` server value variant of `includes` (Match if list field contains the provided value as a member.)
+  """
+  includes_expr: MetodoPago_Expr @fdc_forbiddenInVariables
+  """
+  Match if list field contains all of the provided values as members.
+  """
+  includesAll: [MetodoPago!]
+  """
+  Match if list field does not contain the provided value as a member.
+  """
+  excludes: MetodoPago
+  """
+  ✨ `_expr` server value variant of `excludes` (Match if list field does not contain the provided value as a member.)
+  """
+  excludes_expr: MetodoPago_Expr @fdc_forbiddenInVariables
+  """
+  Match if list field does not contain any of the provided values as members.
+  """
+  excludesAll: [MetodoPago!]
+  """
+  The desired number of enum values that match the condition (defaults to at least one).
+  """
+  count: Int_Filter = {gt:0}
+  """
+  Condition of the related objects to filter for.
+  """
+  exist: MetodoPago_Filter
+}
+"""
 ✨ Generated data input type for table 'Plan'. It includes all necessary fields for creating or upserting rows into table.
 """
 input Plan_Data {
@@ -2224,9 +3094,9 @@ input Profesional_Data {
   """
   updatedAt_update: [Timestamp_Update!] @fdc_forbiddenInVariables
   """
-  ✨ Generated from Field `Profesional`.`espacios_on_profesional` of type `[Espacio!]!`
+  ✨ Generated from Field `Profesional`.`espacio_on_profesional` of type `Espacio`
   """
-  espacios_on_profesional: [Espacio_Data!]
+  espacio_on_profesional: Espacio_Data
 }
 """
 ✨ Generated filter input type for table 'Profesional'. This input allows filtering objects using various conditions. Use `_or`, `_and`, and `_not` to compose complex filters.
@@ -2269,9 +3139,9 @@ input Profesional_Filter {
   """
   updatedAt: Timestamp_Filter
   """
-  ✨ Generated from Field `Profesional`.`espacios_on_profesional` of type `[Espacio!]!`
+  ✨ Generated from Field `Profesional`.`espacio_on_profesional` of type `Espacio`
   """
-  espacios_on_profesional: Espacio_ListFilter
+  espacio_on_profesional: Espacio_Filter
 }
 """
 ✨ Generated first-row input type for table 'Profesional'. This input selects the first row matching the filter criteria, ordered according to the specified conditions.
@@ -2487,6 +3357,26 @@ input Reserva_Data {
   """
   workshop: Workshop_Key @fdc_forbiddenInVariables
   """
+  ✨ Generated from Field `Reserva`.`canceladaPor` of type `String`
+  """
+  canceladaPor: String
+  """
+  ✨ `_expr` server value variant of `canceladaPor` (✨ Generated from Field `Reserva`.`canceladaPor` of type `String`)
+  """
+  canceladaPor_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `Reserva`.`cantidad` of type `Int`
+  """
+  cantidad: Int
+  """
+  ✨ `_expr` server value variant of `cantidad` (✨ Generated from Field `Reserva`.`cantidad` of type `Int`)
+  """
+  cantidad_expr: Int_Expr @fdc_forbiddenInVariables
+  """
+  ✨ `_update` server value variant of `cantidad` (✨ Generated from Field `Reserva`.`cantidad` of type `Int`)
+  """
+  cantidad_update: [Int_Update!] @fdc_forbiddenInVariables
+  """
   ✨ Generated from Field `Reserva`.`comprobanteUrl` of type `String`
   """
   comprobanteUrl: String
@@ -2519,6 +3409,14 @@ input Reserva_Data {
   """
   estado_expr: EstadoReserva_Expr @fdc_forbiddenInVariables
   """
+  ✨ Generated from Field `Reserva`.`estadoPago` of type `EstadoPago`
+  """
+  estadoPago: EstadoPago
+  """
+  ✨ `_expr` server value variant of `estadoPago` (✨ Generated from Field `Reserva`.`estadoPago` of type `EstadoPago`)
+  """
+  estadoPago_expr: EstadoPago_Expr @fdc_forbiddenInVariables
+  """
   ✨ Generated from Field `Reserva`.`fechaReserva` of type `Timestamp!`
   """
   fechaReserva: Timestamp
@@ -2535,6 +3433,14 @@ input Reserva_Data {
   """
   fechaReserva_update: [Timestamp_Update!] @fdc_forbiddenInVariables
   """
+  ✨ Generated from Field `Reserva`.`metodoPago` of type `MetodoPago`
+  """
+  metodoPago: MetodoPago
+  """
+  ✨ `_expr` server value variant of `metodoPago` (✨ Generated from Field `Reserva`.`metodoPago` of type `MetodoPago`)
+  """
+  metodoPago_expr: MetodoPago_Expr @fdc_forbiddenInVariables
+  """
   ✨ Generated from Field `Reserva`.`pagoExternoId` of type `String`
   """
   pagoExternoId: String
@@ -2542,6 +3448,22 @@ input Reserva_Data {
   ✨ `_expr` server value variant of `pagoExternoId` (✨ Generated from Field `Reserva`.`pagoExternoId` of type `String`)
   """
   pagoExternoId_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `Reserva`.`participante` of type `String`
+  """
+  participante: String
+  """
+  ✨ `_expr` server value variant of `participante` (✨ Generated from Field `Reserva`.`participante` of type `String`)
+  """
+  participante_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `Reserva`.`telefono` of type `String`
+  """
+  telefono: String
+  """
+  ✨ `_expr` server value variant of `telefono` (✨ Generated from Field `Reserva`.`telefono` of type `String`)
+  """
+  telefono_expr: String_Expr @fdc_forbiddenInVariables
   """
   ✨ Generated from Field `Reserva`.`updatedAt` of type `Timestamp!`
   """
@@ -2596,6 +3518,14 @@ input Reserva_Filter {
   """
   workshop: Workshop_Filter
   """
+  ✨ Generated from Field `Reserva`.`canceladaPor` of type `String`
+  """
+  canceladaPor: String_Filter
+  """
+  ✨ Generated from Field `Reserva`.`cantidad` of type `Int`
+  """
+  cantidad: Int_Filter
+  """
   ✨ Generated from Field `Reserva`.`comprobanteUrl` of type `String`
   """
   comprobanteUrl: String_Filter
@@ -2608,13 +3538,29 @@ input Reserva_Filter {
   """
   estado: EstadoReserva_Filter
   """
+  ✨ Generated from Field `Reserva`.`estadoPago` of type `EstadoPago`
+  """
+  estadoPago: EstadoPago_Filter
+  """
   ✨ Generated from Field `Reserva`.`fechaReserva` of type `Timestamp!`
   """
   fechaReserva: Timestamp_Filter
   """
+  ✨ Generated from Field `Reserva`.`metodoPago` of type `MetodoPago`
+  """
+  metodoPago: MetodoPago_Filter
+  """
   ✨ Generated from Field `Reserva`.`pagoExternoId` of type `String`
   """
   pagoExternoId: String_Filter
+  """
+  ✨ Generated from Field `Reserva`.`participante` of type `String`
+  """
+  participante: String_Filter
+  """
+  ✨ Generated from Field `Reserva`.`telefono` of type `String`
+  """
+  telefono: String_Filter
   """
   ✨ Generated from Field `Reserva`.`updatedAt` of type `Timestamp!`
   """
@@ -2658,6 +3604,14 @@ input Reserva_Having {
   """
   _count: Int_Filter
   """
+  ✨ Generated from Field `Reserva`.`canceladaPor_count` of type `Int!`
+  """
+  canceladaPor_count: Int_Filter
+  """
+  ✨ Generated from Field `Reserva`.`cantidad_count` of type `Int!`
+  """
+  cantidad_count: Int_Filter
+  """
   ✨ Generated from Field `Reserva`.`comprobanteUrl_count` of type `Int!`
   """
   comprobanteUrl_count: Int_Filter
@@ -2665,6 +3619,10 @@ input Reserva_Having {
   ✨ Generated from Field `Reserva`.`createdAt_count` of type `Int!`
   """
   createdAt_count: Int_Filter
+  """
+  ✨ Generated from Field `Reserva`.`estadoPago_count` of type `Int!`
+  """
+  estadoPago_count: Int_Filter
   """
   ✨ Generated from Field `Reserva`.`estado_count` of type `Int!`
   """
@@ -2678,9 +3636,21 @@ input Reserva_Having {
   """
   id_count: Int_Filter
   """
+  ✨ Generated from Field `Reserva`.`metodoPago_count` of type `Int!`
+  """
+  metodoPago_count: Int_Filter
+  """
   ✨ Generated from Field `Reserva`.`pagoExternoId_count` of type `Int!`
   """
   pagoExternoId_count: Int_Filter
+  """
+  ✨ Generated from Field `Reserva`.`participante_count` of type `Int!`
+  """
+  participante_count: Int_Filter
+  """
+  ✨ Generated from Field `Reserva`.`telefono_count` of type `Int!`
+  """
+  telefono_count: Int_Filter
   """
   ✨ Generated from Field `Reserva`.`updatedAt_count` of type `Int!`
   """
@@ -2694,6 +3664,18 @@ input Reserva_Having {
   """
   workshopId_count: Int_Filter
   """
+  ✨ Generated from Field `Reserva`.`cantidad_sum` of type `Int`
+  """
+  cantidad_sum: Int_Filter
+  """
+  ✨ Generated from Field `Reserva`.`cantidad_avg` of type `Float`
+  """
+  cantidad_avg: Float_Filter
+  """
+  ✨ Generated from Field `Reserva`.`cantidad_min` of type `Int`
+  """
+  cantidad_min: Int_Filter
+  """
   ✨ Generated from Field `Reserva`.`createdAt_min` of type `Timestamp`
   """
   createdAt_min: Timestamp_Filter
@@ -2705,6 +3687,10 @@ input Reserva_Having {
   ✨ Generated from Field `Reserva`.`updatedAt_min` of type `Timestamp`
   """
   updatedAt_min: Timestamp_Filter
+  """
+  ✨ Generated from Field `Reserva`.`cantidad_max` of type `Int`
+  """
+  cantidad_max: Int_Filter
   """
   ✨ Generated from Field `Reserva`.`createdAt_max` of type `Timestamp`
   """
@@ -2769,6 +3755,14 @@ input Reserva_Order {
   """
   workshop: Workshop_Order
   """
+  ✨ Generated from Field `Reserva`.`canceladaPor` of type `String`
+  """
+  canceladaPor: OrderDirection
+  """
+  ✨ Generated from Field `Reserva`.`cantidad` of type `Int`
+  """
+  cantidad: OrderDirection
+  """
   ✨ Generated from Field `Reserva`.`comprobanteUrl` of type `String`
   """
   comprobanteUrl: OrderDirection
@@ -2781,13 +3775,29 @@ input Reserva_Order {
   """
   estado: OrderDirection
   """
+  ✨ Generated from Field `Reserva`.`estadoPago` of type `EstadoPago`
+  """
+  estadoPago: OrderDirection
+  """
   ✨ Generated from Field `Reserva`.`fechaReserva` of type `Timestamp!`
   """
   fechaReserva: OrderDirection
   """
+  ✨ Generated from Field `Reserva`.`metodoPago` of type `MetodoPago`
+  """
+  metodoPago: OrderDirection
+  """
   ✨ Generated from Field `Reserva`.`pagoExternoId` of type `String`
   """
   pagoExternoId: OrderDirection
+  """
+  ✨ Generated from Field `Reserva`.`participante` of type `String`
+  """
+  participante: OrderDirection
+  """
+  ✨ Generated from Field `Reserva`.`telefono` of type `String`
+  """
+  telefono: OrderDirection
   """
   ✨ Generated from Field `Reserva`.`updatedAt` of type `Timestamp!`
   """
@@ -2797,6 +3807,14 @@ input Reserva_Order {
   """
   _count: OrderDirection
   """
+  ✨ Generated from Field `Reserva`.`canceladaPor_count` of type `Int!`
+  """
+  canceladaPor_count: OrderDirection
+  """
+  ✨ Generated from Field `Reserva`.`cantidad_count` of type `Int!`
+  """
+  cantidad_count: OrderDirection
+  """
   ✨ Generated from Field `Reserva`.`comprobanteUrl_count` of type `Int!`
   """
   comprobanteUrl_count: OrderDirection
@@ -2804,6 +3822,10 @@ input Reserva_Order {
   ✨ Generated from Field `Reserva`.`createdAt_count` of type `Int!`
   """
   createdAt_count: OrderDirection
+  """
+  ✨ Generated from Field `Reserva`.`estadoPago_count` of type `Int!`
+  """
+  estadoPago_count: OrderDirection
   """
   ✨ Generated from Field `Reserva`.`estado_count` of type `Int!`
   """
@@ -2817,9 +3839,21 @@ input Reserva_Order {
   """
   id_count: OrderDirection
   """
+  ✨ Generated from Field `Reserva`.`metodoPago_count` of type `Int!`
+  """
+  metodoPago_count: OrderDirection
+  """
   ✨ Generated from Field `Reserva`.`pagoExternoId_count` of type `Int!`
   """
   pagoExternoId_count: OrderDirection
+  """
+  ✨ Generated from Field `Reserva`.`participante_count` of type `Int!`
+  """
+  participante_count: OrderDirection
+  """
+  ✨ Generated from Field `Reserva`.`telefono_count` of type `Int!`
+  """
+  telefono_count: OrderDirection
   """
   ✨ Generated from Field `Reserva`.`updatedAt_count` of type `Int!`
   """
@@ -2833,6 +3867,18 @@ input Reserva_Order {
   """
   workshopId_count: OrderDirection
   """
+  ✨ Generated from Field `Reserva`.`cantidad_sum` of type `Int`
+  """
+  cantidad_sum: OrderDirection
+  """
+  ✨ Generated from Field `Reserva`.`cantidad_avg` of type `Float`
+  """
+  cantidad_avg: OrderDirection
+  """
+  ✨ Generated from Field `Reserva`.`cantidad_min` of type `Int`
+  """
+  cantidad_min: OrderDirection
+  """
   ✨ Generated from Field `Reserva`.`createdAt_min` of type `Timestamp`
   """
   createdAt_min: OrderDirection
@@ -2844,6 +3890,10 @@ input Reserva_Order {
   ✨ Generated from Field `Reserva`.`updatedAt_min` of type `Timestamp`
   """
   updatedAt_min: OrderDirection
+  """
+  ✨ Generated from Field `Reserva`.`cantidad_max` of type `Int`
+  """
+  cantidad_max: OrderDirection
   """
   ✨ Generated from Field `Reserva`.`createdAt_max` of type `Timestamp`
   """
@@ -3139,6 +4189,205 @@ input Rubro_Order {
   ✨ Generated from Field `Rubro`.`orden_max` of type `Int`
   """
   orden_max: OrderDirection
+}
+"""
+✨ Generated data input type for table 'Seguidor'. It includes all necessary fields for creating or upserting rows into table.
+"""
+input Seguidor_Data {
+  """
+  ✨ Generated from Field `Seguidor`.`usuarioUid` of type `String!`
+  """
+  usuarioUid: String
+  """
+  ✨ `_expr` server value variant of `usuarioUid` (✨ Generated from Field `Seguidor`.`usuarioUid` of type `String!`)
+  """
+  usuarioUid_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `Seguidor`.`espacioId` of type `UUID!`
+  """
+  espacioId: UUID
+  """
+  ✨ `_expr` server value variant of `espacioId` (✨ Generated from Field `Seguidor`.`espacioId` of type `UUID!`)
+  """
+  espacioId_expr: UUID_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `Seguidor`.`createdAt` of type `Timestamp!`
+  """
+  createdAt: Timestamp
+  """
+  ✨ `_expr` server value variant of `createdAt` (✨ Generated from Field `Seguidor`.`createdAt` of type `Timestamp!`)
+  """
+  createdAt_expr: Timestamp_Expr @fdc_forbiddenInVariables
+  """
+  ✨ `_time` server value variant of `createdAt` (✨ Generated from Field `Seguidor`.`createdAt` of type `Timestamp!`)
+  """
+  createdAt_time: Timestamp_Relative @fdc_forbiddenInVariables
+  """
+  ✨ `_update` server value variant of `createdAt` (✨ Generated from Field `Seguidor`.`createdAt` of type `Timestamp!`)
+  """
+  createdAt_update: [Timestamp_Update!] @fdc_forbiddenInVariables
+}
+"""
+✨ Generated filter input type for table 'Seguidor'. This input allows filtering objects using various conditions. Use `_or`, `_and`, and `_not` to compose complex filters.
+"""
+input Seguidor_Filter {
+  """
+  Apply multiple filter conditions using `AND` logic.
+  """
+  _and: [Seguidor_Filter!]
+  """
+  Negate the result of the provided filter condition.
+  """
+  _not: Seguidor_Filter
+  """
+  Apply multiple filter conditions using `OR` logic.
+  """
+  _or: [Seguidor_Filter!]
+  """
+  ✨ Generated from Field `Seguidor`.`usuarioUid` of type `String!`
+  """
+  usuarioUid: String_Filter
+  """
+  ✨ Generated from Field `Seguidor`.`espacioId` of type `UUID!`
+  """
+  espacioId: UUID_Filter
+  """
+  ✨ Generated from Field `Seguidor`.`createdAt` of type `Timestamp!`
+  """
+  createdAt: Timestamp_Filter
+}
+"""
+✨ Generated first-row input type for table 'Seguidor'. This input selects the first row matching the filter criteria, ordered according to the specified conditions.
+"""
+input Seguidor_FirstRow {
+  """
+  Order the result by the specified fields.
+  """
+  orderBy: [Seguidor_Order!]
+  """
+  Filters rows based on the specified conditions.
+  """
+  where: Seguidor_Filter
+}
+"""
+✨ Generated having input type for table 'Seguidor'. This input allows you to filter groups during aggregate queries using various conditions. Use `_or`, `_and`, and `_not` to compose complex filters.
+"""
+input Seguidor_Having {
+  """
+  Apply multiple Having conditions using `AND` logic.
+  """
+  _and: [Seguidor_Having!]
+  """
+  Whether to apply DISTINCT to the aggregate function.
+  """
+  _distinct: Boolean
+  """
+  Negate the result of the provided Having condition.
+  """
+  _not: Seguidor_Having
+  """
+  Apply multiple Having conditions using `OR` logic.
+  """
+  _or: [Seguidor_Having!]
+  """
+  ✨ Generated from Field `Seguidor`.`_count` of type `Int!`
+  """
+  _count: Int_Filter
+  """
+  ✨ Generated from Field `Seguidor`.`createdAt_count` of type `Int!`
+  """
+  createdAt_count: Int_Filter
+  """
+  ✨ Generated from Field `Seguidor`.`espacioId_count` of type `Int!`
+  """
+  espacioId_count: Int_Filter
+  """
+  ✨ Generated from Field `Seguidor`.`usuarioUid_count` of type `Int!`
+  """
+  usuarioUid_count: Int_Filter
+  """
+  ✨ Generated from Field `Seguidor`.`createdAt_min` of type `Timestamp`
+  """
+  createdAt_min: Timestamp_Filter
+  """
+  ✨ Generated from Field `Seguidor`.`createdAt_max` of type `Timestamp`
+  """
+  createdAt_max: Timestamp_Filter
+}
+"""
+✨ Generated key input type for table 'Seguidor'. It represents the primary key fields used to uniquely identify a row in the table.
+"""
+input Seguidor_Key {
+  """
+  ✨ Generated from Field `Seguidor`.`usuarioUid` of type `String!`
+  """
+  usuarioUid: String
+  """
+  ✨ `_expr` server value variant of `usuarioUid` (✨ Generated from Field `Seguidor`.`usuarioUid` of type `String!`)
+  """
+  usuarioUid_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `Seguidor`.`espacioId` of type `UUID!`
+  """
+  espacioId: UUID
+  """
+  ✨ `_expr` server value variant of `espacioId` (✨ Generated from Field `Seguidor`.`espacioId` of type `UUID!`)
+  """
+  espacioId_expr: UUID_Expr @fdc_forbiddenInVariables
+}
+"""
+✨ Generated list filter input type for table 'Seguidor'. This input applies filtering logic based on the count or existence of related objects that matches certain criteria.
+"""
+input Seguidor_ListFilter {
+  """
+  The desired number of objects that match the condition (defaults to at least one).
+  """
+  count: Int_Filter = {gt:0}
+  """
+  Condition of the related objects to filter for.
+  """
+  exist: Seguidor_Filter
+}
+"""
+✨ Generated order input type for table 'Seguidor'. This input defines the sorting order of rows in query results based on one or more fields.
+"""
+input Seguidor_Order {
+  """
+  ✨ Generated from Field `Seguidor`.`usuarioUid` of type `String!`
+  """
+  usuarioUid: OrderDirection
+  """
+  ✨ Generated from Field `Seguidor`.`espacioId` of type `UUID!`
+  """
+  espacioId: OrderDirection
+  """
+  ✨ Generated from Field `Seguidor`.`createdAt` of type `Timestamp!`
+  """
+  createdAt: OrderDirection
+  """
+  ✨ Generated from Field `Seguidor`.`_count` of type `Int!`
+  """
+  _count: OrderDirection
+  """
+  ✨ Generated from Field `Seguidor`.`createdAt_count` of type `Int!`
+  """
+  createdAt_count: OrderDirection
+  """
+  ✨ Generated from Field `Seguidor`.`espacioId_count` of type `Int!`
+  """
+  espacioId_count: OrderDirection
+  """
+  ✨ Generated from Field `Seguidor`.`usuarioUid_count` of type `Int!`
+  """
+  usuarioUid_count: OrderDirection
+  """
+  ✨ Generated from Field `Seguidor`.`createdAt_min` of type `Timestamp`
+  """
+  createdAt_min: OrderDirection
+  """
+  ✨ Generated from Field `Seguidor`.`createdAt_max` of type `Timestamp`
+  """
+  createdAt_max: OrderDirection
 }
 """
 ✨ Generated data input type for table 'SuperAdmin'. It includes all necessary fields for creating or upserting rows into table.
@@ -3873,6 +5122,14 @@ input Workshop_Data {
   """
   descripcion_expr: String_Expr @fdc_forbiddenInVariables
   """
+  ✨ Generated from Field `Workshop`.`direccionId` of type `String`
+  """
+  direccionId: String
+  """
+  ✨ `_expr` server value variant of `direccionId` (✨ Generated from Field `Workshop`.`direccionId` of type `String`)
+  """
+  direccionId_expr: String_Expr @fdc_forbiddenInVariables
+  """
   ✨ Generated from Field `Workshop`.`duracionHoras` of type `Int`
   """
   duracionHoras: Int
@@ -3896,6 +5153,14 @@ input Workshop_Data {
   ✨ `_update` server value variant of `duracionMinutos` (✨ Generated from Field `Workshop`.`duracionMinutos` of type `Int`)
   """
   duracionMinutos_update: [Int_Update!] @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `Workshop`.`esBorrador` of type `Boolean!`
+  """
+  esBorrador: Boolean
+  """
+  ✨ `_expr` server value variant of `esBorrador` (✨ Generated from Field `Workshop`.`esBorrador` of type `Boolean!`)
+  """
+  esBorrador_expr: Boolean_Expr @fdc_forbiddenInVariables
   """
   ✨ Generated from Field `Workshop`.`estado` of type `EstadoWorkshop!`
   """
@@ -3929,6 +5194,14 @@ input Workshop_Data {
   """
   fecha_update: [Timestamp_Update!] @fdc_forbiddenInVariables
   """
+  ✨ Generated from Field `Workshop`.`headerImagePosition` of type `Any`
+  """
+  headerImagePosition: Any
+  """
+  ✨ `_expr` server value variant of `headerImagePosition` (✨ Generated from Field `Workshop`.`headerImagePosition` of type `Any`)
+  """
+  headerImagePosition_expr: Any_Expr @fdc_forbiddenInVariables
+  """
   ✨ Generated from Field `Workshop`.`headerType` of type `HeaderType!`
   """
   headerType: HeaderType
@@ -3944,6 +5217,14 @@ input Workshop_Data {
   ✨ `_expr` server value variant of `headerValue` (✨ Generated from Field `Workshop`.`headerValue` of type `String`)
   """
   headerValue_expr: String_Expr @fdc_forbiddenInVariables
+  """
+  ✨ Generated from Field `Workshop`.`metodosPago` of type `Any`
+  """
+  metodosPago: Any
+  """
+  ✨ `_expr` server value variant of `metodosPago` (✨ Generated from Field `Workshop`.`metodosPago` of type `Any`)
+  """
+  metodosPago_expr: Any_Expr @fdc_forbiddenInVariables
   """
   ✨ Generated from Field `Workshop`.`nombre` of type `String!`
   """
@@ -4046,6 +5327,10 @@ input Workshop_Filter {
   """
   descripcion: String_Filter
   """
+  ✨ Generated from Field `Workshop`.`direccionId` of type `String`
+  """
+  direccionId: String_Filter
+  """
   ✨ Generated from Field `Workshop`.`duracionHoras` of type `Int`
   """
   duracionHoras: Int_Filter
@@ -4053,6 +5338,10 @@ input Workshop_Filter {
   ✨ Generated from Field `Workshop`.`duracionMinutos` of type `Int`
   """
   duracionMinutos: Int_Filter
+  """
+  ✨ Generated from Field `Workshop`.`esBorrador` of type `Boolean!`
+  """
+  esBorrador: Boolean_Filter
   """
   ✨ Generated from Field `Workshop`.`estado` of type `EstadoWorkshop!`
   """
@@ -4066,6 +5355,10 @@ input Workshop_Filter {
   """
   fecha: Timestamp_Filter
   """
+  ✨ Generated from Field `Workshop`.`headerImagePosition` of type `Any`
+  """
+  headerImagePosition: Any_Filter
+  """
   ✨ Generated from Field `Workshop`.`headerType` of type `HeaderType!`
   """
   headerType: HeaderType_Filter
@@ -4073,6 +5366,10 @@ input Workshop_Filter {
   ✨ Generated from Field `Workshop`.`headerValue` of type `String`
   """
   headerValue: String_Filter
+  """
+  ✨ Generated from Field `Workshop`.`metodosPago` of type `Any`
+  """
+  metodosPago: Any_Filter
   """
   ✨ Generated from Field `Workshop`.`nombre` of type `String!`
   """
@@ -4152,6 +5449,10 @@ input Workshop_Having {
   """
   descripcion_count: Int_Filter
   """
+  ✨ Generated from Field `Workshop`.`direccionId_count` of type `Int!`
+  """
+  direccionId_count: Int_Filter
+  """
   ✨ Generated from Field `Workshop`.`duracionHoras_count` of type `Int!`
   """
   duracionHoras_count: Int_Filter
@@ -4159,6 +5460,10 @@ input Workshop_Having {
   ✨ Generated from Field `Workshop`.`duracionMinutos_count` of type `Int!`
   """
   duracionMinutos_count: Int_Filter
+  """
+  ✨ Generated from Field `Workshop`.`esBorrador_count` of type `Int!`
+  """
+  esBorrador_count: Int_Filter
   """
   ✨ Generated from Field `Workshop`.`espacioId_count` of type `Int!`
   """
@@ -4176,6 +5481,10 @@ input Workshop_Having {
   """
   fecha_count: Int_Filter
   """
+  ✨ Generated from Field `Workshop`.`headerImagePosition_count` of type `Int!`
+  """
+  headerImagePosition_count: Int_Filter
+  """
   ✨ Generated from Field `Workshop`.`headerType_count` of type `Int!`
   """
   headerType_count: Int_Filter
@@ -4187,6 +5496,10 @@ input Workshop_Having {
   ✨ Generated from Field `Workshop`.`id_count` of type `Int!`
   """
   id_count: Int_Filter
+  """
+  ✨ Generated from Field `Workshop`.`metodosPago_count` of type `Int!`
+  """
+  metodosPago_count: Int_Filter
   """
   ✨ Generated from Field `Workshop`.`nombre_count` of type `Int!`
   """
@@ -4272,6 +5585,14 @@ input Workshop_Having {
   """
   fecha_min: Timestamp_Filter
   """
+  ✨ Generated from Field `Workshop`.`headerImagePosition_min` of type `Any`
+  """
+  headerImagePosition_min: Any_Filter
+  """
+  ✨ Generated from Field `Workshop`.`metodosPago_min` of type `Any`
+  """
+  metodosPago_min: Any_Filter
+  """
   ✨ Generated from Field `Workshop`.`precio_min` of type `Float`
   """
   precio_min: Float_Filter
@@ -4307,6 +5628,14 @@ input Workshop_Having {
   ✨ Generated from Field `Workshop`.`fecha_max` of type `Timestamp`
   """
   fecha_max: Timestamp_Filter
+  """
+  ✨ Generated from Field `Workshop`.`headerImagePosition_max` of type `Any`
+  """
+  headerImagePosition_max: Any_Filter
+  """
+  ✨ Generated from Field `Workshop`.`metodosPago_max` of type `Any`
+  """
+  metodosPago_max: Any_Filter
   """
   ✨ Generated from Field `Workshop`.`precio_max` of type `Float`
   """
@@ -4379,6 +5708,10 @@ input Workshop_Order {
   """
   descripcion: OrderDirection
   """
+  ✨ Generated from Field `Workshop`.`direccionId` of type `String`
+  """
+  direccionId: OrderDirection
+  """
   ✨ Generated from Field `Workshop`.`duracionHoras` of type `Int`
   """
   duracionHoras: OrderDirection
@@ -4386,6 +5719,10 @@ input Workshop_Order {
   ✨ Generated from Field `Workshop`.`duracionMinutos` of type `Int`
   """
   duracionMinutos: OrderDirection
+  """
+  ✨ Generated from Field `Workshop`.`esBorrador` of type `Boolean!`
+  """
+  esBorrador: OrderDirection
   """
   ✨ Generated from Field `Workshop`.`estado` of type `EstadoWorkshop!`
   """
@@ -4399,6 +5736,10 @@ input Workshop_Order {
   """
   fecha: OrderDirection
   """
+  ✨ Generated from Field `Workshop`.`headerImagePosition` of type `Any`
+  """
+  headerImagePosition: OrderDirection
+  """
   ✨ Generated from Field `Workshop`.`headerType` of type `HeaderType!`
   """
   headerType: OrderDirection
@@ -4406,6 +5747,10 @@ input Workshop_Order {
   ✨ Generated from Field `Workshop`.`headerValue` of type `String`
   """
   headerValue: OrderDirection
+  """
+  ✨ Generated from Field `Workshop`.`metodosPago` of type `Any`
+  """
+  metodosPago: OrderDirection
   """
   ✨ Generated from Field `Workshop`.`nombre` of type `String!`
   """
@@ -4447,6 +5792,10 @@ input Workshop_Order {
   """
   descripcion_count: OrderDirection
   """
+  ✨ Generated from Field `Workshop`.`direccionId_count` of type `Int!`
+  """
+  direccionId_count: OrderDirection
+  """
   ✨ Generated from Field `Workshop`.`duracionHoras_count` of type `Int!`
   """
   duracionHoras_count: OrderDirection
@@ -4454,6 +5803,10 @@ input Workshop_Order {
   ✨ Generated from Field `Workshop`.`duracionMinutos_count` of type `Int!`
   """
   duracionMinutos_count: OrderDirection
+  """
+  ✨ Generated from Field `Workshop`.`esBorrador_count` of type `Int!`
+  """
+  esBorrador_count: OrderDirection
   """
   ✨ Generated from Field `Workshop`.`espacioId_count` of type `Int!`
   """
@@ -4471,6 +5824,10 @@ input Workshop_Order {
   """
   fecha_count: OrderDirection
   """
+  ✨ Generated from Field `Workshop`.`headerImagePosition_count` of type `Int!`
+  """
+  headerImagePosition_count: OrderDirection
+  """
   ✨ Generated from Field `Workshop`.`headerType_count` of type `Int!`
   """
   headerType_count: OrderDirection
@@ -4482,6 +5839,10 @@ input Workshop_Order {
   ✨ Generated from Field `Workshop`.`id_count` of type `Int!`
   """
   id_count: OrderDirection
+  """
+  ✨ Generated from Field `Workshop`.`metodosPago_count` of type `Int!`
+  """
+  metodosPago_count: OrderDirection
   """
   ✨ Generated from Field `Workshop`.`nombre_count` of type `Int!`
   """
@@ -4567,6 +5928,14 @@ input Workshop_Order {
   """
   fecha_min: OrderDirection
   """
+  ✨ Generated from Field `Workshop`.`headerImagePosition_min` of type `Any`
+  """
+  headerImagePosition_min: OrderDirection
+  """
+  ✨ Generated from Field `Workshop`.`metodosPago_min` of type `Any`
+  """
+  metodosPago_min: OrderDirection
+  """
   ✨ Generated from Field `Workshop`.`precio_min` of type `Float`
   """
   precio_min: OrderDirection
@@ -4602,6 +5971,14 @@ input Workshop_Order {
   ✨ Generated from Field `Workshop`.`fecha_max` of type `Timestamp`
   """
   fecha_max: OrderDirection
+  """
+  ✨ Generated from Field `Workshop`.`headerImagePosition_max` of type `Any`
+  """
+  headerImagePosition_max: OrderDirection
+  """
+  ✨ Generated from Field `Workshop`.`metodosPago_max` of type `Any`
+  """
+  metodosPago_max: OrderDirection
   """
   ✨ Generated from Field `Workshop`.`precio_max` of type `Float`
   """

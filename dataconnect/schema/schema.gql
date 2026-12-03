@@ -12,6 +12,12 @@ enum EstadoUsuario     { ACTIVO SUSPENDIDO }
 enum EstadoReserva     { PENDIENTE CONFIRMADA CANCELADA }
 enum MetodoPago        { EFECTIVO MERCADO_PAGO }
 enum EstadoPago        { PENDIENTE PAGADO }
+# Las 24 jurisdicciones de Argentina (mapa del Súper Admin).
+enum Provincia {
+  BUENOS_AIRES CABA CATAMARCA CHACO CHUBUT CORDOBA CORRIENTES ENTRE_RIOS FORMOSA
+  JUJUY LA_PAMPA LA_RIOJA MENDOZA MISIONES NEUQUEN RIO_NEGRO SALTA SAN_JUAN SAN_LUIS
+  SANTA_CRUZ SANTA_FE SANTIAGO_DEL_ESTERO TIERRA_DEL_FUEGO TUCUMAN
+}
 
 # ─── Rubros (catálogo de categorías de negocio) ───────────────────────────────
 # Gestionado por Super Admin. Los tenants eligen uno al crear su Espacio.
@@ -84,6 +90,7 @@ type Espacio @table(name: "espacios", singular: "espacio", plural: "espacios")
   cuponAplicado:          Any
   suscripcionEstado:      String     @col(dataType: "varchar(30)")   # ACTIVA | PAUSADA | CANCELADA (null = sin suscripción paga)
   mpPreapprovalId:        String     @col(dataType: "varchar(100)")  # suscripción vigente en Mercado Pago
+  provincia:              Provincia                                  # provincia de registro (por la conexión, se fija una sola vez)
   createdAt:          Timestamp! @default(expr: "request.time")
   updatedAt:          Timestamp! @default(expr: "request.time")
 }
@@ -161,6 +168,18 @@ type Reserva @table(name: "reservas", singular: "reserva", plural: "reservas") {
   canceladaPor:   String     @col(dataType: "varchar(20)")   # TENANT | PARTICIPANTE (null en cancelaciones previas)
   createdAt:      Timestamp! @default(expr: "request.time")
   updatedAt:      Timestamp! @default(expr: "request.time")
+}
+
+# ─── Seguidores de espacios (app mobile) ─────────────────────────────────────
+# Un alumno sigue un espacio desde la app. Sin claves foráneas a propósito: el
+# alumno puede seguir sin haber reservado nunca (sin fila en usuarios) y borrar
+# un espacio no debe depender de esta tabla. Al seguir, el tenant recibe un aviso.
+
+type Seguidor @table(name: "seguidores", key: ["usuarioUid", "espacioId"], singular: "seguidor", plural: "seguidores")
+  @index(fields: ["espacioId"]) {
+  usuarioUid: String!    @col(dataType: "varchar(128)")
+  espacioId:  UUID!
+  createdAt:  Timestamp! @default(expr: "request.time")
 }
 
 # ─── Super Admins ─────────────────────────────────────────────────────────────

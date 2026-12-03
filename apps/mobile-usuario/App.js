@@ -8,6 +8,8 @@ import AppNavigator from './src/navigation/AppNavigator';
 import UpdatePrompt from './src/components/UpdatePrompt';
 import { TerminosGate } from './src/components/Terminos';
 import { getDC } from './src/lib/firebase';
+import AvisosPush from './src/components/AvisosPush';
+import { navigationRef } from './src/lib/navegacion';
 
 getDC();
 
@@ -16,10 +18,11 @@ export default function App() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <AuthProvider>
-          <NavigationContainer>
+          <NavigationContainer ref={navigationRef}>
             <AppNavigator />
             <UpdatePrompt />
             <TerminosGate />
+            <AvisosPush />
             <StatusBar style="light" />
           </NavigationContainer>
         </AuthProvider>

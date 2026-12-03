@@ -54,6 +54,15 @@ extend type Mutation {
     data: Rubro_Data!
   ): Rubro_KeyOutput! @fdc_generated(from: "Rubro", purpose: INSERT_SINGLE)
   """
+  ✨ Insert a single `Seguidor` into the table and return its key. Columns not specified in `data` will receive defaults (e.g. `null`).
+  """
+  seguidor_insert(
+    """
+    Data object to insert into the table.
+    """
+    data: Seguidor_Data!
+  ): Seguidor_KeyOutput! @fdc_generated(from: "Seguidor", purpose: INSERT_SINGLE)
+  """
   ✨ Insert a single `SuperAdmin` into the table and return its key. Columns not specified in `data` will receive defaults (e.g. `null`).
   """
   superAdmin_insert(
@@ -134,6 +143,15 @@ extend type Mutation {
     """
     data: [Rubro_Data!]!
   ): [Rubro_KeyOutput!]! @fdc_generated(from: "Rubro", purpose: INSERT_MULTIPLE)
+  """
+  ✨ Insert `Seguidor` objects into the table and return their keys. Columns not specified in `data` will receive defaults (e.g. `null`).
+  """
+  seguidor_insertMany(
+    """
+    List of data objects to insert into the table.
+    """
+    data: [Seguidor_Data!]!
+  ): [Seguidor_KeyOutput!]! @fdc_generated(from: "Seguidor", purpose: INSERT_MULTIPLE)
   """
   ✨ Insert `SuperAdmin` objects into the table and return their keys. Columns not specified in `data` will receive defaults (e.g. `null`).
   """
@@ -216,6 +234,15 @@ extend type Mutation {
     data: Rubro_Data!
   ): Rubro_KeyOutput! @fdc_generated(from: "Rubro", purpose: UPSERT_SINGLE)
   """
+  ✨ Insert or update a single `Seguidor` into the table, based on the primary key. Returns the key of the newly inserted or existing updated `Seguidor`.
+  """
+  seguidor_upsert(
+    """
+    Data object to insert or update if it already exists.
+    """
+    data: Seguidor_Data!
+  ): Seguidor_KeyOutput! @fdc_generated(from: "Seguidor", purpose: UPSERT_SINGLE)
+  """
   ✨ Insert or update a single `SuperAdmin` into the table, based on the primary key. Returns the key of the newly inserted or existing updated `SuperAdmin`.
   """
   superAdmin_upsert(
@@ -296,6 +323,15 @@ extend type Mutation {
     """
     data: [Rubro_Data!]!
   ): [Rubro_KeyOutput!]! @fdc_generated(from: "Rubro", purpose: UPSERT_MULTIPLE)
+  """
+  ✨ Insert or update `Seguidor` objects into the table, based on the primary key. Returns the key of the newly inserted or existing updated `Seguidor`.
+  """
+  seguidor_upsertMany(
+    """
+    List of data objects to insert or update if it already exists.
+    """
+    data: [Seguidor_Data!]!
+  ): [Seguidor_KeyOutput!]! @fdc_generated(from: "Seguidor", purpose: UPSERT_MULTIPLE)
   """
   ✨ Insert or update `SuperAdmin` objects into the table, based on the primary key. Returns the key of the newly inserted or existing updated `SuperAdmin`.
   """
@@ -462,6 +498,25 @@ extend type Mutation {
     """
     data: Rubro_Data!
   ): Rubro_KeyOutput @fdc_generated(from: "Rubro", purpose: UPDATE_SINGLE)
+  """
+  ✨ Update a single `Seguidor` based on `id`, `key` or `first`, setting columns specified in `data`. Returns the key of the updated `Seguidor` or `null` if not found.
+  """
+  seguidor_update(
+    """
+    The key used to identify the object.
+    """
+    key: Seguidor_Key
+
+    """
+    Fetch the first row based on the filters and ordering.
+    """
+    first: Seguidor_FirstRow
+
+    """
+    Data object containing fields to be updated.
+    """
+    data: Seguidor_Data!
+  ): Seguidor_KeyOutput @fdc_generated(from: "Seguidor", purpose: UPDATE_SINGLE)
   """
   ✨ Update a single `SuperAdmin` based on `id`, `key` or `first`, setting columns specified in `data`. Returns the key of the updated `SuperAdmin` or `null` if not found.
   """
@@ -639,6 +694,25 @@ extend type Mutation {
     data: Rubro_Data!
   ): Int! @fdc_generated(from: "Rubro", purpose: UPDATE_MULTIPLE)
   """
+  ✨ Update `Seguidor` objects matching `where` conditions (or `all`, if true) according to `data`. Returns the number of rows updated.
+  """
+  seguidor_updateMany(
+    """
+    Filter condition to specify which rows to update.
+    """
+    where: Seguidor_Filter
+
+    """
+    Set to true to update all rows.
+    """
+    all: Boolean = false
+
+    """
+    Data object containing fields to update.
+    """
+    data: Seguidor_Data!
+  ): Int! @fdc_generated(from: "Seguidor", purpose: UPDATE_MULTIPLE)
+  """
   ✨ Update `SuperAdmin` objects matching `where` conditions (or `all`, if true) according to `data`. Returns the number of rows updated.
   """
   superAdmin_updateMany(
@@ -805,6 +879,20 @@ extend type Mutation {
     first: Rubro_FirstRow
   ): Rubro_KeyOutput @fdc_generated(from: "Rubro", purpose: DELETE_SINGLE)
   """
+  ✨ Delete a single `Seguidor` based on `id`, `key` or `first` and return its key (or `null` if not found).
+  """
+  seguidor_delete(
+    """
+    The key used to identify the object.
+    """
+    key: Seguidor_Key
+
+    """
+    Fetch the first row based on the filters and ordering.
+    """
+    first: Seguidor_FirstRow
+  ): Seguidor_KeyOutput @fdc_generated(from: "Seguidor", purpose: DELETE_SINGLE)
+  """
   ✨ Delete a single `SuperAdmin` based on `id`, `key` or `first` and return its key (or `null` if not found).
   """
   superAdmin_delete(
@@ -935,6 +1023,20 @@ extend type Mutation {
     """
     all: Boolean = false
   ): Int! @fdc_generated(from: "Rubro", purpose: DELETE_MULTIPLE)
+  """
+  ✨ Delete `Seguidor` objects matching `where` conditions (or `all`, if true). Returns the number of rows deleted.
+  """
+  seguidor_deleteMany(
+    """
+    Filter condition to specify which rows to delete.
+    """
+    where: Seguidor_Filter
+
+    """
+    Set to true to delete all rows.
+    """
+    all: Boolean = false
+  ): Int! @fdc_generated(from: "Seguidor", purpose: DELETE_MULTIPLE)
   """
   ✨ Delete `SuperAdmin` objects matching `where` conditions (or `all`, if true). Returns the number of rows deleted.
   """

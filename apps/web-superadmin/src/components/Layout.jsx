@@ -2,6 +2,8 @@ import { NavLink } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { IconAntologico } from './LogoAntologico';
 import { useTheme } from '../hooks/useTheme';
+import AvisosPush from './AvisosPush';
+import { olvidarEsteNavegador } from '../lib/notificaciones';
 
 const NavIconTenants = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
@@ -49,6 +51,12 @@ const NavIconMiEspacio = () => (
   </svg>
 );
 
+const NavIconNotificaciones = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>
+  </svg>
+);
+
 const NAV = [
   { to: '/tenants',    label: 'Tenants',              icon: NavIconTenants },
   { to: '/planes',     label: 'Planes y Promociones', icon: NavIconPlanes },
@@ -58,6 +66,7 @@ const NAV = [
   { to: '/cupones',    label: 'Cupones',              icon: NavIconCupones },
   { to: '/usuarios',   label: 'Usuarios',             icon: NavIconUsuarios },
   { to: '/terminos',   label: 'Términos y condiciones', icon: NavIconTerminos },
+  { to: '/notificaciones', label: 'Notificaciones',   icon: NavIconNotificaciones },
   { to: '/mi-espacio', label: 'Mi Espacio',           icon: NavIconMiEspacio },
 ];
 
@@ -111,6 +120,12 @@ function ThemeToggleButton({ isDark, onClick, variant = 'default' }) {
 export default function Layout({ children }) {
   const { admin, logout } = useAuth();
   const { isDark, toggle } = useTheme();
+
+  // Antes de salir, este navegador deja de recibir los avisos de esta cuenta.
+  async function cerrarSesion() {
+    await olvidarEsteNavegador(admin?.uid).catch(() => {});
+    logout();
+  }
 
   return (
     <div className="flex h-screen overflow-hidden">
@@ -169,7 +184,7 @@ export default function Layout({ children }) {
             {admin?.email}
           </p>
           <button
-            onClick={logout}
+            onClick={cerrarSesion}
             className="flex items-center gap-2 text-xs font-medium transition-colors"
             style={{ color: 'rgba(239,231,216,0.55)' }}
             onMouseEnter={e => e.currentTarget.style.color = '#EFE7D8'}
@@ -183,6 +198,7 @@ export default function Layout({ children }) {
 
       {/* Contenido */}
       <div className="flex-1 flex flex-col h-screen overflow-hidden">
+        <AvisosPush uid={admin?.uid} />
         <header className="h-12 bg-surface-0 border-b border-border flex items-center px-6 shrink-0">
           <span className="text-xs text-ink-muted">Panel de administración</span>
         </header>

@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useRef, useLayoutEffect, useCallback } fr
 import { useEspacio } from '../context/EspacioContext';
 import * as api from '../services/api';
 import Layout from '../components/Layout';
+import { seguidoresDeMiEspacio } from '../dataconnect-generated';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -273,12 +274,16 @@ export default function Reportes() {
   const [reservas,  setReservas]  = useState([]);
   const [loading,   setLoading]   = useState(true);
   const [period,    setPeriod]    = useState('month');
+  const [seguidores, setSeguidores] = useState(null);
 
   useEffect(() => {
     if (!activeEspacio?.id) return;
     (async () => {
       setLoading(true);
       try {
+        seguidoresDeMiEspacio({ espacioId: activeEspacio.id }, { fetchPolicy: 'SERVER_ONLY' })
+          .then(r => setSeguidores(r.data?.seguidores?.length ?? 0))
+          .catch(() => setSeguidores(null));
         const [ws, wsCancelados, rv] = await Promise.all([
           api.workshops.list(activeEspacio.id),
           api.workshops.list(activeEspacio.id, { estado: 'CANCELADO' }),
@@ -405,11 +410,12 @@ export default function Reportes() {
       ) : (
         <>
           {/* KPIs */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+          <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
             <KpiCard label="Cobrado" value={formatPesosFull(kpis.ingresos)} note="Solo pagos confirmados" />
             <KpiCard label="Reservas" value={kpis.confirmadas} />
             <KpiCard label="Ocupación prom." value={`${kpis.ocupacion}%`} note={isPastView ? 'Talleres realizados' : 'Talleres activos'} />
             <KpiCard label={isPastView ? 'Realizados' : 'Publicados'} value={kpis.publicados} />
+            <KpiCard label="Seguidores" value={seguidores ?? '—'} note="Siguen tu espacio en la app (total)" />
           </div>
 
           {/* Bar chart */}

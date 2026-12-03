@@ -7,6 +7,7 @@ import {
 } from 'recharts';
 import { planes as planesApi, tenants as tenantsApi, usuarios as usuariosApi } from '../services/adminApi';
 import { AntologicoLoaderCream } from '../components/AntologicoLoaderCream';
+import Ayuda from '../components/Ayuda';
 
 function FilterGroup({ label, value, onChange, options }) {
   const containerRef = useRef(null);
@@ -112,7 +113,7 @@ const icons = {
   ),
 };
 
-function StatCard({ label, value, sub, color = 'text-ink', iconColor, icon, iconBg = 'bg-surface-200' }) {
+function StatCard({ label, value, sub, ayuda, color = 'text-ink', iconColor, icon, iconBg = 'bg-surface-200' }) {
   return (
     <div className="bg-surface-100 border border-border rounded-xl p-5 flex gap-4 items-start">
       {icon && (
@@ -122,7 +123,7 @@ function StatCard({ label, value, sub, color = 'text-ink', iconColor, icon, icon
         </div>
       )}
       <div className="min-w-0">
-        <p className="text-xs text-ink-muted mb-0.5">{label}</p>
+        <p className="text-xs text-ink-muted mb-0.5 flex items-center gap-1.5">{label}{ayuda && <Ayuda titulo={label}>{ayuda}</Ayuda>}</p>
         <p className={`font-display text-2xl font-semibold leading-tight ${color}`}>{value}</p>
         {sub && <p className="text-xs text-ink-muted mt-1">{sub}</p>}
       </div>
@@ -228,38 +229,44 @@ export default function Reportes() {
     <div className="flex flex-col gap-8">
       <div>
         <h1 className="font-display text-2xl text-ink">Reportes</h1>
-        <p className="text-sm text-ink-muted mt-0.5">Métricas basadas en planes activos. Los ingresos reales se agregarán al integrar Mercado Pago.</p>
+        <p className="text-sm text-ink-muted mt-0.5">Estimaciones según el plan de cada espacio. Pasá el mouse por los «?» para ver qué mide cada dato.</p>
       </div>
 
       {/* KPIs — 2 cols en móvil, 3 en tablet, 6 en pantalla grande */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
         <StatCard
           label="MRR estimado" value={formatARS(mrr)} sub="Ingresos mensuales"
+          ayuda="MRR es el ingreso mensual recurrente: lo que Antológico cobra por mes en suscripciones. Suma el precio mensual del plan de cada espacio activo con plan. Es una estimación: no descuenta cupones ni distingue a quienes pagan anual."
           color="text-primary" iconColor={CORAL} iconBg="bg-[#E85D4A]/10"
           icon={icons.mrr}
         />
         <StatCard
           label="MRR anualizado" value={formatARS(mrr * 12)} sub="ARR proyectado"
+          ayuda="El MRR multiplicado por 12: cuánto se facturaría en un año si las suscripciones de hoy se mantienen. También se lo llama ARR (ingreso anual recurrente)."
           color="text-success" iconColor={GREEN} iconBg="bg-[#4A9E6B]/10"
           icon={icons.trending}
         />
         <StatCard
           label="Tenants" value={total} sub={`${totalEspacios} espacio${totalEspacios !== 1 ? 's' : ''} en total`}
+          ayuda="Profesionales distintos con cuenta de tenant. Debajo, la cantidad de espacios: cada tenant tiene uno solo."
           iconColor="#5B6FA8" iconBg="bg-[#5B6FA8]/10"
           icon={icons.tenants}
         />
         <StatCard
           label="Espacios activos" value={espaciosActivos} sub={`de ${totalEspacios} totales`}
+          ayuda="Espacios en funcionamiento, es decir, que no fueron dados de baja ni suspendidos."
           iconColor={MUTED} iconBg="bg-surface-200"
           icon={icons.spaces}
         />
         <StatCard
           label="En trial" value={trialing} sub="14 días gratis"
+          ayuda="Espacios sin plan pago asignado: están usando la prueba gratuita de 14 días o todavía no eligieron plan."
           iconColor={OCRE} iconBg="bg-[#B98527]/10"
           icon={icons.trial}
         />
         <StatCard
-          label="Usuarios finales" value={totalUsuarios} sub="Alumnos registrados"
+          label="Usuarios finales" value={totalUsuarios} sub="Alumnos y tenants"
+          ayuda="Todas las cuentas registradas en Antológico: alumnos y tenants. En la página Usuarios podés filtrar para ver solo alumnos o solo tenants."
           iconColor="#7A6FA8" iconBg="bg-[#7A6FA8]/10"
           icon={icons.users}
         />
@@ -271,7 +278,7 @@ export default function Reportes() {
         <div className="bg-surface-100 border border-border rounded-xl p-5">
           <div className="flex items-start justify-between gap-3 mb-5">
             <div>
-              <h2 className="font-semibold text-sm text-ink mb-0.5">Nuevos tenants por mes</h2>
+              <h2 className="font-semibold text-sm text-ink mb-0.5 flex items-center gap-1.5">Nuevos tenants por mes<Ayuda titulo="Nuevos tenants por mes">Espacios creados cada mes. Con los botones elegís cuántos meses ver.</Ayuda></h2>
               <p className="text-xs text-ink-muted">Registros en los últimos {meses} meses</p>
             </div>
             <FilterGroup
@@ -312,7 +319,7 @@ export default function Reportes() {
           const totalPie   = distPlanes.reduce((s, d) => s + d.count, 0);
           return (
             <div className="bg-surface-100 border border-border rounded-xl p-5">
-              <h2 className="font-semibold text-sm text-ink mb-1">Distribución por plan</h2>
+              <h2 className="font-semibold text-sm text-ink mb-1 flex items-center gap-1.5">Distribución por plan<Ayuda titulo="Distribución por plan">Cuántos espacios tiene cada plan. «Sin plan» son los que están en prueba o todavía no eligieron uno.</Ayuda></h2>
               <p className="text-xs text-ink-muted mb-5">Tenants por plan activo</p>
               <div className="flex flex-col sm:flex-row items-center gap-6">
                 <div className="relative shrink-0" style={{ width: 180, height: 180 }}>
@@ -379,7 +386,7 @@ export default function Reportes() {
 
       {/* MRR por plan — barra ancho completo */}
       <div className="bg-surface-100 border border-border rounded-xl p-5">
-        <h2 className="font-semibold text-sm text-ink mb-4">MRR por plan</h2>
+        <h2 className="font-semibold text-sm text-ink mb-4 flex items-center gap-1.5">MRR por plan<Ayuda titulo="MRR por plan">Cuánto aporta cada plan al MRR: su precio mensual por la cantidad de espacios activos que lo tienen.</Ayuda></h2>
         <ResponsiveContainer width="100%" height={200}>
           <BarChart data={distPlanes.filter(d => d.mrr > 0)} barSize={48}>
             <CartesianGrid strokeDasharray="3 3" stroke="#E5DDD0" vertical={false} />

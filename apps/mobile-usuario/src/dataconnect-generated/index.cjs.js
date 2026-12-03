@@ -1,12 +1,5 @@
 const { queryRef, executeQuery, validateArgsWithOptions, mutationRef, executeMutation, validateArgs } = require('firebase/data-connect');
 
-const EstadoDominio = {
-  PENDIENTE: "PENDIENTE",
-  ACTIVO: "ACTIVO",
-  ERROR: "ERROR",
-}
-exports.EstadoDominio = EstadoDominio;
-
 const EstadoEspacio = {
   ACTIVO: "ACTIVO",
   SUSPENDIDO: "SUSPENDIDO",
@@ -53,6 +46,34 @@ const MetodoPago = {
   MERCADO_PAGO: "MERCADO_PAGO",
 }
 exports.MetodoPago = MetodoPago;
+
+const Provincia = {
+  BUENOS_AIRES: "BUENOS_AIRES",
+  CABA: "CABA",
+  CATAMARCA: "CATAMARCA",
+  CHACO: "CHACO",
+  CHUBUT: "CHUBUT",
+  CORDOBA: "CORDOBA",
+  CORRIENTES: "CORRIENTES",
+  ENTRE_RIOS: "ENTRE_RIOS",
+  FORMOSA: "FORMOSA",
+  JUJUY: "JUJUY",
+  LA_PAMPA: "LA_PAMPA",
+  LA_RIOJA: "LA_RIOJA",
+  MENDOZA: "MENDOZA",
+  MISIONES: "MISIONES",
+  NEUQUEN: "NEUQUEN",
+  RIO_NEGRO: "RIO_NEGRO",
+  SALTA: "SALTA",
+  SAN_JUAN: "SAN_JUAN",
+  SAN_LUIS: "SAN_LUIS",
+  SANTA_CRUZ: "SANTA_CRUZ",
+  SANTA_FE: "SANTA_FE",
+  SANTIAGO_DEL_ESTERO: "SANTIAGO_DEL_ESTERO",
+  TIERRA_DEL_FUEGO: "TIERRA_DEL_FUEGO",
+  TUCUMAN: "TUCUMAN",
+}
+exports.Provincia = Provincia;
 
 const TipoWorkshop = {
   WORKSHOP: "WORKSHOP",
@@ -517,6 +538,62 @@ exports.adminFusionarUsuario = function adminFusionarUsuario(dcOrVars, vars) {
 }
 ;
 
+const seguirEspacioRef = (dcOrVars, vars) => {
+  const { dc: dcInstance, vars: inputVars} = validateArgs(connectorConfig, dcOrVars, vars, true);
+  dcInstance._useGeneratedSdk();
+  return mutationRef(dcInstance, 'SeguirEspacio', inputVars);
+}
+seguirEspacioRef.operationName = 'SeguirEspacio';
+exports.seguirEspacioRef = seguirEspacioRef;
+
+exports.seguirEspacio = function seguirEspacio(dcOrVars, vars) {
+  const { dc: dcInstance, vars: inputVars } = validateArgs(connectorConfig, dcOrVars, vars, true);
+  return executeMutation(seguirEspacioRef(dcInstance, inputVars));
+}
+;
+
+const importarSeguidoRef = (dcOrVars, vars) => {
+  const { dc: dcInstance, vars: inputVars} = validateArgs(connectorConfig, dcOrVars, vars, true);
+  dcInstance._useGeneratedSdk();
+  return mutationRef(dcInstance, 'ImportarSeguido', inputVars);
+}
+importarSeguidoRef.operationName = 'ImportarSeguido';
+exports.importarSeguidoRef = importarSeguidoRef;
+
+exports.importarSeguido = function importarSeguido(dcOrVars, vars) {
+  const { dc: dcInstance, vars: inputVars } = validateArgs(connectorConfig, dcOrVars, vars, true);
+  return executeMutation(importarSeguidoRef(dcInstance, inputVars));
+}
+;
+
+const dejarDeSeguirEspacioRef = (dcOrVars, vars) => {
+  const { dc: dcInstance, vars: inputVars} = validateArgs(connectorConfig, dcOrVars, vars, true);
+  dcInstance._useGeneratedSdk();
+  return mutationRef(dcInstance, 'DejarDeSeguirEspacio', inputVars);
+}
+dejarDeSeguirEspacioRef.operationName = 'DejarDeSeguirEspacio';
+exports.dejarDeSeguirEspacioRef = dejarDeSeguirEspacioRef;
+
+exports.dejarDeSeguirEspacio = function dejarDeSeguirEspacio(dcOrVars, vars) {
+  const { dc: dcInstance, vars: inputVars } = validateArgs(connectorConfig, dcOrVars, vars, true);
+  return executeMutation(dejarDeSeguirEspacioRef(dcInstance, inputVars));
+}
+;
+
+const detectarProvinciaEspacioRef = (dcOrVars, vars) => {
+  const { dc: dcInstance, vars: inputVars} = validateArgs(connectorConfig, dcOrVars, vars, true);
+  dcInstance._useGeneratedSdk();
+  return mutationRef(dcInstance, 'DetectarProvinciaEspacio', inputVars);
+}
+detectarProvinciaEspacioRef.operationName = 'DetectarProvinciaEspacio';
+exports.detectarProvinciaEspacioRef = detectarProvinciaEspacioRef;
+
+exports.detectarProvinciaEspacio = function detectarProvinciaEspacio(dcOrVars, vars) {
+  const { dc: dcInstance, vars: inputVars } = validateArgs(connectorConfig, dcOrVars, vars, true);
+  return executeMutation(detectarProvinciaEspacioRef(dcInstance, inputVars));
+}
+;
+
 const listReservasByEspacioRef = (dcOrVars, vars) => {
   const { dc: dcInstance, vars: inputVars} = validateArgs(connectorConfig, dcOrVars, vars, true);
   dcInstance._useGeneratedSdk();
@@ -919,5 +996,35 @@ exports.adminListPlanesSql = function adminListPlanesSql(dcOrOptions, options) {
   
   const { dc: dcInstance, vars: inputVars, options: inputOpts } = validateArgsWithOptions(connectorConfig, dcOrOptions, options, undefined,false, false);
   return executeQuery(adminListPlanesSqlRef(dcInstance, inputVars), inputOpts && { fetchPolicy: inputOpts.fetchPolicy });
+}
+;
+
+const misSeguidosRef = (dc) => {
+  const { dc: dcInstance} = validateArgs(connectorConfig, dc, undefined);
+  dcInstance._useGeneratedSdk();
+  return queryRef(dcInstance, 'MisSeguidos');
+}
+misSeguidosRef.operationName = 'MisSeguidos';
+exports.misSeguidosRef = misSeguidosRef;
+
+exports.misSeguidos = function misSeguidos(dcOrOptions, options) {
+  
+  const { dc: dcInstance, vars: inputVars, options: inputOpts } = validateArgsWithOptions(connectorConfig, dcOrOptions, options, undefined,false, false);
+  return executeQuery(misSeguidosRef(dcInstance, inputVars), inputOpts && { fetchPolicy: inputOpts.fetchPolicy });
+}
+;
+
+const seguidoresDeMiEspacioRef = (dcOrVars, vars) => {
+  const { dc: dcInstance, vars: inputVars} = validateArgs(connectorConfig, dcOrVars, vars, true);
+  dcInstance._useGeneratedSdk();
+  return queryRef(dcInstance, 'SeguidoresDeMiEspacio', inputVars);
+}
+seguidoresDeMiEspacioRef.operationName = 'SeguidoresDeMiEspacio';
+exports.seguidoresDeMiEspacioRef = seguidoresDeMiEspacioRef;
+
+exports.seguidoresDeMiEspacio = function seguidoresDeMiEspacio(dcOrVars, varsOrOptions, options) {
+  
+  const { dc: dcInstance, vars: inputVars, options: inputOpts } = validateArgsWithOptions(connectorConfig, dcOrVars, varsOrOptions, options, true, true);
+  return executeQuery(seguidoresDeMiEspacioRef(dcInstance, inputVars), inputOpts && { fetchPolicy: inputOpts.fetchPolicy });
 }
 ;

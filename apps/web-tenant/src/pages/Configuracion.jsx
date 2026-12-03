@@ -14,7 +14,12 @@ import { SOCIAL_NETWORKS, SocialIcon, SocialIconsRow, stripPrefix, addPrefix } f
 import { IconAntologico } from '../components/LogoAntologico';
 import FloatingSave from '../components/FloatingSave';
 import { usePlanes, precioConPeriodo, proximaRenovacion, proximaRenovacionDesde, formatFechaLarga, sqlDePlan, planDeSql } from '../hooks/usePlanes';
-import { listPlanes as listSqlPlanes } from '../dataconnect-generated';
+import { listPlanes as listSqlPlanes, seguidoresDeMiEspacio } from '../dataconnect-generated';
+import {
+  TIPOS_TENANT, notificacionesSoportadas, permisoActual, activadoEnEsteNavegador,
+  activarEnEsteNavegador, desactivarEnEsteNavegador, escucharPreferencias, guardarPreferencias,
+} from '../lib/notificaciones';
+import { sonarAviso } from '../lib/sonido';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -201,6 +206,7 @@ const TABS = [
   { key: 'tyc',         label: 'Términos y condiciones' },
   { key: 'cobros',      label: 'Mis Cobros' },
   { key: 'suscripcion', label: 'Suscripción' },
+  { key: 'notificaciones', label: 'Notificaciones' },
 ];
 
 const MP_WORKER_URL = 'https://antologico-mp.franriv2388.workers.dev';
@@ -2727,6 +2733,128 @@ function TabSuscripcion({ espacio, espacios, refresh }) {
   );
 }
 
+// ── Tab: Notificaciones ──────────────────────────────────────────────────────
+
+function TabNotificaciones({ espacio }) {
+  const { user } = useAuth();
+  const uid = user?.uid;
+  const [soportado, setSoportado] = useState(null);
+  const [permiso, setPermiso] = useState(permisoActual());
+  const [activo, setActivo] = useState(() => activadoEnEsteNavegador(uid));
+  const [ocupado, setOcupado] = useState(false);
+  const [prefs, setPrefs] = useState(null);
+  const [error, setError] = useState('');
+  const [seguidores, setSeguidores] = useState(null);
+
+  useEffect(() => { notificacionesSoportadas().then(setSoportado); }, []);
+  useEffect(() => (uid ? escucharPreferencias(uid, setPrefs) : undefined), [uid]);
+  useEffect(() => {
+    seguidoresDeMiEspacio({ espacioId: espacio.id }, { fetchPolicy: 'SERVER_ONLY' })
+      .then(r => setSeguidores(r.data?.seguidores?.length ?? 0))
+      .catch(() => setSeguidores(null));
+  }, [espacio.id]);
+
+  const valor = (k) => prefs?.[k] !== false;
+  const todasActivas = TIPOS_TENANT.every(t => valor(t.key));
+
+  async function guardar(cambios) {
+    const nuevas = { ...(prefs || {}), ...cambios };
+    setPrefs(nuevas);
+    setError('');
+    try { await guardarPreferencias(uid, nuevas); }
+    catch { setError('No se pudo guardar. Probá de nuevo.'); }
+  }
+
+  async function activarNavegador() {
+    setOcupado(true); setError('');
+    try {
+      const r = await activarEnEsteNavegador(uid);
+      setPermiso(permisoActual());
+      setActivo(r === 'granted');
+      if (r === 'error') setError('No se pudo activar en este navegador. Probá de nuevo en unos minutos.');
+    } catch (e) {
+      console.warn('[notificaciones]', e);
+      setError('No se pudo activar en este navegador. Probá de nuevo en unos minutos.');
+    }
+    setOcupado(false);
+  }
+
+  async function desactivarNavegador() {
+    setOcupado(true); setError('');
+    try { await desactivarEnEsteNavegador(uid); } catch { /* sigue desactivado localmente */ }
+    setActivo(false);
+    setOcupado(false);
+  }
+
+  let estado;
+  if (soportado === false) estado = 'Este navegador no admite notificaciones. Probá con Chrome, Edge o Firefox actualizados.';
+  else if (permiso === 'denied') estado = 'Las notificaciones están bloqueadas para antologico.app. Habilitalas desde el candado de la barra de direcciones y volvé a esta pestaña.';
+  else if (activo) estado = 'Activadas en este navegador. Te llegan aunque el panel esté cerrado.';
+  else estado = 'Desactivadas en este navegador.';
+
+  return (
+    <div className="flex flex-col gap-6">
+      <section className="p-5 bg-surface-0 border border-border rounded-xl">
+        <h2 className="font-display text-lg text-ink mb-1">Este navegador</h2>
+        <p className="text-sm text-ink-muted mb-4">{estado}</p>
+        {soportado && permiso !== 'denied' && (
+          activo ? (
+            <button onClick={desactivarNavegador} disabled={ocupado}
+              className="px-4 py-2 text-sm font-medium text-ink border border-border rounded-md hover:bg-surface-200 disabled:opacity-50">
+              {ocupado ? 'Procesando…' : 'Desactivar en este navegador'}
+            </button>
+          ) : (
+            <button onClick={activarNavegador} disabled={ocupado}
+              className="px-4 py-2 text-sm font-semibold text-white bg-primary hover:bg-primary/90 rounded-md disabled:opacity-50">
+              {ocupado ? 'Activando…' : 'Activar en este navegador'}
+            </button>
+          )
+        )}
+      </section>
+
+      <section className="p-5 bg-surface-0 border border-border rounded-xl">
+        <div className="flex items-start justify-between gap-4 pb-4 mb-1 border-b border-border">
+          <div>
+            <h2 className="font-display text-lg text-ink mb-1">Qué querés recibir</h2>
+            <p className="text-sm text-ink-muted">Se aplica a todos los navegadores donde las activaste.</p>
+          </div>
+          <label className="flex items-center gap-2 text-sm font-medium text-ink shrink-0">
+            Todas
+            <Toggle checked={todasActivas} disabled={!prefs}
+              onChange={v => guardar(Object.fromEntries(TIPOS_TENANT.map(t => [t.key, v])))} />
+          </label>
+        </div>
+        {TIPOS_TENANT.map(t => (
+          <div key={t.key} className="flex items-center justify-between gap-4 py-3 border-b border-border last:border-b-0">
+            <div>
+              <p className="text-sm font-medium text-ink">{t.label}</p>
+              <p className="text-xs text-ink-muted">{t.hint}</p>
+            </div>
+            <Toggle checked={valor(t.key)} disabled={!prefs} onChange={v => guardar({ [t.key]: v })} />
+          </div>
+        ))}
+        <div className="flex items-center justify-between gap-4 pt-4 mt-1 border-t border-border">
+          <div>
+            <p className="text-sm font-medium text-ink">Sonido</p>
+            <p className="text-xs text-ink-muted">Un aviso sonoro suave al llegar cada notificación.</p>
+          </div>
+          <div className="flex items-center gap-3">
+            <button type="button" onClick={sonarAviso} className="text-xs text-primary hover:underline">Probar</button>
+            <Toggle checked={valor('sonido')} disabled={!prefs} onChange={v => guardar({ sonido: v })} />
+          </div>
+        </div>
+        {error && <p className="mt-3 text-xs text-danger">{error}</p>}
+      </section>
+
+      {seguidores != null && (
+        <p className="text-sm text-ink-muted">
+          Tu espacio tiene <span className="font-mono text-ink">{seguidores}</span> {seguidores === 1 ? 'seguidor' : 'seguidores'} en la app.
+        </p>
+      )}
+    </div>
+  );
+}
+
 // ── Root ──────────────────────────────────────────────────────────────────────
 
 export default function Configuracion() {
@@ -2735,6 +2863,7 @@ export default function Configuracion() {
     const params = new URLSearchParams(window.location.search);
     if (params.get('mp')) return 'cobros';
     if (params.get('sub_ref') || params.get('tab') === 'suscripcion') return 'suscripcion';
+    if (params.get('tab') === 'notificaciones') return 'notificaciones';
     return sessionStorage.getItem('config_tab') || 'espacio';
   });
 
@@ -2775,6 +2904,7 @@ export default function Configuracion() {
         {tab === 'tyc'         && <TabTerminos    espacio={activeEspacio} refresh={refresh} />}
         {tab === 'cobros'      && <TabCobros      espacio={activeEspacio} refresh={refresh} />}
         {tab === 'suscripcion' && <TabSuscripcion espacio={activeEspacio} espacios={espacios} refresh={refresh} />}
+        {tab === 'notificaciones' && <TabNotificaciones espacio={activeEspacio} />}
       </div>
     </Layout>
   );

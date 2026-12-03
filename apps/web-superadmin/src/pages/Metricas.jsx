@@ -5,8 +5,9 @@ import {
   PieChart, Pie, Cell,
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from 'recharts';
-import { tenants as tenantsApi, metricas as metricasApi, usuarios as usuariosApi } from '../services/adminApi';
+import { tenants as tenantsApi, metricas as metricasApi, usuarios as usuariosApi, escucharConectados } from '../services/adminApi';
 import ArgentinaMap from '../components/ArgentinaMap';
+import Ayuda from '../components/Ayuda';
 import { AntologicoLoaderCream } from '../components/AntologicoLoaderCream';
 
 const CORAL = '#E85D4A';
@@ -49,7 +50,7 @@ const CustomTooltip = ({ active, payload, label, formatter }) => {
   );
 };
 
-function StatCard({ label, value, sub, color = 'text-ink', iconColor, icon, iconBg = 'bg-surface-200' }) {
+function StatCard({ label, value, sub, ayuda, color = 'text-ink', iconColor, icon, iconBg = 'bg-surface-200' }) {
   return (
     <div className="bg-surface-100 border border-border rounded-xl p-5 flex gap-4 items-start">
       {icon && (
@@ -58,7 +59,7 @@ function StatCard({ label, value, sub, color = 'text-ink', iconColor, icon, icon
         </div>
       )}
       <div className="min-w-0">
-        <p className="text-xs text-ink-muted mb-0.5">{label}</p>
+        <p className="text-xs text-ink-muted mb-0.5 flex items-center gap-1.5">{label}{ayuda && <Ayuda titulo={label}>{ayuda}</Ayuda>}</p>
         <p className={`font-display text-2xl font-semibold leading-tight ${color}`}>{value}</p>
         {sub && <p className="text-xs text-ink-muted mt-1">{sub}</p>}
       </div>
@@ -103,6 +104,9 @@ const icons = {
 export default function Metricas() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [conectados, setConectados] = useState([]);
+
+  useEffect(() => escucharConectados(setConectados), []);
 
   useEffect(() => {
     Promise.all([
@@ -113,12 +117,14 @@ export default function Metricas() {
     ]).then(([tenantsList, workshopsList, reservasList, totalUsuarios]) => {
 
       // ── KPIs ──────────────────────────────────────────────────────
-      const totalReservas  = reservasList.length;
+      const activas        = reservasList.filter(r => r.estado !== 'CANCELADA');
+      const totalReservas  = activas.length;
+      const canceladas     = reservasList.length - activas.length;
       const totalWorkshops = workshopsList.length;
       const wsActivos      = workshopsList.filter(w => w.estado !== 'CANCELADO').length;
 
-      const revenue = reservasList.reduce((sum, r) => {
-        if (r.metodoPago === 'MERCADO_PAGO') {
+      const revenue = activas.reduce((sum, r) => {
+        if (r.metodoPago === 'MERCADO_PAGO' && r.estadoPago === 'PAGADO') {
           const ws = workshopsList.find(w => w.id === r.workshopId);
           return sum + (ws?.precio ?? 0);
         }
@@ -165,7 +171,7 @@ export default function Metricas() {
 
       // ── Métodos de pago ───────────────────────────────────────────
       const metodoMap = {};
-      reservasList.forEach(r => {
+      activas.forEach(r => {
         const m = r.metodoPago || 'Sin especificar';
         metodoMap[m] = (metodoMap[m] || 0) + 1;
       });
@@ -181,7 +187,7 @@ export default function Metricas() {
 
       // ── Top workshops por reservas ────────────────────────────────
       const wsCounts = {};
-      reservasList.forEach(r => { wsCounts[r.workshopId] = (wsCounts[r.workshopId] || 0) + 1; });
+      activas.forEach(r => { wsCounts[r.workshopId] = (wsCounts[r.workshopId] || 0) + 1; });
       const topWorkshops = Object.entries(wsCounts)
         .map(([id, count]) => {
           const ws = workshopsList.find(w => w.id === id);
@@ -197,7 +203,7 @@ export default function Metricas() {
         if (!espAct[w.espacioId]) espAct[w.espacioId] = { workshops: 0, reservas: 0 };
         espAct[w.espacioId].workshops++;
       });
-      reservasList.forEach(r => {
+      activas.forEach(r => {
         const ws = workshopsList.find(w => w.id === r.workshopId);
         if (ws && espAct[ws.espacioId]) espAct[ws.espacioId].reservas++;
       });
@@ -210,7 +216,7 @@ export default function Metricas() {
         .slice(0, 6);
 
       setData({
-        totalReservas, totalWorkshops, wsActivos, revenue, totalUsuarios,
+        totalReservas, canceladas, totalWorkshops, wsActivos, revenue, totalUsuarios,
         tasaOcupacion, totalCupos, cuposOcupados,
         porMes, ultimos14, metodos, topWorkshops, topEspacios,
         tenantsList,
@@ -225,7 +231,7 @@ export default function Metricas() {
   );
 
   const {
-    totalReservas, totalWorkshops, wsActivos, revenue, totalUsuarios,
+    totalReservas, canceladas, totalWorkshops, wsActivos, revenue, totalUsuarios,
     tasaOcupacion, totalCupos, cuposOcupados,
     porMes, ultimos14, metodos, topWorkshops, topEspacios, tenantsList,
   } = data;
@@ -245,24 +251,30 @@ export default function Metricas() {
 
       {/* KPIs */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-        <StatCard label="Reservas totales" value={totalReservas} sub="Todas las reservas"
+        <StatCard label="Reservas totales" value={totalReservas} sub={canceladas > 0 ? `Sin contar ${canceladas} cancelada${canceladas !== 1 ? 's' : ''}` : 'Reservas activas'}
+          ayuda="Lugares reservados por alumnos en todos los espacios. No cuenta las reservas canceladas."
           color="text-primary" iconColor={CORAL} iconBg="bg-[#E85D4A]/10" icon={icons.reserva} />
         <StatCard label="Workshops" value={totalWorkshops} sub={`${wsActivos} activos`}
+          ayuda="Talleres creados por todos los tenants, incluidos borradores, ocultos y cancelados. «Activos» son los que no están cancelados."
           iconColor={BLUE} iconBg="bg-[#5B6FA8]/10" icon={icons.workshop} />
         <StatCard label="Ingresos MP" value={formatARS(revenue)} sub="Pagos confirmados"
+          ayuda="Suma del precio de cada lugar pagado con Mercado Pago y aprobado, en reservas no canceladas. Es lo que cobran los tenants por sus talleres, no un ingreso de Antológico. No incluye efectivo."
           color="text-success" iconColor={GREEN} iconBg="bg-[#4A9E6B]/10" icon={icons.revenue} />
-        <StatCard label="Usuarios" value={totalUsuarios} sub="Alumnos registrados"
+        <StatCard label="Usuarios" value={totalUsuarios} sub="Alumnos y tenants"
+          ayuda="Todas las cuentas registradas en Antológico: alumnos y tenants. En la página Usuarios podés filtrar para ver solo alumnos o solo tenants."
           iconColor={PURPLE} iconBg="bg-[#7A6FA8]/10" icon={icons.users} />
         <StatCard label="Ocupación" value={`${tasaOcupacion}%`} sub={`${cuposOcupados}/${totalCupos} cupos`}
+          ayuda="Cupos ocupados sobre cupos totales, sumando todos los talleres de la plataforma, también los que ya se realizaron."
           iconColor={OCRE} iconBg="bg-[#B98527]/10" icon={icons.cupo} />
         <StatCard label="Métodos de pago" value={metodos.length} sub={metodos[0] ? `Más usado: ${metodos[0].nombre}` : '—'}
+          ayuda="Cuántos medios de pago distintos usaron los alumnos en sus reservas activas (efectivo, Mercado Pago) y cuál es el más elegido."
           iconColor={MUTED} iconBg="bg-surface-200" icon={icons.pago} />
       </div>
 
       {/* Reservas últimos 14 días + Métodos de pago */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 bg-surface-100 border border-border rounded-xl p-5">
-          <h2 className="font-semibold text-sm text-ink mb-1">Reservas — últimos 14 días</h2>
+          <h2 className="font-semibold text-sm text-ink mb-1 flex items-center gap-1.5">Reservas — últimos 14 días<Ayuda titulo="Reservas — últimos 14 días">Reservas hechas cada día en las últimas dos semanas, según el día en que se hicieron. Incluye las que después se cancelaron.</Ayuda></h2>
           <p className="text-xs text-ink-muted mb-5">Reservas diarias en la plataforma</p>
           <ResponsiveContainer width="100%" height={200}>
             <AreaChart data={ultimos14} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
@@ -285,7 +297,7 @@ export default function Metricas() {
 
         {/* Métodos de pago — donut */}
         <div className="bg-surface-100 border border-border rounded-xl p-5">
-          <h2 className="font-semibold text-sm text-ink mb-1">Métodos de pago</h2>
+          <h2 className="font-semibold text-sm text-ink mb-1 flex items-center gap-1.5">Métodos de pago<Ayuda titulo="Métodos de pago">Cómo se reparten las reservas activas entre efectivo y Mercado Pago. En el centro, el total de reservas activas.</Ayuda></h2>
           <p className="text-xs text-ink-muted mb-5">Distribución de reservas</p>
           {metodos.length > 0 ? (
             <div className="flex flex-col items-center gap-4">
@@ -329,7 +341,7 @@ export default function Metricas() {
 
       {/* Actividad por mes: reservas + workshops */}
       <div className="bg-surface-100 border border-border rounded-xl p-5">
-        <h2 className="font-semibold text-sm text-ink mb-1">Actividad mensual</h2>
+        <h2 className="font-semibold text-sm text-ink mb-1 flex items-center gap-1.5">Actividad mensual<Ayuda titulo="Actividad mensual">Por mes, en los últimos 6 meses: talleres creados (azul) y reservas hechas (coral).</Ayuda></h2>
         <p className="text-xs text-ink-muted mb-5">Workshops creados y reservas por mes (últimos 6 meses)</p>
         <ResponsiveContainer width="100%" height={220}>
           <BarChart data={porMes} barGap={4} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
@@ -349,7 +361,7 @@ export default function Metricas() {
 
       {/* Top workshops */}
       <div className="bg-surface-100 border border-border rounded-xl p-5">
-        <h2 className="font-semibold text-sm text-ink mb-4">Top workshops por reservas</h2>
+        <h2 className="font-semibold text-sm text-ink mb-4 flex items-center gap-1.5">Top workshops por reservas<Ayuda titulo="Top workshops por reservas">Los 8 talleres con más reservas activas, con el espacio al que pertenecen.</Ayuda></h2>
         {topWorkshops.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3">
             {topWorkshops.map((w, i) => {
@@ -379,14 +391,14 @@ export default function Metricas() {
       {/* Mapa geográfico + top espacios */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="bg-surface-100 border border-border rounded-xl p-5">
-          <h2 className="font-semibold text-sm text-ink mb-1">Distribución geográfica</h2>
-          <p className="text-xs text-ink-muted mb-4">Ubicación de tenants al registrarse (por IP)</p>
-          <ArgentinaMap data={tenantsList} />
+          <h2 className="font-semibold text-sm text-ink mb-1 flex items-center gap-1.5">Distribución geográfica<Ayuda titulo="Distribución geográfica">En vivo: tenants con el panel abierto ahora, según dónde están conectados (cada punto late). Registros: provincia donde se registró cada tenant, tomada de su conexión la primera vez que usó el panel; no cambia si después viaja.</Ayuda></h2>
+          <p className="text-xs text-ink-muted mb-4">Tenants conectados ahora y provincia de registro</p>
+          <ArgentinaMap data={tenantsList} conectados={conectados} />
         </div>
 
         {/* Top espacios */}
         <div className="bg-surface-100 border border-border rounded-xl p-5">
-          <h2 className="font-semibold text-sm text-ink mb-4">Top espacios por actividad</h2>
+          <h2 className="font-semibold text-sm text-ink mb-4 flex items-center gap-1.5">Top espacios por actividad<Ayuda titulo="Top espacios por actividad">Espacios ordenados por talleres creados más reservas activas recibidas. La barra separa talleres (azul) de reservas (coral).</Ayuda></h2>
           {topEspacios.length > 0 ? (
             <div className="flex flex-col gap-3">
               {topEspacios.map((e, i) => {

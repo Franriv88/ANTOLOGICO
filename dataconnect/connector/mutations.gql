@@ -579,6 +579,9 @@ mutation AdminDeleteEspacio($id: UUID!) @auth(expr: "auth.token.admin == true") 
       ),
       del_dominio AS (
         DELETE FROM dominios WHERE espacio_id = $1
+      ),
+      del_seguidores AS (
+        DELETE FROM seguidores WHERE espacio_id = $1
       )
       DELETE FROM espacios WHERE id = $1
     """
@@ -956,5 +959,39 @@ mutation AdminFusionarUsuario($viejo: String!, $nuevo: String!) @auth(level: NO_
   borrado: _execute(
     sql: """DELETE FROM usuarios WHERE uid = $1::text AND NOT EXISTS (SELECT 1 FROM reservas WHERE usuario_uid = $1::text)"""
     params: [$viejo]
+  )
+}
+
+# ─── Seguidores (app mobile) ────────────────────────────────────────────────
+
+# El alumno sigue un espacio. La función notifNuevoSeguidor avisa al tenant
+# (una sola vez por alumno y espacio).
+mutation SeguirEspacio($espacioId: UUID!) @auth(level: USER) @transaction {
+  query @redact {
+    espacio(id: $espacioId) @check(expr: "this != null", message: "Espacio no encontrado") { id }
+  }
+  seguidor_upsert(data: { usuarioUid_expr: "auth.uid", espacioId: $espacioId })
+}
+
+# Sube un seguimiento guardado en el teléfono antes de que existiera esta tabla.
+# Es otra operación a propósito: no dispara el aviso de nuevo seguidor.
+mutation ImportarSeguido($espacioId: UUID!) @auth(level: USER) @transaction {
+  query @redact {
+    espacio(id: $espacioId) @check(expr: "this != null", message: "Espacio no encontrado") { id }
+  }
+  seguidor_upsert(data: { usuarioUid_expr: "auth.uid", espacioId: $espacioId })
+}
+
+mutation DejarDeSeguirEspacio($espacioId: UUID!) @auth(level: USER) {
+  seguidor_delete(key: { usuarioUid_expr: "auth.uid", espacioId: $espacioId })
+}
+
+# ─── Provincia del tenant (mapa del Súper Admin) ─────────────────────────────
+# Provincia de registro, deducida de la conexión (IP). Se guarda una sola vez:
+# si ya hay una, no se toca (un viaje posterior no la cambia).
+mutation DetectarProvinciaEspacio($id: UUID!, $provincia: Provincia!) @auth(expr: "auth != null && auth.token.email_verified == true && (has(auth.token.tyc_t) || (has(auth.token.admin) && auth.token.admin == true))") {
+  espacio_updateMany(
+    where: { id: { eq: $id }, profesionalUid: { eq_expr: "auth.uid" }, provincia: { isNull: true } }
+    data: { provincia: $provincia }
   )
 }

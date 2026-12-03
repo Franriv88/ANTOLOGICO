@@ -10,6 +10,7 @@ import { useAuth } from '../context/AuthContext';
 import { LogoAntologico } from '../components/LogoAntologico';
 import { QRIcon } from '../components/Icons';
 import * as api from '../services/api';
+import { listarSeguidos } from '../lib/seguidos';
 
 const FOLLOWS_KEY = '@antologico_follows';
 
@@ -105,7 +106,7 @@ export default function InicioScreen({ navigation }) {
   const firstName = user?.displayName?.split(' ')[0] || 'Usuario';
 
   const loadFollows = useCallback(async () => {
-    const ids = await getFollows(user?.uid);
+    const ids = await listarSeguidos(user?.uid);
     setFollows(ids);
     if (ids.length) {
       try {

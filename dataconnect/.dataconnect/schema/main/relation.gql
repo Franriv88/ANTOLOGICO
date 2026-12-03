@@ -156,6 +156,15 @@ extend type Espacio {
   """
   _count: Int! @fdc_generated(from: "Espacio.", purpose: QUERY_COUNT)
   """
+  ✨ Count the number of rows in the `Espacio` table where the `bloqueado` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  bloqueado_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Espacio.bloqueado", purpose: QUERY_COUNT)
+  """
   ✨ Count the number of rows in the `Espacio` table where the `brandColors` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
   """
   brandColors_count(
@@ -183,6 +192,15 @@ extend type Espacio {
     distinct: Boolean = false
   ): Int! @fdc_generated(from: "Espacio.cancelacionPendiente", purpose: QUERY_COUNT)
   """
+  ✨ Count the number of rows in the `Espacio` table where the `cobros` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  cobros_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Espacio.cobros", purpose: QUERY_COUNT)
+  """
   ✨ Count the number of rows in the `Espacio` table where the `createdAt` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
   """
   createdAt_count(
@@ -191,6 +209,33 @@ extend type Espacio {
     """
     distinct: Boolean = false
   ): Int! @fdc_generated(from: "Espacio.createdAt", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Espacio` table where the `cuponAplicado` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  cuponAplicado_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Espacio.cuponAplicado", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Espacio` table where the `direcciones` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  direcciones_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Espacio.direcciones", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Espacio` table where the `downgradePendiente` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  downgradePendiente_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Espacio.downgradePendiente", purpose: QUERY_COUNT)
   """
   ✨ Count the number of rows in the `Espacio` table where the `estado` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
   """
@@ -209,6 +254,33 @@ extend type Espacio {
     """
     distinct: Boolean = false
   ): Int! @fdc_generated(from: "Espacio.id", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Espacio` table where the `isSuperAdmin` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  isSuperAdmin_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Espacio.isSuperAdmin", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Espacio` table where the `logoPosition` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  logoPosition_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Espacio.logoPosition", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Espacio` table where the `logoScale` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  logoScale_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Espacio.logoScale", purpose: QUERY_COUNT)
   """
   ✨ Count the number of rows in the `Espacio` table where the `logoShape` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
   """
@@ -237,6 +309,15 @@ extend type Espacio {
     distinct: Boolean = false
   ): Int! @fdc_generated(from: "Espacio.metodoPagoToken", purpose: QUERY_COUNT)
   """
+  ✨ Count the number of rows in the `Espacio` table where the `mpPreapprovalId` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  mpPreapprovalId_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Espacio.mpPreapprovalId", purpose: QUERY_COUNT)
+  """
   ✨ Count the number of rows in the `Espacio` table where the `nombre` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
   """
   nombre_count(
@@ -245,6 +326,15 @@ extend type Espacio {
     """
     distinct: Boolean = false
   ): Int! @fdc_generated(from: "Espacio.nombre", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Espacio` table where the `periodoFacturacion` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  periodoFacturacion_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Espacio.periodoFacturacion", purpose: QUERY_COUNT)
   """
   ✨ Count the number of rows in the `Espacio` table where the `planId` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
   """
@@ -255,6 +345,15 @@ extend type Espacio {
     distinct: Boolean = false
   ): Int! @fdc_generated(from: "Espacio.planId", purpose: QUERY_COUNT)
   """
+  ✨ Count the number of rows in the `Espacio` table where the `precioActual` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  precioActual_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Espacio.precioActual", purpose: QUERY_COUNT)
+  """
   ✨ Count the number of rows in the `Espacio` table where the `profesionalUid` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
   """
   profesionalUid_count(
@@ -263,6 +362,24 @@ extend type Espacio {
     """
     distinct: Boolean = false
   ): Int! @fdc_generated(from: "Espacio.profesionalUid", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Espacio` table where the `proximaRenovacion` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  proximaRenovacion_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Espacio.proximaRenovacion", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Espacio` table where the `redesSociales` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  redesSociales_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Espacio.redesSociales", purpose: QUERY_COUNT)
   """
   ✨ Count the number of rows in the `Espacio` table where the `rubroId` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
   """
@@ -282,6 +399,24 @@ extend type Espacio {
     distinct: Boolean = false
   ): Int! @fdc_generated(from: "Espacio.rubroPersonalizado", purpose: QUERY_COUNT)
   """
+  ✨ Count the number of rows in the `Espacio` table where the `slug` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  slug_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Espacio.slug", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Espacio` table where the `suscripcionEstado` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  suscripcionEstado_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Espacio.suscripcionEstado", purpose: QUERY_COUNT)
+  """
   ✨ Count the number of rows in the `Espacio` table where the `template` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
   """
   template_count(
@@ -290,6 +425,33 @@ extend type Espacio {
     """
     distinct: Boolean = false
   ): Int! @fdc_generated(from: "Espacio.template", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Espacio` table where the `terminosCondiciones` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  terminosCondiciones_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Espacio.terminosCondiciones", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Espacio` table where the `trialStartedAt` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  trialStartedAt_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Espacio.trialStartedAt", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Espacio` table where the `tycEnabled` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  tycEnabled_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Espacio.tycEnabled", purpose: QUERY_COUNT)
   """
   ✨ Count the number of rows in the `Espacio` table where the `updatedAt` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
   """
@@ -300,13 +462,89 @@ extend type Espacio {
     distinct: Boolean = false
   ): Int! @fdc_generated(from: "Espacio.updatedAt", purpose: QUERY_COUNT)
   """
+  ✨ Sum the `logoScale` field in the `Espacio` table.
+  """
+  logoScale_sum(
+    """
+    Set to true to sum the distinct values.
+    """
+    distinct: Boolean = false
+  ): Float @fdc_generated(from: "Espacio.logoScale", purpose: QUERY_SUM)
+  """
+  ✨ Sum the `precioActual` field in the `Espacio` table.
+  """
+  precioActual_sum(
+    """
+    Set to true to sum the distinct values.
+    """
+    distinct: Boolean = false
+  ): Float @fdc_generated(from: "Espacio.precioActual", purpose: QUERY_SUM)
+  """
+  ✨ Average the `logoScale` field in the `Espacio` table.
+  """
+  logoScale_avg(
+    """
+    Set to true to average the distinct values.
+    """
+    distinct: Boolean = false
+  ): Float @fdc_generated(from: "Espacio.logoScale", purpose: QUERY_AVG)
+  """
+  ✨ Average the `precioActual` field in the `Espacio` table.
+  """
+  precioActual_avg(
+    """
+    Set to true to average the distinct values.
+    """
+    distinct: Boolean = false
+  ): Float @fdc_generated(from: "Espacio.precioActual", purpose: QUERY_AVG)
+  """
   ✨ Minimum of the `brandColors` field in the `Espacio` table.
   """
   brandColors_min: Any @fdc_generated(from: "Espacio.brandColors", purpose: QUERY_MIN)
   """
+  ✨ Minimum of the `cobros` field in the `Espacio` table.
+  """
+  cobros_min: Any @fdc_generated(from: "Espacio.cobros", purpose: QUERY_MIN)
+  """
   ✨ Minimum of the `createdAt` field in the `Espacio` table.
   """
   createdAt_min: Timestamp @fdc_generated(from: "Espacio.createdAt", purpose: QUERY_MIN)
+  """
+  ✨ Minimum of the `cuponAplicado` field in the `Espacio` table.
+  """
+  cuponAplicado_min: Any @fdc_generated(from: "Espacio.cuponAplicado", purpose: QUERY_MIN)
+  """
+  ✨ Minimum of the `direcciones` field in the `Espacio` table.
+  """
+  direcciones_min: Any @fdc_generated(from: "Espacio.direcciones", purpose: QUERY_MIN)
+  """
+  ✨ Minimum of the `downgradePendiente` field in the `Espacio` table.
+  """
+  downgradePendiente_min: Any @fdc_generated(from: "Espacio.downgradePendiente", purpose: QUERY_MIN)
+  """
+  ✨ Minimum of the `logoPosition` field in the `Espacio` table.
+  """
+  logoPosition_min: Any @fdc_generated(from: "Espacio.logoPosition", purpose: QUERY_MIN)
+  """
+  ✨ Minimum of the `logoScale` field in the `Espacio` table.
+  """
+  logoScale_min: Float @fdc_generated(from: "Espacio.logoScale", purpose: QUERY_MIN)
+  """
+  ✨ Minimum of the `precioActual` field in the `Espacio` table.
+  """
+  precioActual_min: Float @fdc_generated(from: "Espacio.precioActual", purpose: QUERY_MIN)
+  """
+  ✨ Minimum of the `proximaRenovacion` field in the `Espacio` table.
+  """
+  proximaRenovacion_min: Timestamp @fdc_generated(from: "Espacio.proximaRenovacion", purpose: QUERY_MIN)
+  """
+  ✨ Minimum of the `redesSociales` field in the `Espacio` table.
+  """
+  redesSociales_min: Any @fdc_generated(from: "Espacio.redesSociales", purpose: QUERY_MIN)
+  """
+  ✨ Minimum of the `trialStartedAt` field in the `Espacio` table.
+  """
+  trialStartedAt_min: Timestamp @fdc_generated(from: "Espacio.trialStartedAt", purpose: QUERY_MIN)
   """
   ✨ Minimum of the `updatedAt` field in the `Espacio` table.
   """
@@ -316,9 +554,49 @@ extend type Espacio {
   """
   brandColors_max: Any @fdc_generated(from: "Espacio.brandColors", purpose: QUERY_MAX)
   """
+  ✨ Maximum of the `cobros` field in the `Espacio` table.
+  """
+  cobros_max: Any @fdc_generated(from: "Espacio.cobros", purpose: QUERY_MAX)
+  """
   ✨ Maximum of the `createdAt` field in the `Espacio` table.
   """
   createdAt_max: Timestamp @fdc_generated(from: "Espacio.createdAt", purpose: QUERY_MAX)
+  """
+  ✨ Maximum of the `cuponAplicado` field in the `Espacio` table.
+  """
+  cuponAplicado_max: Any @fdc_generated(from: "Espacio.cuponAplicado", purpose: QUERY_MAX)
+  """
+  ✨ Maximum of the `direcciones` field in the `Espacio` table.
+  """
+  direcciones_max: Any @fdc_generated(from: "Espacio.direcciones", purpose: QUERY_MAX)
+  """
+  ✨ Maximum of the `downgradePendiente` field in the `Espacio` table.
+  """
+  downgradePendiente_max: Any @fdc_generated(from: "Espacio.downgradePendiente", purpose: QUERY_MAX)
+  """
+  ✨ Maximum of the `logoPosition` field in the `Espacio` table.
+  """
+  logoPosition_max: Any @fdc_generated(from: "Espacio.logoPosition", purpose: QUERY_MAX)
+  """
+  ✨ Maximum of the `logoScale` field in the `Espacio` table.
+  """
+  logoScale_max: Float @fdc_generated(from: "Espacio.logoScale", purpose: QUERY_MAX)
+  """
+  ✨ Maximum of the `precioActual` field in the `Espacio` table.
+  """
+  precioActual_max: Float @fdc_generated(from: "Espacio.precioActual", purpose: QUERY_MAX)
+  """
+  ✨ Maximum of the `proximaRenovacion` field in the `Espacio` table.
+  """
+  proximaRenovacion_max: Timestamp @fdc_generated(from: "Espacio.proximaRenovacion", purpose: QUERY_MAX)
+  """
+  ✨ Maximum of the `redesSociales` field in the `Espacio` table.
+  """
+  redesSociales_max: Any @fdc_generated(from: "Espacio.redesSociales", purpose: QUERY_MAX)
+  """
+  ✨ Maximum of the `trialStartedAt` field in the `Espacio` table.
+  """
+  trialStartedAt_max: Timestamp @fdc_generated(from: "Espacio.trialStartedAt", purpose: QUERY_MAX)
   """
   ✨ Maximum of the `updatedAt` field in the `Espacio` table.
   """
@@ -509,39 +787,9 @@ extend type Plan {
 }
 extend type Profesional {
   """
-  ✨ List `Espacio` objects in a one-to-many relationship (where `Espacio`.`profesional` is this object).
+  ✨ List `Espacio` objects in a one-to-one relationship (where `Espacio`.`profesional` is this object).
   """
-  espacios_on_profesional(
-    """
-    Filter condition to narrow down the query results.
-    """
-    where: Espacio_Filter
-
-    """
-    Order the query results by specific fields.
-    """
-    orderBy: [Espacio_Order!]
-
-    """
-    Number of rows to skip before starting to return the results.
-    """
-    offset: Int
-
-    """
-    Maximum number of rows to return (defaults to 100 rows).
-    """
-    limit: Int = 100
-
-    """
-    Set to true to return distinct results.
-    """
-    distinct: Boolean = false
-
-    """
-    Filter condition to apply to the groups of aggregate queries.
-    """
-    having: Espacio_Having
-  ): [Espacio!]! @fdc_generated(from: "Espacio.profesional", purpose: QUERY_MULTIPLE_ONE_TO_MANY)
+  espacio_on_profesional: Espacio @fdc_generated(from: "Espacio.profesional", purpose: QUERY_SINGLE_ONE_TO_ONE)
   """
   Implicit metadata field that cannot be written. It provides extra information about query results.
   """
@@ -635,6 +883,24 @@ extend type Reserva {
   """
   _count: Int! @fdc_generated(from: "Reserva.", purpose: QUERY_COUNT)
   """
+  ✨ Count the number of rows in the `Reserva` table where the `canceladaPor` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  canceladaPor_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Reserva.canceladaPor", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Reserva` table where the `cantidad` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  cantidad_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Reserva.cantidad", purpose: QUERY_COUNT)
+  """
   ✨ Count the number of rows in the `Reserva` table where the `comprobanteUrl` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
   """
   comprobanteUrl_count(
@@ -652,6 +918,15 @@ extend type Reserva {
     """
     distinct: Boolean = false
   ): Int! @fdc_generated(from: "Reserva.createdAt", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Reserva` table where the `estadoPago` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  estadoPago_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Reserva.estadoPago", purpose: QUERY_COUNT)
   """
   ✨ Count the number of rows in the `Reserva` table where the `estado` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
   """
@@ -680,6 +955,15 @@ extend type Reserva {
     distinct: Boolean = false
   ): Int! @fdc_generated(from: "Reserva.id", purpose: QUERY_COUNT)
   """
+  ✨ Count the number of rows in the `Reserva` table where the `metodoPago` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  metodoPago_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Reserva.metodoPago", purpose: QUERY_COUNT)
+  """
   ✨ Count the number of rows in the `Reserva` table where the `pagoExternoId` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
   """
   pagoExternoId_count(
@@ -688,6 +972,24 @@ extend type Reserva {
     """
     distinct: Boolean = false
   ): Int! @fdc_generated(from: "Reserva.pagoExternoId", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Reserva` table where the `participante` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  participante_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Reserva.participante", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Reserva` table where the `telefono` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  telefono_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Reserva.telefono", purpose: QUERY_COUNT)
   """
   ✨ Count the number of rows in the `Reserva` table where the `updatedAt` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
   """
@@ -716,6 +1018,28 @@ extend type Reserva {
     distinct: Boolean = false
   ): Int! @fdc_generated(from: "Reserva.workshopId", purpose: QUERY_COUNT)
   """
+  ✨ Sum the `cantidad` field in the `Reserva` table.
+  """
+  cantidad_sum(
+    """
+    Set to true to sum the distinct values.
+    """
+    distinct: Boolean = false
+  ): Int @fdc_generated(from: "Reserva.cantidad", purpose: QUERY_SUM)
+  """
+  ✨ Average the `cantidad` field in the `Reserva` table.
+  """
+  cantidad_avg(
+    """
+    Set to true to average the distinct values.
+    """
+    distinct: Boolean = false
+  ): Float @fdc_generated(from: "Reserva.cantidad", purpose: QUERY_AVG)
+  """
+  ✨ Minimum of the `cantidad` field in the `Reserva` table.
+  """
+  cantidad_min: Int @fdc_generated(from: "Reserva.cantidad", purpose: QUERY_MIN)
+  """
   ✨ Minimum of the `createdAt` field in the `Reserva` table.
   """
   createdAt_min: Timestamp @fdc_generated(from: "Reserva.createdAt", purpose: QUERY_MIN)
@@ -727,6 +1051,10 @@ extend type Reserva {
   ✨ Minimum of the `updatedAt` field in the `Reserva` table.
   """
   updatedAt_min: Timestamp @fdc_generated(from: "Reserva.updatedAt", purpose: QUERY_MIN)
+  """
+  ✨ Maximum of the `cantidad` field in the `Reserva` table.
+  """
+  cantidad_max: Int @fdc_generated(from: "Reserva.cantidad", purpose: QUERY_MAX)
   """
   ✨ Maximum of the `createdAt` field in the `Reserva` table.
   """
@@ -870,6 +1198,55 @@ extend type Rubro {
   A generated field that is used for caching results in SDKs.
   """
   _id: ID! @fdc_generated(from: "Rubro.id", purpose: ENTITY_ID)
+}
+extend type Seguidor {
+  """
+  Implicit metadata field that cannot be written. It provides extra information about query results.
+  """
+  _metadata: _Metadata @fdc_generated(from: "Seguidor", purpose: METADATA_FIELD)
+  """
+  ✨ Count the number of rows in the `Seguidor` table.
+  """
+  _count: Int! @fdc_generated(from: "Seguidor.", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Seguidor` table where the `createdAt` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  createdAt_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Seguidor.createdAt", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Seguidor` table where the `espacioId` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  espacioId_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Seguidor.espacioId", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Seguidor` table where the `usuarioUid` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  usuarioUid_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Seguidor.usuarioUid", purpose: QUERY_COUNT)
+  """
+  ✨ Minimum of the `createdAt` field in the `Seguidor` table.
+  """
+  createdAt_min: Timestamp @fdc_generated(from: "Seguidor.createdAt", purpose: QUERY_MIN)
+  """
+  ✨ Maximum of the `createdAt` field in the `Seguidor` table.
+  """
+  createdAt_max: Timestamp @fdc_generated(from: "Seguidor.createdAt", purpose: QUERY_MAX)
+  """
+  A generated field that is used for caching results in SDKs.
+  """
+  _id: ID! @fdc_generated(from: "Seguidor.usuarioUid,espacioId", purpose: ENTITY_ID)
 }
 extend type SuperAdmin {
   """
@@ -1145,6 +1522,15 @@ extend type Workshop {
     distinct: Boolean = false
   ): Int! @fdc_generated(from: "Workshop.descripcion", purpose: QUERY_COUNT)
   """
+  ✨ Count the number of rows in the `Workshop` table where the `direccionId` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  direccionId_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Workshop.direccionId", purpose: QUERY_COUNT)
+  """
   ✨ Count the number of rows in the `Workshop` table where the `duracionHoras` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
   """
   duracionHoras_count(
@@ -1162,6 +1548,15 @@ extend type Workshop {
     """
     distinct: Boolean = false
   ): Int! @fdc_generated(from: "Workshop.duracionMinutos", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Workshop` table where the `esBorrador` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  esBorrador_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Workshop.esBorrador", purpose: QUERY_COUNT)
   """
   ✨ Count the number of rows in the `Workshop` table where the `espacioId` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
   """
@@ -1199,6 +1594,15 @@ extend type Workshop {
     distinct: Boolean = false
   ): Int! @fdc_generated(from: "Workshop.fecha", purpose: QUERY_COUNT)
   """
+  ✨ Count the number of rows in the `Workshop` table where the `headerImagePosition` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  headerImagePosition_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Workshop.headerImagePosition", purpose: QUERY_COUNT)
+  """
   ✨ Count the number of rows in the `Workshop` table where the `headerType` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
   """
   headerType_count(
@@ -1225,6 +1629,15 @@ extend type Workshop {
     """
     distinct: Boolean = false
   ): Int! @fdc_generated(from: "Workshop.id", purpose: QUERY_COUNT)
+  """
+  ✨ Count the number of rows in the `Workshop` table where the `metodosPago` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
+  """
+  metodosPago_count(
+    """
+    Set to true to count the number of distinct values.
+    """
+    distinct: Boolean = false
+  ): Int! @fdc_generated(from: "Workshop.metodosPago", purpose: QUERY_COUNT)
   """
   ✨ Count the number of rows in the `Workshop` table where the `nombre` field is non-null. Pass the `distinct` argument to instead count the number of distinct values.
   """
@@ -1385,6 +1798,14 @@ extend type Workshop {
   """
   fecha_min: Timestamp @fdc_generated(from: "Workshop.fecha", purpose: QUERY_MIN)
   """
+  ✨ Minimum of the `headerImagePosition` field in the `Workshop` table.
+  """
+  headerImagePosition_min: Any @fdc_generated(from: "Workshop.headerImagePosition", purpose: QUERY_MIN)
+  """
+  ✨ Minimum of the `metodosPago` field in the `Workshop` table.
+  """
+  metodosPago_min: Any @fdc_generated(from: "Workshop.metodosPago", purpose: QUERY_MIN)
+  """
   ✨ Minimum of the `precio` field in the `Workshop` table.
   """
   precio_min: Float @fdc_generated(from: "Workshop.precio", purpose: QUERY_MIN)
@@ -1420,6 +1841,14 @@ extend type Workshop {
   ✨ Maximum of the `fecha` field in the `Workshop` table.
   """
   fecha_max: Timestamp @fdc_generated(from: "Workshop.fecha", purpose: QUERY_MAX)
+  """
+  ✨ Maximum of the `headerImagePosition` field in the `Workshop` table.
+  """
+  headerImagePosition_max: Any @fdc_generated(from: "Workshop.headerImagePosition", purpose: QUERY_MAX)
+  """
+  ✨ Maximum of the `metodosPago` field in the `Workshop` table.
+  """
+  metodosPago_max: Any @fdc_generated(from: "Workshop.metodosPago", purpose: QUERY_MAX)
   """
   ✨ Maximum of the `precio` field in the `Workshop` table.
   """

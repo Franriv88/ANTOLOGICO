@@ -3,6 +3,8 @@ import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { doc, onSnapshot, deleteDoc, getDoc } from 'firebase/firestore';
 import { auth, firestore } from '../lib/firebase';
 import { upsertProfesional } from '../dataconnect-generated';
+import { borrarPresencia } from '../lib/presencia';
+import { olvidarEsteNavegador } from '../lib/notificaciones';
 
 const AuthContext = createContext(null);
 
@@ -66,6 +68,9 @@ export function AuthProvider({ children }) {
   }, [user?.uid]);
 
   async function logout() {
+    // Este navegador deja de recibir los avisos de esta cuenta.
+    await olvidarEsteNavegador(auth.currentUser?.uid).catch(() => {});
+    await borrarPresencia(auth.currentUser?.uid).catch(() => {});
     await signOut(auth);
   }
 
