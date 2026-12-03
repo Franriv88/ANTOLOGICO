@@ -328,7 +328,8 @@ export default function Reservas() {
     if (rvQuery.data?.reservas) {
       setReservas(rvQuery.data.reservas.map(r => ({
         ...r,
-        nombre: r.usuario?.nombre ?? r.nombre,
+        nombre: r.participante || r.usuario?.nombre || r.nombre,
+        titular: r.usuario?.nombre ?? null,
         email: r.usuario?.email ?? r.email,
         usuarioUid: r.usuario?.uid ?? null,
         workshopId: r.workshop?.id ?? r.workshopId,
@@ -600,7 +601,7 @@ export default function Reservas() {
                     </td>
                     <td className="px-3 py-3.5">
                       <div className="flex items-start gap-2">
-                        {fotos[r.usuarioUid] ? (
+                        {fotos[r.usuarioUid] && !(r.titular && r.titular !== r.nombre) ? (
                           <img
                             src={fotos[r.usuarioUid]}
                             alt=""
@@ -614,6 +615,9 @@ export default function Reservas() {
                         )}
                         <div className="min-w-0">
                           <p className="font-medium text-ink text-[13px] leading-tight truncate">{r.nombre}</p>
+                          {r.titular && r.titular !== r.nombre && (
+                            <p className="text-[11px] text-ink-muted truncate">Reservó: {r.titular}</p>
+                          )}
                           <p className="text-[11px] text-ink-muted truncate">{r.email}</p>
                           {r.telefono && (
                             <p className="text-[11px] text-ink-muted font-mono">{r.telefono}</p>

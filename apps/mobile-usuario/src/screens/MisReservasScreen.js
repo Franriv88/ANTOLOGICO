@@ -121,6 +121,13 @@ export default function MisReservasScreen({ navigation }) {
           </Text>
         )}
 
+        {!!item.participante && (
+          <View style={styles.metodoRow}>
+            <Text style={styles.metodoLabel}>Participante:</Text>
+            <Text style={styles.metodoValue} numberOfLines={1}>{item.participante}</Text>
+          </View>
+        )}
+
         {item.metodoPago && (
           <View style={styles.metodoRow}>
             <Text style={styles.metodoLabel}>Pago:</Text>

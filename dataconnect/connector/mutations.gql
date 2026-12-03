@@ -718,6 +718,11 @@ mutation CreateReservaConUsuario(
   $estadoPago:    EstadoPago
   $pagoExternoId: String
   $cantidad:      Int
+  # Quien reserva. $nombre es el participante de ESTA reserva; en una reserva de
+  # varias personas cada llamada lleva un participante distinto y $titular el
+  # nombre de quien reserva, así el perfil no queda con el nombre de otro.
+  # Clientes viejos no lo envían: entonces $nombre es también el titular.
+  $titular:       String
 ) @auth(level: USER) @transaction {
   # UPDATE condicional: toma el lock de la fila y solo descuenta si queda cupo,
   # así dos reservas simultáneas por el último lugar no pueden pasar las dos.
@@ -734,7 +739,7 @@ mutation CreateReservaConUsuario(
   }
   usuario_upsert(data: {
     uid_expr:       "auth.uid"
-    nombre:         $nombre
+    nombre_expr:    "has(vars.titular) && vars.titular != null && vars.titular != '' ? vars.titular : vars.nombre"
     email:          $email
     updatedAt_expr: "request.time"
   })
@@ -746,6 +751,7 @@ mutation CreateReservaConUsuario(
     estadoPago:      PENDIENTE
     telefono:        $telefono
     cantidad:        1
+    participante:    $nombre
     createdAt_expr:  "request.time"
     updatedAt_expr:  "request.time"
   })
@@ -762,6 +768,8 @@ mutation ConfirmarReservasMp(
   $usuarioUid:    String!
   $pagoExternoId: String!
   $telefono:      String
+  # JSON con la lista de participantes (uno por cupo), p. ej. '["Ana","Luis"]'.
+  $nombres:       String
 ) @auth(level: NO_ACCESS) {
   insertadas: _execute(
     sql: """
@@ -776,14 +784,16 @@ mutation ConfirmarReservasMp(
       )
       INSERT INTO reservas (
         id, usuario_uid, workshop_id, fecha_reserva, estado, metodo_pago,
-        estado_pago, telefono, cantidad, pago_externo_id, created_at, updated_at
+        estado_pago, telefono, cantidad, participante, pago_externo_id, created_at, updated_at
       )
       SELECT
         gen_random_uuid(), $3::text, cupo.id, NOW(), 'CONFIRMADA'::estado_reserva,
-        'MERCADO_PAGO'::metodo_pago, 'PAGADO'::estado_pago, $5::varchar, 1, $4::varchar, NOW(), NOW()
-      FROM cupo CROSS JOIN generate_series(1, $2::int)
+        'MERCADO_PAGO'::metodo_pago, 'PAGADO'::estado_pago, $5::varchar, 1,
+        LEFT(NULLIF(COALESCE($6::text, '[]')::jsonb ->> (g.i - 1), ''), 200),
+        $4::varchar, NOW(), NOW()
+      FROM cupo CROSS JOIN generate_series(1, $2::int) AS g(i)
     """
-    params: [$workshopId, $cantidad, $usuarioUid, $pagoExternoId, $telefono]
+    params: [$workshopId, $cantidad, $usuarioUid, $pagoExternoId, $telefono, $nombres]
   )
 }
 

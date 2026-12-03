@@ -50,7 +50,8 @@ export const reservas = {
     return (data?.reservas ?? []).map(r => ({
       id:          r.id,
       workshopId:  r.workshop.id,
-      nombre:      r.usuario.nombre,
+      nombre:      r.participante || r.usuario.nombre,
+      titular:     r.usuario.nombre,
       email:       r.usuario.email,
       usuarioUid:  r.usuario.uid,
       estado:      r.estado,
@@ -62,9 +63,11 @@ export const reservas = {
     }));
   },
   // Solo reservas en efectivo: las de Mercado Pago las crea el servidor al aprobarse el pago.
-  create: async (workshopId, { nombre, email, telefono }) => {
+  // nombre = participante de esta reserva; titular = quien reserva (perfil).
+  create: async (workshopId, { nombre, titular, email, telefono }) => {
     const result = await createReservaConUsuario({
       nombre,
+      titular: titular || nombre,
       email,
       workshopId,
       telefono: telefono || null,
@@ -89,6 +92,7 @@ export const reservas = {
       estado:      r.estado,
       fechaReserva: r.fechaReserva,
       pagoExternoId: r.pagoExternoId,
+      participante: r.participante ?? null,
       workshop:    r.workshop,
       espacio:     r.workshop.espacio ?? null,
     }));

@@ -214,6 +214,7 @@ export default function BookingScreen({ route, navigation }) {
           await api.reservas.create({
             workshopId: workshop.id,
             nombre: n,
+            titular: nombre.trim(),
             email: email.trim(),
             telefono: telefono.trim(),
           });

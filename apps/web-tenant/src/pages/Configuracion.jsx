@@ -385,10 +385,46 @@ function EliminarEspacioModal({ espacio, reservasActivas, phase, loading, error,
 
 // ── Compartir espacio ────────────────────────────────────────────────────────
 
+const QR_HI_SIZE  = 1200; // px del QR descargado (sin contar devicePixelRatio)
+const QR_PRINT_CM = 5;    // tamaño físico al imprimir o insertar en un documento
+
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+function crc32(bytes) {
+  let c = 0xffffffff;
+  for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+// Inserta un chunk pHYs (píxeles por metro) después del IHDR de un PNG.
+function pngWithDensity(png, ppm) {
+  const IHDR_END = 8 + 25; // firma + chunk IHDR completo
+  const chunk = new Uint8Array(21);
+  const dv = new DataView(chunk.buffer);
+  dv.setUint32(0, 9);
+  chunk.set([0x70, 0x48, 0x59, 0x73], 4); // 'pHYs'
+  dv.setUint32(8, ppm);
+  dv.setUint32(12, ppm);
+  chunk[16] = 1; // unidad: metro
+  dv.setUint32(17, crc32(chunk.subarray(4, 17)));
+  const out = new Uint8Array(png.length + chunk.length);
+  out.set(png.subarray(0, IHDR_END), 0);
+  out.set(chunk, IHDR_END);
+  out.set(png.subarray(IHDR_END), IHDR_END + chunk.length);
+  return out;
+}
+
 function CompartirEspacio({ espacio, refresh }) {
   const [copied, setCopied] = useState(false);
   const [useLogo, setUseLogo] = useState(true);
   const qrRef = useRef(null);
+  const qrHiRef = useRef(null);
 
   const [slug, setSlug]             = useState(espacio.slug ?? '');
   const [slugDraft, setSlugDraft]   = useState(espacio.slug ?? '');
@@ -411,13 +447,27 @@ function CompartirEspacio({ espacio, refresh }) {
     });
   }
 
+  // Descarga desde un QR oculto de alta resolución (con margen blanco para que
+  // escanee bien). El PNG lleva su densidad (pHYs), así al insertarlo en un
+  // documento o imprimirlo mide QR_PRINT_CM y se ve nítido.
   function handleDownload() {
-    const canvas = qrRef.current?.querySelector('canvas');
+    const canvas = qrHiRef.current?.querySelector('canvas');
     if (!canvas) return;
-    const link = document.createElement('a');
-    link.download = `qr-${espacio.nombre?.toLowerCase().replace(/\s+/g, '-') ?? 'espacio'}.png`;
-    link.href = canvas.toDataURL('image/png');
-    link.click();
+    const name = `qr-${espacio.nombre?.toLowerCase().replace(/\s+/g, '-') ?? 'espacio'}.png`;
+    canvas.toBlob(async (blob) => {
+      if (!blob) return;
+      let out = blob;
+      try {
+        const ppm = Math.round(canvas.width / (QR_PRINT_CM / 100));
+        out = new Blob([pngWithDensity(new Uint8Array(await blob.arrayBuffer()), ppm)], { type: 'image/png' });
+      } catch { /* si falla, se descarga sin la densidad */ }
+      const url = URL.createObjectURL(out);
+      const link = document.createElement('a');
+      link.download = name;
+      link.href = url;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }, 'image/png');
   }
 
   async function handleSlugSave() {
@@ -516,6 +566,23 @@ function CompartirEspacio({ espacio, refresh }) {
 
       {/* QR */}
       <div className="flex items-start gap-6">
+        {/* QR de descarga: oculto, alta resolución */}
+        <div ref={qrHiRef} style={{ display: 'none' }} aria-hidden="true">
+          <QRCodeCanvas
+            value={publicUrl}
+            size={QR_HI_SIZE}
+            marginSize={4}
+            bgColor="#ffffff"
+            fgColor="#1A1611"
+            level="H"
+            imageSettings={logoUrl && useLogo ? {
+              src:    logoUrl,
+              width:  Math.round(QR_HI_SIZE * 0.22),
+              height: Math.round(QR_HI_SIZE * 0.22),
+              excavate: true,
+            } : undefined}
+          />
+        </div>
         <div ref={qrRef} className="shrink-0">
           <QRCodeCanvas
             value={publicUrl}

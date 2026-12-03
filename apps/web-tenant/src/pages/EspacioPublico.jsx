@@ -376,6 +376,7 @@ function BookingModal({ workshop, brand, prefill, tenantId, cobros, cobrosLinks,
       const reservas = await Promise.all(
         nombres.map(n => reservasApi.create(workshop.id, {
           nombre:   n.trim(),
+          titular:  nombres[0].trim(),
           email:    email.trim(),
           telefono: telefono.trim(),
           metodoPago: 'EFECTIVO',
@@ -1453,6 +1454,9 @@ export default function EspacioPublico({ overrideEspacioId }) {
                     <div className="flex-1 px-4 py-3 flex items-center justify-between gap-3">
                       <div>
                         <p className="text-sm font-semibold text-[#1A1611] leading-snug">{ws?.nombre ?? '—'}</p>
+                        {r.participante && (
+                          <p className="text-xs text-[#6B5F4C] mt-0.5">Participante: {r.participante}</p>
+                        )}
                         {ws?.fecha && (
                           <p className="text-xs font-mono text-[#6B5F4C] mt-0.5 capitalize">
                             {formatFecha(ws.fecha)} · {formatHora(ws.fecha)}

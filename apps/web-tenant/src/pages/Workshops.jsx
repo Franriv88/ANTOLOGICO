@@ -292,7 +292,7 @@ export default function Workshops() {
               workshopDate,
               reservas: affectedReservas.map(r => ({
                 email: r.usuario?.email,
-                nombre: r.usuario?.nombre,
+                nombre: r.participante || r.usuario?.nombre,
                 metodoPago: r.metodoPago,
                 estadoPago: r.estadoPago,
               })),
@@ -420,7 +420,7 @@ export default function Workshops() {
                 <div className="space-y-1.5 max-h-40 overflow-y-auto">
                   {confirm.reservas.map(r => (
                     <div key={r.id} className="flex items-center justify-between text-xs">
-                      <span className="text-ink truncate mr-2">{r.usuario?.nombre || r.usuario?.email}</span>
+                      <span className="text-ink truncate mr-2">{r.participante || r.usuario?.nombre || r.usuario?.email}</span>
                       <div className="flex items-center gap-2 shrink-0">
                         <span className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${
                           r.estadoPago === 'PAGADO' ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800'
@@ -492,7 +492,7 @@ export default function Workshops() {
                       {cancelSummary.reservas.filter(r => r.estadoPago === 'PAGADO').map(r => (
                         <div key={r.id} className="flex items-center justify-between text-xs bg-white rounded p-2 border border-border">
                           <div className="truncate mr-2">
-                            <span className="font-medium text-ink">{r.usuario?.nombre}</span>
+                            <span className="font-medium text-ink">{r.participante || r.usuario?.nombre}</span>
                             <span className="text-ink-muted ml-1">({r.usuario?.email})</span>
                           </div>
                           <span className={`px-1.5 py-0.5 rounded text-[10px] font-medium shrink-0 ${

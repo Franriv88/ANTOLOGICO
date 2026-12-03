@@ -155,6 +155,7 @@ type Reserva @table(name: "reservas", singular: "reserva", plural: "reservas") {
   estadoPago:     EstadoPago     @default(value: PENDIENTE)
   telefono:       String     @col(dataType: "varchar(50)")
   cantidad:       Int        @default(value: 1)
+  participante:   String     @col(dataType: "varchar(200)")  # nombre de quien asiste (reservas de varias personas); null en reservas previas
   comprobanteUrl: String     @col(dataType: "varchar(500)")
   pagoExternoId:  String     @col(dataType: "varchar(255)")
   canceladaPor:   String     @col(dataType: "varchar(20)")   # TENANT | PARTICIPANTE (null en cancelaciones previas)

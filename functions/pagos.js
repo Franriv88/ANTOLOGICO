@@ -176,6 +176,7 @@ module.exports = function createPagos({ db, auth, sendEmail, resendKey, buildBoo
       usuarioUid:    b.usuarioUid,
       pagoExternoId: paymentId,
       telefono:      b.telefono || null,
+      nombres:       JSON.stringify(Array.isArray(b.nombres) ? b.nombres : []),
     });
     if ((data?.insertadas ?? 0) > 0) return { tipo: 'CONFIRMADA' };
 

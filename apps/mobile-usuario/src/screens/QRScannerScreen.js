@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   View, Text, TouchableOpacity, StyleSheet, TextInput,
-  Dimensions, Platform,
+  Dimensions, Platform, Keyboard, ScrollView,
 } from 'react-native';
 import CustomAlert from '../components/CustomAlert';
 import { AntologicoSpinner, AntologicoButtonSpinner } from '../components/Icons';
@@ -23,10 +23,40 @@ function extractEspacioId(data) {
   return null;
 }
 
+// Cuánto tapa el teclado a la vista `ref`. Se mide en coordenadas de ventana,
+// así funciona igual si Android redimensiona la ventana o no (edge-to-edge).
+function useKeyboardOverlap(ref) {
+  const [overlap, setOverlap] = useState(0);
+  useEffect(() => {
+    const showEvt = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvt = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const onShow = (e) => {
+      const kbTop = e?.endCoordinates?.screenY;
+      const kbH = e?.endCoordinates?.height || 0;
+      const node = ref.current;
+      if (!node || typeof kbTop !== 'number') { setOverlap(kbH); return; }
+      node.measureInWindow((x, y, w, h) => {
+        // Dos cálculos (por la posición del teclado y por su alto respecto de la
+        // pantalla); se usa el mayor para no quedar nunca tapado por el teclado.
+        const byTop = y + h - kbTop;
+        const byHeight = kbH - (Dimensions.get('screen').height - (y + h));
+        setOverlap(Math.max(0, Math.round(Math.max(byTop, byHeight))));
+      });
+    };
+    const s1 = Keyboard.addListener(showEvt, onShow);
+    const s2 = Keyboard.addListener(hideEvt, () => setOverlap(0));
+    return () => { s1.remove(); s2.remove(); };
+  }, [ref]);
+  return overlap;
+}
+
 export default function QRScannerScreen({ navigation }) {
   const [permission, requestPermission] = useCameraPermissions();
   const [scanned, setScanned] = useState(false);
   const [manualInput, setManualInput] = useState('');
+  const rootRef = useRef(null);
+  const kbOverlap = useKeyboardOverlap(rootRef);
+  const kbOpen = kbOverlap > 0;
   const [alertConfig, setAlertConfig] = useState({ visible: false, title: '', message: '', buttons: [] });
 
   async function handleBarCodeScanned({ data }) {
@@ -66,7 +96,11 @@ export default function QRScannerScreen({ navigation }) {
 
   if (!permission.granted) {
     return (
-      <View style={styles.permissionBox}>
+      <View ref={rootRef} style={{ flex: 1, backgroundColor: colors.surface0 }}>
+      <ScrollView
+        contentContainerStyle={[styles.permissionBox, { paddingBottom: spacing.xl + kbOverlap }]}
+        keyboardShouldPersistTaps="handled"
+      >
         <LogoAntologico theme="light" width={100} />
         <Text style={styles.permissionTitle}>Escanear QR</Text>
         <Text style={styles.permissionText}>
@@ -88,6 +122,8 @@ export default function QRScannerScreen({ navigation }) {
               autoCapitalize="none"
               autoCorrect={false}
               keyboardType="url"
+              returnKeyType="go"
+              onSubmitEditing={handleManualSearch}
             />
           </View>
           {manualInput.trim().length > 0 && (
@@ -96,13 +132,39 @@ export default function QRScannerScreen({ navigation }) {
             </TouchableOpacity>
           )}
         </View>
+      </ScrollView>
       </View>
     );
   }
 
+  const manualSectionCamera = (
+    <View style={styles.manualSectionCamera}>
+      <Text style={styles.orTextCamera}>— o pegá la URL —</Text>
+      <View style={styles.manualRowCamera}>
+        <TextInput
+          style={styles.manualInputCamera}
+          placeholder="antologico.app/p/..."
+          placeholderTextColor="rgba(255,255,255,0.35)"
+          value={manualInput}
+          onChangeText={setManualInput}
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="url"
+          returnKeyType="go"
+          onSubmitEditing={handleManualSearch}
+        />
+      </View>
+      {manualInput.trim().length > 0 && (
+        <TouchableOpacity style={styles.manualGoBtnCamera} onPress={handleManualSearch}>
+          <Text style={styles.manualGoBtnText}>Ir al espacio</Text>
+        </TouchableOpacity>
+      )}
+    </View>
+  );
+
   return (
     <>
-    <View style={styles.cameraContainer}>
+    <View ref={rootRef} style={styles.cameraContainer}>
       <CameraView
         style={styles.camera}
         facing="back"
@@ -110,52 +172,37 @@ export default function QRScannerScreen({ navigation }) {
         barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
       />
 
-      {/* Overlay with transparent center */}
-      <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-        {/* Top dark band */}
-        <View style={styles.overlayBand} />
+      {/* Overlay con el centro transparente. Con el teclado abierto se ocultan
+          el visor y el texto, y el campo de URL queda justo encima del teclado.
+          Los hijos condicionales conservan su lugar, así el TextInput no se
+          vuelve a montar y no pierde el foco. */}
+      <View
+        style={[StyleSheet.absoluteFill, kbOpen && [styles.kbOverlay, { paddingBottom: kbOverlap + spacing.md }]]}
+        pointerEvents="box-none"
+      >
+        {!kbOpen && <View style={styles.overlayBand} />}
 
-        {/* Middle row: dark | clear | dark */}
-        <View style={styles.overlayMiddle}>
-          <View style={styles.overlayBand} />
-          <View style={{ width: SCAN_SIZE, height: SCAN_SIZE }}>
-            <View style={[styles.corner, { top: 0, left: 0, borderRightWidth: 0, borderBottomWidth: 0 }]} />
-            <View style={[styles.corner, { top: 0, right: 0, borderLeftWidth: 0, borderBottomWidth: 0 }]} />
-            <View style={[styles.corner, { bottom: 0, left: 0, borderRightWidth: 0, borderTopWidth: 0 }]} />
-            <View style={[styles.corner, { bottom: 0, right: 0, borderLeftWidth: 0, borderTopWidth: 0 }]} />
+        {!kbOpen && (
+          <View style={styles.overlayMiddle}>
+            <View style={styles.overlayBand} />
+            <View style={{ width: SCAN_SIZE, height: SCAN_SIZE }}>
+              <View style={[styles.corner, { top: 0, left: 0, borderRightWidth: 0, borderBottomWidth: 0 }]} />
+              <View style={[styles.corner, { top: 0, right: 0, borderLeftWidth: 0, borderBottomWidth: 0 }]} />
+              <View style={[styles.corner, { bottom: 0, left: 0, borderRightWidth: 0, borderTopWidth: 0 }]} />
+              <View style={[styles.corner, { bottom: 0, right: 0, borderLeftWidth: 0, borderTopWidth: 0 }]} />
+            </View>
+            <View style={styles.overlayBand} />
           </View>
-          <View style={styles.overlayBand} />
-        </View>
+        )}
 
-        {/* Bottom dark band */}
-        <View style={[styles.overlayBand, { alignItems: 'center', paddingTop: spacing.xl }]}>
-          <Text style={styles.scanHint}>Apuntá al QR del espacio</Text>
-          {scanned && (
+        <View style={kbOpen ? { alignItems: 'center' } : [styles.overlayBand, { alignItems: 'center', paddingTop: spacing.xl }]}>
+          {!kbOpen && <Text style={styles.scanHint}>Apuntá al QR del espacio</Text>}
+          {!kbOpen && scanned && (
             <TouchableOpacity style={styles.rescanBtn} onPress={() => setScanned(false)}>
               <Text style={styles.rescanBtnText}>Escanear de nuevo</Text>
             </TouchableOpacity>
           )}
-
-          <View style={styles.manualSectionCamera}>
-            <Text style={styles.orTextCamera}>— o pegá la URL —</Text>
-            <View style={styles.manualRowCamera}>
-              <TextInput
-                style={styles.manualInputCamera}
-                placeholder="antologico.app/p/..."
-                placeholderTextColor="rgba(255,255,255,0.35)"
-                value={manualInput}
-                onChangeText={setManualInput}
-                autoCapitalize="none"
-                autoCorrect={false}
-                keyboardType="url"
-              />
-            </View>
-            {manualInput.trim().length > 0 && (
-              <TouchableOpacity style={styles.manualGoBtnCamera} onPress={handleManualSearch}>
-                <Text style={styles.manualGoBtnText}>Ir al espacio</Text>
-              </TouchableOpacity>
-            )}
-          </View>
+          {manualSectionCamera}
         </View>
       </View>
     </View>
@@ -182,6 +229,10 @@ const styles = StyleSheet.create({
     flex: 1,
   },
 
+  kbOverlay: {
+    backgroundColor: 'rgba(0,0,0,0.82)',
+    justifyContent: 'flex-end',
+  },
   overlayBand: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.55)',
@@ -202,7 +253,7 @@ const styles = StyleSheet.create({
   rescanBtnText: { color: '#fff', fontWeight: '600', fontSize: 14 },
 
   permissionBox: {
-    flex: 1, alignItems: 'center', justifyContent: 'center',
+    flexGrow: 1, alignItems: 'center', justifyContent: 'center',
     padding: spacing.xl, backgroundColor: colors.surface0,
   },
   permissionTitle: {

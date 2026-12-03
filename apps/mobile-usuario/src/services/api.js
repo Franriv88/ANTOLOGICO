@@ -48,9 +48,10 @@ export const workshops = {
 
 export const reservas = {
   // Solo efectivo: las reservas pagadas con Mercado Pago las crea el servidor.
-  create: async ({ workshopId, nombre, email, telefono }) => {
+  // nombre = participante de esta reserva; titular = quien reserva (perfil).
+  create: async ({ workshopId, nombre, titular, email, telefono }) => {
     const dc = getDC();
-    const { data } = await createReservaConUsuario(dc, { workshopId, nombre, email, telefono: telefono || null });
+    const { data } = await createReservaConUsuario(dc, { workshopId, nombre, titular: titular || nombre, email, telefono: telefono || null });
     return data;
   },
   listMine: async () => {
