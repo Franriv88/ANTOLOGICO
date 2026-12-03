@@ -412,11 +412,7 @@ exports.ensureAdminClaim = onCall(
     if (!alreadySet) {
       await auth.setCustomUserClaims(uid, { ...(user.customClaims || {}), admin: true });
     }
-    const hasPassword = user.providerData.some(p => p.providerId === 'password');
-    if (!hasPassword) {
-      await auth.updateUser(uid, { password: 'Antologico2026!' });
-    }
-    return { success: true, alreadySet, passwordAdded: !hasPassword };
+    return { success: true, alreadySet };
   }
 );
 
