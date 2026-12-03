@@ -13,7 +13,7 @@ import { functions } from '../lib/firebase';
 import { SOCIAL_NETWORKS, SocialIcon, SocialIconsRow, stripPrefix, addPrefix } from '../components/SocialIcons';
 import { IconAntologico } from '../components/LogoAntologico';
 import FloatingSave from '../components/FloatingSave';
-import { usePlanes, precioConPeriodo, proximaRenovacion, proximaRenovacionDesde, formatFechaLarga } from '../hooks/usePlanes';
+import { usePlanes, precioConPeriodo, proximaRenovacion, proximaRenovacionDesde, formatFechaLarga, sqlDePlan, planDeSql } from '../hooks/usePlanes';
 import { listPlanes as listSqlPlanes } from '../dataconnect-generated';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -1074,8 +1074,7 @@ function TabEspacio({ espacio, refresh }) {
 function TabIdentidad({ espacio, refresh }) {
   const planes     = usePlanes();
   const planNombre = (espacio.plan?.nombre ?? '').trim();
-  // Match case-insensitive; also works when plan is null (falls back to false)
-  const planFromFirestore = planes?.find(p => (p.nombre || '').toLowerCase().trim() === planNombre.toLowerCase());
+  const planFromFirestore = planDeSql(espacio.plan, planes);
   const tipografiasDesbloqueadas = planFromFirestore
     ? planFromFirestore.capabilities?.tipografiasPremium === true
     : planNombre.toLowerCase() === 'estudio';
@@ -2207,9 +2206,7 @@ function TabSuscripcion({ espacio, espacios, refresh }) {
 
   // Resolves a Firestore plan (with string id) to the SQL UUID needed by elegirPlan
   function resolvePlanId(firestorePlan) {
-    const nombre = (firestorePlan.nombre || '').toLowerCase().trim();
-    const sql = sqlPlanes.find(p => (p.nombre || '').toLowerCase().trim() === nombre);
-    return sql?.id ?? firestorePlan.id; // UUID if found, else Firestore id (will fail gracefully)
+    return sqlDePlan(firestorePlan, sqlPlanes)?.id ?? firestorePlan.id; // UUID; si no hay, falla con aviso
   }
 
   const isSuperAdmin   = !!espacio.isSuperAdmin;
@@ -2231,10 +2228,7 @@ function TabSuscripcion({ espacio, espacios, refresh }) {
     if (byId) return byId;
     const sqlPlan = espacio.plan ?? null;
     if (!sqlPlan) return null;
-    const byNombre = planesDB?.find(p =>
-      (p.nombre || '').toLowerCase() === (sqlPlan.nombre || '').toLowerCase()
-    );
-    return byNombre ?? sqlPlan;
+    return planDeSql(sqlPlan, planesDB) ?? sqlPlan;
   })();
   const periodoActivo   = espacio.periodoFacturacion ?? 'mensual';
 
@@ -2452,7 +2446,7 @@ function TabSuscripcion({ espacio, espacios, refresh }) {
                       Suscribirme
                     </button>
                     {trialActivo && (
-                      (planActivo?.nombre ?? '').toLowerCase() === (plan.nombre ?? '').toLowerCase() ? (
+                      (planActivo?.id === plan.id || (planActivo?.nombre ?? '').toLowerCase() === (plan.nombre ?? '').toLowerCase()) ? (
                         <span className="text-[11px] text-center text-success font-medium">Elegido</span>
                       ) : (
                         <button

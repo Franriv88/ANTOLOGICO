@@ -82,6 +82,29 @@ export const PLANES_FALLBACK = [
 ];
 
 // Calcula el precio mensual equivalente según el período
+// ── Vínculo entre los planes del Súper Admin (Firestore) y los de la base (SQL) ──
+// El Súper Admin puede cambiar el nombre visible de un plan, pero el id de su
+// documento (esencial / profesional / estudio) no cambia, y coincide con el
+// nombre de la fila en SQL. Por eso se vincula primero por id y, como respaldo,
+// por nombre. Misma regla que sqlPlanId en functions/suscripciones.js.
+const normPlan = s => String(s ?? '').toLowerCase().trim();
+
+// Fila SQL (con UUID) que corresponde a un plan de Firestore.
+export function sqlDePlan(fsPlan, sqlPlanes) {
+  if (!fsPlan || !sqlPlanes?.length) return null;
+  return sqlPlanes.find(p => normPlan(p.nombre) === normPlan(fsPlan.id))
+      ?? sqlPlanes.find(p => normPlan(p.nombre) === normPlan(fsPlan.nombre))
+      ?? null;
+}
+
+// Plan de Firestore (precios, capacidades, nombre visible) de una fila SQL.
+export function planDeSql(sqlPlan, fsPlanes) {
+  if (!sqlPlan || !fsPlanes?.length) return null;
+  return fsPlanes.find(p => normPlan(p.id) === normPlan(sqlPlan.nombre))
+      ?? fsPlanes.find(p => normPlan(p.nombre) === normPlan(sqlPlan.nombre))
+      ?? null;
+}
+
 export function precioConPeriodo(plan, periodo) {
   if (!plan) return 0;
   const base = plan.precioMensual ?? 0;

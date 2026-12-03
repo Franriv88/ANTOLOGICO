@@ -56,7 +56,7 @@ import FloatingSave from '../components/FloatingSave';
 import TimeSelect from '../components/TimeSelect';
 import { workshops as api } from '../services/api';
 import { useEspacio } from '../context/EspacioContext';
-import { usePlanes } from '../hooks/usePlanes';
+import { usePlanes, planDeSql } from '../hooks/usePlanes';
 import { TIPO_CONFIG, TIPOS } from '../lib/tipoWorkshop';
 
 // Comprime la imagen de encabezado del workshop. Usa WebP si el browser lo
@@ -448,17 +448,15 @@ export default function WorkshopForm() {
   if (!isEdit && !espacioReady) return null;
   // === Resolución de permisos del plan =======================================
   // Fuente de verdad: capabilities configuradas en Super Admin (demo_planes
-  // en Firestore). Matcheamos por NOMBRE porque los ids son UUID (Data Connect)
-  // vs literales ('esencial'/'profesional'/'estudio') y nunca matchean.
+  // en Firestore). Se vincula con planDeSql: por id del documento
+  // ('esencial'/'profesional'/'estudio') y, como respaldo, por nombre.
   // IMPORTANTE: NO usamos DEMO_MODE acá, para que la validación del plan
   // siempre se respete independientemente del modo (produccion o demo).
   const planes = usePlanes();
   const planNombreActivo = (activeEspacio?.plan?.nombre || '').trim();
   const nombreNorm = planNombreActivo.toLowerCase();
 
-  const planFromFirestore = planes && nombreNorm
-    ? planes.find(p => (p.nombre || '').toLowerCase().trim() === nombreNorm)
-    : null;
+  const planFromFirestore = planes && nombreNorm ? planDeSql(activeEspacio?.plan, planes) : null;
 
   const nombrePermiteImagen = nombreNorm.includes('profesional') || nombreNorm.includes('estudio');
 

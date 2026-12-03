@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { usePlanes, PLANES_FALLBACK, precioConPeriodo } from '../../hooks/usePlanes';
+import { usePlanes, PLANES_FALLBACK, precioConPeriodo, sqlDePlan } from '../../hooks/usePlanes';
 import { usePromo, isPromoActiva, precioConPromoYPeriodo } from '../../hooks/usePromo';
 import { listPlanes } from '../../dataconnect-generated';
 
@@ -32,9 +32,7 @@ export default function StepPlan({ onFinish, onBack }) {
     setLoading(true);
     try {
       const firestorePlan = list.find(p => p.id === selected);
-      // Resolve the SQL UUID by matching plan name (case-insensitive)
-      const firestoreNombre = (firestorePlan?.nombre || '').toLowerCase().trim();
-      const sqlPlan = sqlPlanes.find(p => (p.nombre || '').toLowerCase().trim() === firestoreNombre);
+      const sqlPlan = sqlDePlan(firestorePlan, sqlPlanes);
       const planId = sqlPlan?.id ?? selected; // UUID from Data Connect, or Firestore fallback
       await onFinish({ planId, plan: firestorePlan, periodo });
     } finally {

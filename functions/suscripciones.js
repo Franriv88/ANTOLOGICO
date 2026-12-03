@@ -94,9 +94,20 @@ module.exports = function createSuscripciones({ db, auth, sendEmail, resendKey, 
     }
   }
 
-  async function sqlPlanId(nombre) {
+  // Fila SQL del plan de Firestore. El Súper Admin puede renombrar un plan, pero
+  // el id del documento (esencial / profesional / estudio) no cambia y coincide
+  // con el nombre en SQL: se busca primero por id y, como respaldo, por nombre.
+  // Misma regla que sqlDePlan en apps/web-tenant/src/hooks/usePlanes.js.
+  // Plan de Firestore que corresponde a la fila SQL del espacio (inverso de sqlPlanId).
+  function planDeSql(planes, sqlPlan) {
+    if (!sqlPlan) return null;
+    return planes.find(p => norm(p.id) === norm(sqlPlan.nombre)) ?? planes.find(p => norm(p.nombre) === norm(sqlPlan.nombre)) ?? null;
+  }
+
+  async function sqlPlanId(plan) {
     const { data } = await dc().executeQuery('AdminListPlanesSql');
-    return (data?.planes ?? []).find(p => norm(p.nombre) === norm(nombre))?.id ?? null;
+    const lista = data?.planes ?? [];
+    return (lista.find(p => norm(p.nombre) === norm(plan.id)) ?? lista.find(p => norm(p.nombre) === norm(plan.nombre)))?.id ?? null;
   }
 
   async function getEspacio(id) {
@@ -378,7 +389,7 @@ module.exports = function createSuscripciones({ db, auth, sendEmail, resendKey, 
 
       const plan = (await loadPlanes()).find(p => p.id === planId);
       if (!plan) throw new HttpsError('not-found', 'Plan no encontrado.');
-      const planSqlId = await sqlPlanId(plan.nombre);
+      const planSqlId = await sqlPlanId(plan);
       if (!planSqlId) throw new HttpsError('failed-precondition', 'El plan no está disponible en este momento.');
 
       const meses = MESES[periodo];
@@ -433,11 +444,11 @@ module.exports = function createSuscripciones({ db, auth, sendEmail, resendKey, 
       const planes = await loadPlanes();
       const plan = planes.find(p => p.id === planId);
       if (!plan) throw new HttpsError('not-found', 'Plan no encontrado.');
-      const actual = planes.find(p => norm(p.nombre) === norm(esp.plan?.nombre));
+      const actual = planDeSql(planes, esp.plan);
       const periodoActual = esp.periodoFacturacion || 'mensual';
       if (actual && actual.id === plan.id && periodoActual === periodo) throw new HttpsError('invalid-argument', 'Ya estás en ese plan.');
 
-      const planSqlId = await sqlPlanId(plan.nombre);
+      const planSqlId = await sqlPlanId(plan);
       if (!planSqlId) throw new HttpsError('failed-precondition', 'El plan no está disponible en este momento.');
       const precioMensual = precioConPeriodo(plan, periodo);
       const precioMensualActual = esp.precioActual ?? precioConPeriodo(actual, periodoActual);
@@ -627,7 +638,7 @@ module.exports = function createSuscripciones({ db, auth, sendEmail, resendKey, 
       return;
     }
 
-    const plan = planes.find(p => norm(p.nombre) === norm(esp.plan?.nombre));
+    const plan = planDeSql(planes, esp.plan);
     const precioVigente = plan ? precioConPeriodo(plan, esp.periodoFacturacion || 'mensual') : null;
     const cuponActivo = cupon && !cupon.revertido;
     if (precioVigente && precioVigente !== esp.precioActual && cercaDeRenovar && !cuponActivo) {
