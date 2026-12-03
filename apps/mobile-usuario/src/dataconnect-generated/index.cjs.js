@@ -503,6 +503,20 @@ exports.adminActualizarSuscripcion = function adminActualizarSuscripcion(dcOrVar
 }
 ;
 
+const adminFusionarUsuarioRef = (dcOrVars, vars) => {
+  const { dc: dcInstance, vars: inputVars} = validateArgs(connectorConfig, dcOrVars, vars, true);
+  dcInstance._useGeneratedSdk();
+  return mutationRef(dcInstance, 'AdminFusionarUsuario', inputVars);
+}
+adminFusionarUsuarioRef.operationName = 'AdminFusionarUsuario';
+exports.adminFusionarUsuarioRef = adminFusionarUsuarioRef;
+
+exports.adminFusionarUsuario = function adminFusionarUsuario(dcOrVars, vars) {
+  const { dc: dcInstance, vars: inputVars } = validateArgs(connectorConfig, dcOrVars, vars, true);
+  return executeMutation(adminFusionarUsuarioRef(dcInstance, inputVars));
+}
+;
+
 const listReservasByEspacioRef = (dcOrVars, vars) => {
   const { dc: dcInstance, vars: inputVars} = validateArgs(connectorConfig, dcOrVars, vars, true);
   dcInstance._useGeneratedSdk();

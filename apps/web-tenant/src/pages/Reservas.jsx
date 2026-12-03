@@ -4,8 +4,8 @@ import * as api from '../services/api';
 import Layout from '../components/Layout';
 import useRealtimeQuery from '../hooks/useRealtimeQuery';
 import { listReservasByEspacioRef, listMyWorkshopsRef } from '../dataconnect-generated';
-import { doc, getDoc } from 'firebase/firestore';
-import { firestore } from '../lib/firebase';
+import { httpsCallable } from 'firebase/functions';
+import { functions } from '../lib/firebase';
 
 function formatDate(iso) {
   if (!iso) return { date: '—', time: null };
@@ -342,22 +342,25 @@ export default function Reservas() {
     api.espacios.getUsuariosBloqueados(espacioId).then(setBloqueados).catch(() => {});
   }, [espacioId]);
 
-  // Foto de perfil del alumno (la guarda su perfil público, sea de Google o subida por él).
+  // Foto de perfil del alumno (la guarda su perfil, sea de Google o subida por él).
+  // Los perfiles no son públicos: el servidor devuelve solo las fotos de quienes
+  // reservaron en este espacio. Se vuelve a pedir solo si aparece un alumno nuevo.
   const [fotos, setFotos] = useState({});
   useEffect(() => {
+    if (!espacioId) return;
     const faltan = [...new Set(reservas.map(r => r.usuarioUid).filter(Boolean))].filter(uid => !(uid in fotos));
     if (!faltan.length) return;
     let cancelled = false;
-    Promise.all(faltan.map(uid =>
-      getDoc(doc(firestore, 'demo_usuarios', uid))
-        .then(snap => [uid, snap.exists() ? (snap.data().photoURL || '') : ''])
-        .catch(() => [uid, ''])
-    )).then(pares => {
-      if (!cancelled) setFotos(prev => ({ ...prev, ...Object.fromEntries(pares) }));
-    });
+    httpsCallable(functions, 'fotosAlumnos')({ espacioId })
+      .then(({ data }) => {
+        if (cancelled) return;
+        const recibidas = data?.fotos ?? {};
+        setFotos(prev => ({ ...prev, ...Object.fromEntries(faltan.map(uid => [uid, ''])), ...recibidas }));
+      })
+      .catch(() => { if (!cancelled) setFotos(prev => ({ ...prev, ...Object.fromEntries(faltan.map(uid => [uid, ''])) })); });
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reservas]);
+  }, [reservas, espacioId]);
 
   useEffect(() => {
     setLoading(wsQuery.loading || rvQuery.loading);

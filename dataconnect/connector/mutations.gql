@@ -1,6 +1,13 @@
+# Operaciones de tenant: exigen email verificado y haber aceptado los términos de
+# tenants (custom claim tyc_t, lo pone la función aceptarTerminos). Las cuentas de
+# Google ya vienen verificadas; las de contraseña, después del código por email.
+# El Super Admin (claim admin) no necesita tyc_t. Las del alumno (reservar,
+# cancelar la propia) siguen en USER: la app todavía no verifica el email ni pide
+# los términos a quienes ya estaban registrados.
+
 # ─── Profesional ─────────────────────────────────────────────────────────────
 
-mutation UpsertProfesional($nombre: String!, $email: String!) @auth(level: USER) {
+mutation UpsertProfesional($nombre: String!, $email: String!) @auth(expr: "auth != null && auth.token.email_verified == true && (has(auth.token.tyc_t) || (has(auth.token.admin) && auth.token.admin == true))") {
   profesional_upsert(data: {
     uid_expr: "auth.uid"
     nombre: $nombre
@@ -98,7 +105,7 @@ mutation CreateEspacio(
   $nombre:             String!
   $rubroId:            UUID
   $rubroPersonalizado: String
-) @auth(level: USER) @transaction {
+) @auth(expr: "auth != null && auth.token.email_verified == true && (has(auth.token.tyc_t) || (has(auth.token.admin) && auth.token.admin == true))") @transaction {
   query @redact {
     espacios(where: { profesionalUid: { eq_expr: "auth.uid" } }, limit: 1)
       @check(expr: "this.size() == 0", message: "Tu cuenta ya tiene un espacio. Cada cuenta puede tener un solo espacio.") {
@@ -123,7 +130,7 @@ mutation UpdateEspacioIdentidad(
   $logoPosition: Any
   $brandColors:  Any
   $brandFont:    String
-) @auth(level: USER) {
+) @auth(expr: "auth != null && auth.token.email_verified == true && (has(auth.token.tyc_t) || (has(auth.token.admin) && auth.token.admin == true))") {
   espacio_update(
     first: {
       where: {
@@ -146,7 +153,7 @@ mutation UpdateEspacioIdentidad(
 mutation UpdateEspacioCobros(
   $id:     UUID!
   $cobros: Any
-) @auth(level: USER) {
+) @auth(expr: "auth != null && auth.token.email_verified == true && (has(auth.token.tyc_t) || (has(auth.token.admin) && auth.token.admin == true))") {
   espacio_update(
     first: {
       where: {
@@ -164,7 +171,7 @@ mutation UpdateEspacioCobros(
 mutation UpdateEspacioRedes(
   $id:           UUID!
   $redesSociales: Any
-) @auth(level: USER) {
+) @auth(expr: "auth != null && auth.token.email_verified == true && (has(auth.token.tyc_t) || (has(auth.token.admin) && auth.token.admin == true))") {
   espacio_update(
     first: {
       where: {
@@ -184,7 +191,7 @@ mutation UpdateEspacio(
   $nombre:             String!
   $rubroId:            UUID
   $rubroPersonalizado: String
-) @auth(level: USER) {
+) @auth(expr: "auth != null && auth.token.email_verified == true && (has(auth.token.tyc_t) || (has(auth.token.admin) && auth.token.admin == true))") {
   espacio_update(
     first: {
       where: {
@@ -204,7 +211,7 @@ mutation UpdateEspacio(
 mutation UpdateEspacioDirecciones(
   $id:          UUID!
   $direcciones: Any
-) @auth(level: USER) {
+) @auth(expr: "auth != null && auth.token.email_verified == true && (has(auth.token.tyc_t) || (has(auth.token.admin) && auth.token.admin == true))") {
   espacio_update(
     first: {
       where: {
@@ -223,7 +230,7 @@ mutation UpdateEspacioTyC(
   $id:                  UUID!
   $terminosCondiciones: String
   $tycEnabled:          Boolean!
-) @auth(level: USER) {
+) @auth(expr: "auth != null && auth.token.email_verified == true && (has(auth.token.tyc_t) || (has(auth.token.admin) && auth.token.admin == true))") {
   espacio_update(
     first: {
       where: {
@@ -239,17 +246,14 @@ mutation UpdateEspacioTyC(
   )
 }
 
+# El subdominio lo cambia solo la función cambiarSlugEspacio, que valida dueño,
+# formato, nombres reservados y que no esté en uso. El cliente no puede llamarla.
 mutation UpdateEspacioSlug(
   $id:   UUID!
   $slug: String!
-) @auth(level: USER) {
+) @auth(level: NO_ACCESS) {
   espacio_update(
-    first: {
-      where: {
-        id: { eq: $id }
-        profesionalUid: { eq_expr: "auth.uid" }
-      }
-    }
+    id: $id
     data: {
       slug:           $slug
       updatedAt_expr: "request.time"
@@ -280,7 +284,7 @@ mutation CreateWorkshop(
   $headerImagePosition: Any
   $estado:            EstadoWorkshop
   $esBorrador:        Boolean
-) @auth(level: USER) @transaction {
+) @auth(expr: "auth != null && auth.token.email_verified == true && (has(auth.token.tyc_t) || (has(auth.token.admin) && auth.token.admin == true))") @transaction {
   query @redact {
     espacio(id: $espacioId) @check(expr: "this != null", message: "Espacio no encontrado") {
       profesional {
@@ -335,7 +339,7 @@ mutation UpdateWorkshop(
   $headerImagePosition: Any
   $estado:           EstadoWorkshop
   $esBorrador:       Boolean
-) @auth(level: USER) {
+) @auth(expr: "auth != null && auth.token.email_verified == true && (has(auth.token.tyc_t) || (has(auth.token.admin) && auth.token.admin == true))") {
   # Solo actualiza si el taller es de ese espacio y el espacio es del usuario.
   # Sin @transaction para poder ajustar los cupos con SQL nativo al final.
   workshop_update(
@@ -381,7 +385,7 @@ mutation UpdateWorkshopEstado(
   $espacioId:        UUID!
   $estado:           EstadoWorkshop!
   $cuposDisponibles: Int!
-) @auth(level: USER) {
+) @auth(expr: "auth != null && auth.token.email_verified == true && (has(auth.token.tyc_t) || (has(auth.token.admin) && auth.token.admin == true))") {
   workshop_update(
     first: {
       where: {
@@ -411,7 +415,7 @@ mutation UpdateWorkshopEstado(
 }
 
 # @transaction verifica ownership antes de eliminar
-mutation DeleteWorkshop($id: UUID!, $espacioId: UUID!) @auth(level: USER) @transaction {
+mutation DeleteWorkshop($id: UUID!, $espacioId: UUID!) @auth(expr: "auth != null && auth.token.email_verified == true && (has(auth.token.tyc_t) || (has(auth.token.admin) && auth.token.admin == true))") @transaction {
   query @redact {
     espacio(id: $espacioId) @check(expr: "this != null", message: "Espacio no encontrado") {
       profesional {
@@ -461,7 +465,7 @@ mutation ReactivarSuscripcionEspacio($id: UUID!) @auth(level: NO_ACCESS) @retire
 # Cancela una reserva y libera el cupo atómicamente.
 # El tenant pasa el workshopId para que la operación sea atómica en dos pasos.
 # Ambas verificaciones (reserva y workshop) deben pertenecer a auth.uid.
-mutation CancelarReserva($id: UUID!, $workshopId: UUID!) @auth(level: USER) @transaction {
+mutation CancelarReserva($id: UUID!, $workshopId: UUID!) @auth(expr: "auth != null && auth.token.email_verified == true && (has(auth.token.tyc_t) || (has(auth.token.admin) && auth.token.admin == true))") @transaction {
   query @redact {
     reserva(id: $id)
       @check(expr: "this != null", message: "Reserva no encontrada") {
@@ -494,7 +498,7 @@ mutation CancelarReserva($id: UUID!, $workshopId: UUID!) @auth(level: USER) @tra
 
 # Cancela un workshop y todas sus reservas activas atómicamente.
 # Verifica ownership via CTE, luego actualiza workshop + reservas en un solo statement.
-mutation CancelarWorkshopConReservas($id: UUID!, $espacioId: UUID!) @auth(level: USER) {
+mutation CancelarWorkshopConReservas($id: UUID!, $espacioId: UUID!) @auth(expr: "auth != null && auth.token.email_verified == true && (has(auth.token.tyc_t) || (has(auth.token.admin) && auth.token.admin == true))") {
   canceladas: _execute(
     sql: """
       WITH auth_check AS (
@@ -826,7 +830,7 @@ mutation AdminInsertUsuario($uid: String!, $nombre: String!, $email: String!) @a
   usuario_insert(data: { uid: $uid, nombre: $nombre, email: $email })
 }
 
-mutation MarkReservaPaid($id: UUID!) @auth(level: USER) @transaction {
+mutation MarkReservaPaid($id: UUID!) @auth(expr: "auth != null && auth.token.email_verified == true && (has(auth.token.tyc_t) || (has(auth.token.admin) && auth.token.admin == true))") @transaction {
   query @redact {
     reserva(id: $id) @check(expr: "this != null", message: "Reserva no encontrada") {
       workshop {
@@ -845,7 +849,7 @@ mutation MarkReservaPaid($id: UUID!) @auth(level: USER) @transaction {
   })
 }
 
-mutation MarkReservaUnpaid($id: UUID!) @auth(level: USER) @transaction {
+mutation MarkReservaUnpaid($id: UUID!) @auth(expr: "auth != null && auth.token.email_verified == true && (has(auth.token.tyc_t) || (has(auth.token.admin) && auth.token.admin == true))") @transaction {
   query @redact {
     reserva(id: $id) @check(expr: "this != null", message: "Reserva no encontrada") {
       workshop {
@@ -873,7 +877,7 @@ mutation ElegirPlan(
   $planId:             UUID!
   $periodoFacturacion: String!
   $precioActual:       Float!
-) @auth(level: USER) {
+) @auth(expr: "auth != null && auth.token.email_verified == true && (has(auth.token.tyc_t) || (has(auth.token.admin) && auth.token.admin == true))") {
   espacio_update(
     first: {
       where: {

@@ -9,26 +9,40 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/sa_admins/$(request.auth.uid));
     }
 
-    // Colecciones del demo — lectura y escritura pública para permitir
-    // vista pública y reservas desde el celular sin autenticación real.
+    // Colecciones viejas de la demo (antes de SQL Connect): ya no las usa ninguna
+    // app. Solo el Super Admin las lee (herramienta de migración y Mi Espacio).
     match /demo_espacios/{id} {
-      allow read, write: if true;
+      allow read, write: if isSuperAdmin();
     }
     match /demo_workshops/{id} {
-      allow read, write: if true;
+      allow read, write: if isSuperAdmin();
     }
     match /demo_reservas/{id} {
-      allow read, write: if true;
+      allow read, write: if isSuperAdmin();
     }
     match /demo_meta/{id} {
-      allow read, write: if true;
+      allow read, write: if isSuperAdmin();
     }
     match /demo_planes/{id} {
       allow read: if true;
       allow write: if isSuperAdmin();
     }
-    match /demo_usuarios/{id} {
-      allow read, write: if true;
+
+    // Perfiles: cada persona lee y edita el suyo; el Super Admin, todos.
+    // Los campos de moderación (bloqueos, anonimización) solo los cambia el
+    // Super Admin o el servidor. Las fotos que ve el tenant en Reservas las
+    // sirve la función fotosAlumnos, nunca una lectura directa.
+    function camposModeracion() {
+      return ['tenantBloqueado', 'alumnoBloqueado', 'estado', 'anonymizedAt'];
+    }
+    match /demo_usuarios/{uid} {
+      allow get: if request.auth != null && (request.auth.uid == uid || isSuperAdmin());
+      allow list: if isSuperAdmin();
+      allow create: if request.auth != null && request.auth.uid == uid
+        && !request.resource.data.keys().hasAny(camposModeracion());
+      allow update: if request.auth != null && request.auth.uid == uid
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(camposModeracion());
+      allow write: if isSuperAdmin();
     }
     // Cada super admin lee solo su propio doc. El alta solo la puede hacer
     // un email verificado de la lista (misma lista que SEED_ADMIN_EMAILS en
@@ -52,14 +66,16 @@ service cloud.firestore {
       allow read: if true;
       allow write: if isSuperAdmin();
     }
+    // Códigos de promoción y cupones: solo el Super Admin. El tenant valida su
+    // cupón con la función validarCupon, que devuelve solo ese cupón.
     match /demo_promo_codes/{id} {
-      allow read: if true;
-      allow write: if isSuperAdmin();
-    }
-    match /demo_rubros/{id} {
-      allow read, write: if true;
+      allow read, write: if isSuperAdmin();
     }
     match /demo_cupones/{id} {
+      allow read, write: if isSuperAdmin();
+    }
+    // Rubros: lectura pública (formulario de talleres), los edita el Super Admin.
+    match /demo_rubros/{id} {
       allow read: if true;
       allow write: if isSuperAdmin();
     }

@@ -67,6 +67,7 @@ This README will guide you through the process of using the generated JavaScript
   - [*MarkReservaUnpaid*](#markreservaunpaid)
   - [*ElegirPlan*](#elegirplan)
   - [*AdminActualizarSuscripcion*](#adminactualizarsuscripcion)
+  - [*AdminFusionarUsuario*](#adminfusionarusuario)
 
 # Accessing the connector
 A connector is a collection of Queries and Mutations. One SDK is generated for each connector - this SDK is generated for the connector `antologico`. You can find more information about connectors in the [Data Connect documentation](https://firebase.google.com/docs/data-connect#how-does).
@@ -166,6 +167,7 @@ export interface ListReservasByEspacioData {
     comprobanteUrl?: string | null;
     pagoExternoId?: string | null;
     createdAt: TimestampString;
+    participante?: string | null;
     usuario: {
       uid: string;
       nombre: string;
@@ -1898,10 +1900,12 @@ export interface ListMyReservasData {
     id: UUIDString;
     estado: EstadoReserva;
     canceladaPor?: string | null;
+    metodoPago?: MetodoPago | null;
     fechaReserva: TimestampString;
     comprobanteUrl?: string | null;
     pagoExternoId?: string | null;
     createdAt: TimestampString;
+    participante?: string | null;
     workshop: {
       id: UUIDString;
       nombre: string;
@@ -2033,6 +2037,7 @@ export interface ListReservasByWorkshopData {
     estadoPago?: EstadoPago | null;
     pagoExternoId?: string | null;
     fechaReserva: TimestampString;
+    participante?: string | null;
     usuario: {
       uid: string;
       nombre: string;
@@ -2395,6 +2400,7 @@ export interface AdminListAllReservasData {
     fechaReserva: TimestampString;
     pagoExternoId?: string | null;
     createdAt: TimestampString;
+    participante?: string | null;
     usuario: {
       uid: string;
       nombre: string;
@@ -4641,6 +4647,7 @@ The `data` property is an object of type `UpdateWorkshopData`, which is defined 
 ```typescript
 export interface UpdateWorkshopData {
   workshop_update?: Workshop_Key | null;
+  cuposAjustados?: number | null;
 }
 ```
 ### Using `UpdateWorkshop`'s action shortcut function
@@ -4684,11 +4691,13 @@ const dataConnect = getDataConnect(connectorConfig);
 const { data } = await updateWorkshop(dataConnect, updateWorkshopVars);
 
 console.log(data.workshop_update);
+console.log(data.cuposAjustados);
 
 // Or, you can use the `Promise` API.
 updateWorkshop(updateWorkshopVars).then((response) => {
   const data = response.data;
   console.log(data.workshop_update);
+  console.log(data.cuposAjustados);
 });
 ```
 
@@ -4736,11 +4745,13 @@ const ref = updateWorkshopRef(dataConnect, updateWorkshopVars);
 const { data } = await executeMutation(ref);
 
 console.log(data.workshop_update);
+console.log(data.cuposAjustados);
 
 // Or, you can use the `Promise` API.
 executeMutation(ref).then((response) => {
   const data = response.data;
   console.log(data.workshop_update);
+  console.log(data.cuposAjustados);
 });
 ```
 
@@ -4791,6 +4802,7 @@ The `data` property is an object of type `UpdateWorkshopEstadoData`, which is de
 ```typescript
 export interface UpdateWorkshopEstadoData {
   workshop_update?: Workshop_Key | null;
+  cuposAjustados?: number | null;
 }
 ```
 ### Using `UpdateWorkshopEstado`'s action shortcut function
@@ -4818,11 +4830,13 @@ const dataConnect = getDataConnect(connectorConfig);
 const { data } = await updateWorkshopEstado(dataConnect, updateWorkshopEstadoVars);
 
 console.log(data.workshop_update);
+console.log(data.cuposAjustados);
 
 // Or, you can use the `Promise` API.
 updateWorkshopEstado(updateWorkshopEstadoVars).then((response) => {
   const data = response.data;
   console.log(data.workshop_update);
+  console.log(data.cuposAjustados);
 });
 ```
 
@@ -4854,11 +4868,13 @@ const ref = updateWorkshopEstadoRef(dataConnect, updateWorkshopEstadoVars);
 const { data } = await executeMutation(ref);
 
 console.log(data.workshop_update);
+console.log(data.cuposAjustados);
 
 // Or, you can use the `Promise` API.
 executeMutation(ref).then((response) => {
   const data = response.data;
   console.log(data.workshop_update);
+  console.log(data.cuposAjustados);
 });
 ```
 
@@ -6228,6 +6244,7 @@ export interface CreateReservaConUsuarioVariables {
   estadoPago?: EstadoPago | null;
   pagoExternoId?: string | null;
   cantidad?: number | null;
+  titular?: string | null;
 }
 ```
 ### Return Type
@@ -6258,13 +6275,14 @@ const createReservaConUsuarioVars: CreateReservaConUsuarioVariables = {
   estadoPago: ..., // optional
   pagoExternoId: ..., // optional
   cantidad: ..., // optional
+  titular: ..., // optional
 };
 
 // Call the `createReservaConUsuario()` function to execute the mutation.
 // You can use the `await` keyword to wait for the promise to resolve.
 const { data } = await createReservaConUsuario(createReservaConUsuarioVars);
 // Variables can be defined inline as well.
-const { data } = await createReservaConUsuario({ nombre: ..., email: ..., workshopId: ..., telefono: ..., estado: ..., metodoPago: ..., estadoPago: ..., pagoExternoId: ..., cantidad: ..., });
+const { data } = await createReservaConUsuario({ nombre: ..., email: ..., workshopId: ..., telefono: ..., estado: ..., metodoPago: ..., estadoPago: ..., pagoExternoId: ..., cantidad: ..., titular: ..., });
 
 // You can also pass in a `DataConnect` instance to the action shortcut function.
 const dataConnect = getDataConnect(connectorConfig);
@@ -6300,12 +6318,13 @@ const createReservaConUsuarioVars: CreateReservaConUsuarioVariables = {
   estadoPago: ..., // optional
   pagoExternoId: ..., // optional
   cantidad: ..., // optional
+  titular: ..., // optional
 };
 
 // Call the `createReservaConUsuarioRef()` function to get a reference to the mutation.
 const ref = createReservaConUsuarioRef(createReservaConUsuarioVars);
 // Variables can be defined inline as well.
-const ref = createReservaConUsuarioRef({ nombre: ..., email: ..., workshopId: ..., telefono: ..., estado: ..., metodoPago: ..., estadoPago: ..., pagoExternoId: ..., cantidad: ..., });
+const ref = createReservaConUsuarioRef({ nombre: ..., email: ..., workshopId: ..., telefono: ..., estado: ..., metodoPago: ..., estadoPago: ..., pagoExternoId: ..., cantidad: ..., titular: ..., });
 
 // You can also pass in a `DataConnect` instance to the `MutationRef` function.
 const dataConnect = getDataConnect(connectorConfig);
@@ -6367,6 +6386,7 @@ export interface ConfirmarReservasMpVariables {
   usuarioUid: string;
   pagoExternoId: string;
   telefono?: string | null;
+  nombres?: string | null;
 }
 ```
 ### Return Type
@@ -6391,13 +6411,14 @@ const confirmarReservasMpVars: ConfirmarReservasMpVariables = {
   usuarioUid: ..., 
   pagoExternoId: ..., 
   telefono: ..., // optional
+  nombres: ..., // optional
 };
 
 // Call the `confirmarReservasMp()` function to execute the mutation.
 // You can use the `await` keyword to wait for the promise to resolve.
 const { data } = await confirmarReservasMp(confirmarReservasMpVars);
 // Variables can be defined inline as well.
-const { data } = await confirmarReservasMp({ workshopId: ..., cantidad: ..., usuarioUid: ..., pagoExternoId: ..., telefono: ..., });
+const { data } = await confirmarReservasMp({ workshopId: ..., cantidad: ..., usuarioUid: ..., pagoExternoId: ..., telefono: ..., nombres: ..., });
 
 // You can also pass in a `DataConnect` instance to the action shortcut function.
 const dataConnect = getDataConnect(connectorConfig);
@@ -6425,12 +6446,13 @@ const confirmarReservasMpVars: ConfirmarReservasMpVariables = {
   usuarioUid: ..., 
   pagoExternoId: ..., 
   telefono: ..., // optional
+  nombres: ..., // optional
 };
 
 // Call the `confirmarReservasMpRef()` function to get a reference to the mutation.
 const ref = confirmarReservasMpRef(confirmarReservasMpVars);
 // Variables can be defined inline as well.
-const ref = confirmarReservasMpRef({ workshopId: ..., cantidad: ..., usuarioUid: ..., pagoExternoId: ..., telefono: ..., });
+const ref = confirmarReservasMpRef({ workshopId: ..., cantidad: ..., usuarioUid: ..., pagoExternoId: ..., telefono: ..., nombres: ..., });
 
 // You can also pass in a `DataConnect` instance to the `MutationRef` function.
 const dataConnect = getDataConnect(connectorConfig);
@@ -6495,8 +6517,7 @@ Recall that executing the `CancelarReservasPorPagoMp` mutation returns a `Mutati
 The `data` property is an object of type `CancelarReservasPorPagoMpData`, which is defined in [dataconnect-generated/index.d.ts](./index.d.ts). It has the following fields:
 ```typescript
 export interface CancelarReservasPorPagoMpData {
-  reserva_updateMany: number;
-  workshop_update?: Workshop_Key | null;
+  cupos?: number | null;
 }
 ```
 ### Using `CancelarReservasPorPagoMp`'s action shortcut function
@@ -6523,14 +6544,12 @@ const { data } = await cancelarReservasPorPagoMp({ pagoExternoId: ..., workshopI
 const dataConnect = getDataConnect(connectorConfig);
 const { data } = await cancelarReservasPorPagoMp(dataConnect, cancelarReservasPorPagoMpVars);
 
-console.log(data.reserva_updateMany);
-console.log(data.workshop_update);
+console.log(data.cupos);
 
 // Or, you can use the `Promise` API.
 cancelarReservasPorPagoMp(cancelarReservasPorPagoMpVars).then((response) => {
   const data = response.data;
-  console.log(data.reserva_updateMany);
-  console.log(data.workshop_update);
+  console.log(data.cupos);
 });
 ```
 
@@ -6561,14 +6580,12 @@ const ref = cancelarReservasPorPagoMpRef(dataConnect, cancelarReservasPorPagoMpV
 // You can use the `await` keyword to wait for the promise to resolve.
 const { data } = await executeMutation(ref);
 
-console.log(data.reserva_updateMany);
-console.log(data.workshop_update);
+console.log(data.cupos);
 
 // Or, you can use the `Promise` API.
 executeMutation(ref).then((response) => {
   const data = response.data;
-  console.log(data.reserva_updateMany);
-  console.log(data.workshop_update);
+  console.log(data.cupos);
 });
 ```
 
@@ -7156,6 +7173,128 @@ console.log(data.espacio_update);
 executeMutation(ref).then((response) => {
   const data = response.data;
   console.log(data.espacio_update);
+});
+```
+
+## AdminFusionarUsuario
+You can execute the `AdminFusionarUsuario` mutation using the following action shortcut function, or by calling `executeMutation()` after calling the following `MutationRef` function, both of which are defined in [dataconnect-generated/index.d.ts](./index.d.ts):
+```typescript
+adminFusionarUsuario(vars: AdminFusionarUsuarioVariables): MutationPromise<AdminFusionarUsuarioData, AdminFusionarUsuarioVariables>;
+
+interface AdminFusionarUsuarioRef {
+  ...
+  /* Allow users to create refs without passing in DataConnect */
+  (vars: AdminFusionarUsuarioVariables): MutationRef<AdminFusionarUsuarioData, AdminFusionarUsuarioVariables>;
+}
+export const adminFusionarUsuarioRef: AdminFusionarUsuarioRef;
+```
+You can also pass in a `DataConnect` instance to the action shortcut function or `MutationRef` function.
+```typescript
+adminFusionarUsuario(dc: DataConnect, vars: AdminFusionarUsuarioVariables): MutationPromise<AdminFusionarUsuarioData, AdminFusionarUsuarioVariables>;
+
+interface AdminFusionarUsuarioRef {
+  ...
+  (dc: DataConnect, vars: AdminFusionarUsuarioVariables): MutationRef<AdminFusionarUsuarioData, AdminFusionarUsuarioVariables>;
+}
+export const adminFusionarUsuarioRef: AdminFusionarUsuarioRef;
+```
+
+If you need the name of the operation without creating a ref, you can retrieve the operation name by calling the `operationName` property on the adminFusionarUsuarioRef:
+```typescript
+const name = adminFusionarUsuarioRef.operationName;
+console.log(name);
+```
+
+### Variables
+The `AdminFusionarUsuario` mutation requires an argument of type `AdminFusionarUsuarioVariables`, which is defined in [dataconnect-generated/index.d.ts](./index.d.ts). It has the following fields:
+
+```typescript
+export interface AdminFusionarUsuarioVariables {
+  viejo: string;
+  nuevo: string;
+}
+```
+### Return Type
+Recall that executing the `AdminFusionarUsuario` mutation returns a `MutationPromise` that resolves to an object with a `data` property.
+
+The `data` property is an object of type `AdminFusionarUsuarioData`, which is defined in [dataconnect-generated/index.d.ts](./index.d.ts). It has the following fields:
+```typescript
+export interface AdminFusionarUsuarioData {
+  copiado?: number | null;
+  movidas?: number | null;
+  borrado?: number | null;
+}
+```
+### Using `AdminFusionarUsuario`'s action shortcut function
+
+```typescript
+import { getDataConnect } from 'firebase/data-connect';
+import { connectorConfig, adminFusionarUsuario, AdminFusionarUsuarioVariables } from '@antologico/dataconnect';
+
+// The `AdminFusionarUsuario` mutation requires an argument of type `AdminFusionarUsuarioVariables`:
+const adminFusionarUsuarioVars: AdminFusionarUsuarioVariables = {
+  viejo: ..., 
+  nuevo: ..., 
+};
+
+// Call the `adminFusionarUsuario()` function to execute the mutation.
+// You can use the `await` keyword to wait for the promise to resolve.
+const { data } = await adminFusionarUsuario(adminFusionarUsuarioVars);
+// Variables can be defined inline as well.
+const { data } = await adminFusionarUsuario({ viejo: ..., nuevo: ..., });
+
+// You can also pass in a `DataConnect` instance to the action shortcut function.
+const dataConnect = getDataConnect(connectorConfig);
+const { data } = await adminFusionarUsuario(dataConnect, adminFusionarUsuarioVars);
+
+console.log(data.copiado);
+console.log(data.movidas);
+console.log(data.borrado);
+
+// Or, you can use the `Promise` API.
+adminFusionarUsuario(adminFusionarUsuarioVars).then((response) => {
+  const data = response.data;
+  console.log(data.copiado);
+  console.log(data.movidas);
+  console.log(data.borrado);
+});
+```
+
+### Using `AdminFusionarUsuario`'s `MutationRef` function
+
+```typescript
+import { getDataConnect, executeMutation } from 'firebase/data-connect';
+import { connectorConfig, adminFusionarUsuarioRef, AdminFusionarUsuarioVariables } from '@antologico/dataconnect';
+
+// The `AdminFusionarUsuario` mutation requires an argument of type `AdminFusionarUsuarioVariables`:
+const adminFusionarUsuarioVars: AdminFusionarUsuarioVariables = {
+  viejo: ..., 
+  nuevo: ..., 
+};
+
+// Call the `adminFusionarUsuarioRef()` function to get a reference to the mutation.
+const ref = adminFusionarUsuarioRef(adminFusionarUsuarioVars);
+// Variables can be defined inline as well.
+const ref = adminFusionarUsuarioRef({ viejo: ..., nuevo: ..., });
+
+// You can also pass in a `DataConnect` instance to the `MutationRef` function.
+const dataConnect = getDataConnect(connectorConfig);
+const ref = adminFusionarUsuarioRef(dataConnect, adminFusionarUsuarioVars);
+
+// Call `executeMutation()` on the reference to execute the mutation.
+// You can use the `await` keyword to wait for the promise to resolve.
+const { data } = await executeMutation(ref);
+
+console.log(data.copiado);
+console.log(data.movidas);
+console.log(data.borrado);
+
+// Or, you can use the `Promise` API.
+executeMutation(ref).then((response) => {
+  const data = response.data;
+  console.log(data.copiado);
+  console.log(data.movidas);
+  console.log(data.borrado);
 });
 ```
 

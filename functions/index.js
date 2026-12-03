@@ -20,6 +20,10 @@ const LOGO_URL  = 'https://www.antologico.app/logo-antologico.png';
 const CODE_EXPIRY_MS = 10 * 60 * 1000; // 10 minutos
 const COLLECTION = 'verification_codes';
 const BOOKING_NOTIFY_WINDOW_MS = 30 * 60 * 1000; // aviso al tenant: reserva de los últimos 30 min
+const CANCEL_NOTIFY_WINDOW_MS  = 60 * 60 * 1000; // aviso de cancelación: taller cancelado en la última hora
+const CODE_RESEND_MS   = 60 * 1000;               // un código por minuto
+const CODE_DAILY_MAX   = 8;                       // y como mucho 8 por día por cuenta
+const CODE_DAY_MS      = 24 * 60 * 60 * 1000;
 
 let dcInstance;
 function dc() {
@@ -204,6 +208,26 @@ function buildEmailHtml(code, name) {
 </html>`;
 }
 
+// Límite de envío de códigos de verificación: uno por minuto y CODE_DAILY_MAX por
+// día por cuenta. Lo comparten sendVerificationCode y resendVerificationCode.
+async function reservarEnvioCodigo(uid) {
+  const ref = db.collection('verification_rate').doc(uid);
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    const now = Date.now();
+    const d = snap.exists ? snap.data() : {};
+    if (d.lastAt && now - d.lastAt < CODE_RESEND_MS) {
+      throw new HttpsError('resource-exhausted', 'Esperá un minuto antes de solicitar otro código.');
+    }
+    const enVentana = d.windowStart && now - d.windowStart < CODE_DAY_MS;
+    const count = enVentana ? (d.count || 0) : 0;
+    if (count >= CODE_DAILY_MAX) {
+      throw new HttpsError('resource-exhausted', 'Pediste demasiados códigos. Probá de nuevo mañana.');
+    }
+    tx.set(ref, { lastAt: now, windowStart: enVentana ? d.windowStart : now, count: count + 1 });
+  });
+}
+
 // ── Enviar código de verificación ────────────────────────────────────────────
 exports.sendVerificationCode = onCall(
   { secrets: [resendKey], region: 'us-central1' },
@@ -219,17 +243,7 @@ exports.sendVerificationCode = onCall(
       throw new HttpsError('already-exists', 'El email ya está verificado.');
     }
 
-    const existing = await db.collection(COLLECTION).doc(uid).get();
-    if (existing.exists) {
-      const data = existing.data();
-      const elapsed = Date.now() - data.createdAt;
-      if (elapsed < 60000) {
-        throw new HttpsError(
-          'resource-exhausted',
-          'Esperá un minuto antes de solicitar otro código.'
-        );
-      }
-    }
+    await reservarEnvioCodigo(uid);
 
     const code = generateCode();
 
@@ -305,13 +319,13 @@ exports.resendVerificationCode = onCall(
 
     const uid = request.auth.uid;
     const ref = db.collection(COLLECTION).doc(uid);
-    await ref.delete().catch(() => {});
 
     const user = await auth.getUser(uid);
     if (user.emailVerified) {
       throw new HttpsError('already-exists', 'El email ya está verificado.');
     }
 
+    await reservarEnvioCodigo(uid);
     const code = generateCode();
 
     await ref.set({
@@ -569,11 +583,66 @@ exports.sincronizarUsuarios = onCall(
   }
 );
 
+// ── Fotos de los alumnos para el reporte de Reservas del tenant ─────────────
+// Los perfiles (demo_usuarios) no son públicos: el dueño del espacio recibe solo
+// la foto de quienes tienen reservas en su espacio.
+function uuidConGuiones(raw) {
+  const hex = String(raw || '').replace(/-/g, '').toLowerCase();
+  if (!/^[0-9a-f]{32}$/.test(hex)) return null;
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+exports.fotosAlumnos = onCall(
+  { region: 'us-central1' },
+  async (request) => {
+    if (!request.auth) throw new HttpsError('unauthenticated', 'Debés estar autenticado.');
+    const espacioId = uuidConGuiones(request.data?.espacioId);
+    if (!espacioId) throw new HttpsError('invalid-argument', 'Espacio inválido.');
+
+    const { data: own } = await dc().executeQuery('AdminGetEspacioOwner', { id: espacioId });
+    if (!own?.espacio) throw new HttpsError('not-found', 'Espacio no encontrado.');
+    if (own.espacio.profesional?.uid !== request.auth.uid) {
+      throw new HttpsError('permission-denied', 'No sos dueño de este espacio.');
+    }
+
+    const { data } = await dc().executeGraphqlRead(
+      `query AlumnosDelEspacio($esp: UUID!) {
+        reservas(where: { workshop: { espacioId: { eq: $esp } } }, limit: 2000) { usuarioUid }
+      }`,
+      { variables: { esp: espacioId } },
+    );
+    const uids = [...new Set((data?.reservas ?? []).map(r => r.usuarioUid).filter(Boolean))];
+    if (!uids.length) return { fotos: {} };
+
+    const snaps = await db.getAll(...uids.map(uid => db.collection(C_PERFILES).doc(uid)), { fieldMask: ['photoURL'] });
+    const fotos = {};
+    snaps.forEach(s => { fotos[s.id] = (s.exists && typeof s.get('photoURL') === 'string') ? s.get('photoURL') : ''; });
+    return { fotos };
+  }
+);
+
 // ── Términos y condiciones de la plataforma ─────────────────────────────────
 // El Super Admin los redacta en demo_config/terminos_{tenants|usuarios}. Cada
 // aceptación queda registrada por el servidor (versión, fecha, IP y dispositivo):
 // la última en aceptaciones_terminos/{uid}_{tipo} y el historial en el log.
 const TIPOS_TERMINOS = ['tenants', 'usuarios'];
+// La aceptación queda también en el token (custom claim) para que SQL Connect la
+// exija del lado del servidor: tyc_t = versión aceptada como tenant, tyc_u = como
+// usuario. Las operaciones de tenant requieren tyc_t (ver mutations.gql).
+const CLAIM_TERMINOS = { tenants: 'tyc_t', usuarios: 'tyc_u' };
+
+async function fijarClaimTerminos(uid, versiones) {
+  const user = await auth.getUser(uid);
+  const actuales = user.customClaims || {};
+  const nuevos = { ...actuales };
+  let cambio = false;
+  for (const [tipo, version] of Object.entries(versiones)) {
+    const k = CLAIM_TERMINOS[tipo];
+    if (k && Number.isInteger(version) && (actuales[k] === undefined || actuales[k] < version)) { nuevos[k] = version; cambio = true; }
+  }
+  if (cambio) await auth.setCustomUserClaims(uid, nuevos);
+  return cambio;
+}
 
 exports.aceptarTerminos = onCall(
   { region: 'us-central1' },
@@ -603,7 +672,34 @@ exports.aceptarTerminos = onCall(
     };
     await db.collection('aceptaciones_terminos').doc(`${request.auth.uid}_${tipo}`).set(registro);
     await db.collection('aceptaciones_terminos_log').add(registro);
+    // El cliente renueva su token después de esta llamada para llevar la marca.
+    await fijarClaimTerminos(request.auth.uid, { [tipo]: version });
     return { ok: true, version };
+  }
+);
+
+// Quien aceptó los términos antes de que existiera la marca en el token la recibe
+// acá (la web la pide al entrar al panel si el token no la tiene). Solo copia lo
+// que ya está registrado en aceptaciones_terminos; no acepta nada por el usuario.
+exports.sincronizarClaimTerminos = onCall(
+  { region: 'us-central1' },
+  async (request) => {
+    if (!request.auth) throw new HttpsError('unauthenticated', 'Debés estar autenticado.');
+    const uid = request.auth.uid;
+    const versiones = {};
+    for (const tipo of TIPOS_TERMINOS) {
+      const snap = await db.collection('aceptaciones_terminos').doc(`${uid}_${tipo}`).get();
+      const v = snap.exists ? snap.data().version : null;
+      if (Number.isInteger(v)) {
+        versiones[tipo] = v;
+      } else {
+        // Sin términos publicados no hay nada que aceptar: versión 0 ("no aplica").
+        const pub = await db.collection('demo_config').doc(`terminos_${tipo}`).get();
+        if (!pub.exists || !pub.data()?.html) versiones[tipo] = 0;
+      }
+    }
+    const changed = await fijarClaimTerminos(uid, versiones);
+    return { changed };
   }
 );
 
@@ -655,33 +751,43 @@ exports.notifyTenantNewBooking = onCall(
     if (!request.auth) {
       throw new HttpsError('unauthenticated', 'Debés estar autenticado.');
     }
-    const { espacioId: espacioRaw, workshopName, clientName, clientEmail, clientPhone, metodoPago, cantidad } = request.data || {};
-    if (!espacioRaw || !workshopName || !clientName || !clientEmail) {
-      throw new HttpsError('invalid-argument', 'Faltan datos de la reserva.');
-    }
-    // SQL Connect devuelve los IDs sin guiones; se acepta con o sin y se normaliza.
-    const hex = String(espacioRaw).replace(/-/g, '').toLowerCase();
-    if (!/^[0-9a-f]{32}$/.test(hex)) {
+    // Del cliente solo se usa el espacio. Destinatario, taller, nombre, email,
+    // teléfono, método de pago y cantidad salen de la reserva en la base, y solo
+    // avisa quien acaba de reservar en ese espacio, una vez por reserva.
+    const espacioId = uuidConGuiones(request.data?.espacioId);
+    if (!espacioId) {
       throw new HttpsError('invalid-argument', 'Espacio inválido.');
     }
-    const espacioId = `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 
-    // El destinatario sale del espacio en la base, nunca del cliente, y solo
-    // avisa quien acaba de reservar en ese espacio.
     let tenantUid;
+    let grupo;
     try {
       const { data: own } = await dc().executeQuery('AdminGetEspacioOwner', { id: espacioId });
       tenantUid = own?.espacio?.profesional?.uid;
       const desde = new Date(Date.now() - BOOKING_NOTIFY_WINDOW_MS).toISOString();
       const { data: rec } = await dc().executeGraphqlRead(
-        `query ReservaReciente($uid: String!, $esp: UUID!, $desde: Timestamp!) {
-          reservas(where: { usuarioUid: { eq: $uid }, estado: { ne: CANCELADA }, createdAt: { ge: $desde }, workshop: { espacioId: { eq: $esp } } }, limit: 1) { id }
+        `query ReservasRecientes($uid: String!, $esp: UUID!, $desde: Timestamp!) {
+          reservas(
+            where: { usuarioUid: { eq: $uid }, estado: { ne: CANCELADA }, createdAt: { ge: $desde }, workshop: { espacioId: { eq: $esp } } }
+            orderBy: [{ createdAt: DESC }]
+            limit: 50
+          ) {
+            id createdAt telefono metodoPago cantidad participante
+            usuario { nombre email }
+            workshop { id nombre }
+          }
         }`,
         { variables: { uid: request.auth.uid, esp: espacioId, desde } },
       );
-      if (!rec?.reservas?.length) {
+      const lista = rec?.reservas ?? [];
+      if (!lista.length) {
         throw new HttpsError('permission-denied', 'No hay una reserva reciente tuya en este espacio.');
       }
+      // La reserva de varias personas crea una fila por participante, en el mismo
+      // momento: se agrupan las del mismo taller hechas en el mismo minuto.
+      const ultima = lista[0];
+      const t0 = new Date(ultima.createdAt).getTime();
+      grupo = lista.filter(r => r.workshop?.id === ultima.workshop?.id && Math.abs(new Date(r.createdAt).getTime() - t0) < 60 * 1000);
     } catch (err) {
       if (err instanceof HttpsError) throw err;
       console.error('notifyTenantNewBooking lookup error:', err.message);
@@ -689,6 +795,15 @@ exports.notifyTenantNewBooking = onCall(
     }
     if (!tenantUid) {
       throw new HttpsError('not-found', 'El espacio no tiene dueño asignado.');
+    }
+
+    // Un solo aviso por reserva, aunque la función se llame varias veces.
+    const principal = grupo[grupo.length - 1];
+    try {
+      await db.collection('avisos_enviados').doc(`reserva_${principal.id}`).create({ tipo: 'reserva', uid: request.auth.uid, at: FieldValue.serverTimestamp() });
+    } catch (err) {
+      if (err.code === 6 || /already exists/i.test(err.message)) return { success: true, already: true };
+      throw err;
     }
 
     let tenantEmail;
@@ -702,24 +817,26 @@ exports.notifyTenantNewBooking = onCall(
       throw new HttpsError('not-found', 'No se pudo obtener el email del tenant.');
     }
 
-    const now = new Date();
-    const fecha = now.toLocaleDateString('es-AR', {
+    const clientName = principal.participante || principal.usuario?.nombre || '';
+    const workshopName = principal.workshop?.nombre || '';
+    const cantidad = grupo.reduce((n, r) => n + (r.cantidad || 1), 0);
+    const fecha = new Date(principal.createdAt).toLocaleDateString('es-AR', {
       weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
-      hour: '2-digit', minute: '2-digit',
+      hour: '2-digit', minute: '2-digit', timeZone: 'America/Argentina/Buenos_Aires',
     });
 
     try {
       await sendEmail({
         to: tenantEmail,
-        subject: `Nueva reserva: ${clientName} — ${workshopName}`,
+        subject: `Nueva reserva: ${clientName} — ${workshopName}`.slice(0, 200),
         html: buildBookingEmailHtml({
           tenantName,
           clientName,
           workshopName,
-          clientEmail,
-          clientPhone: clientPhone || '',
-          metodoPago: metodoPago || 'EFECTIVO',
-          cantidad: cantidad || 1,
+          clientEmail: principal.usuario?.email || '',
+          clientPhone: principal.telefono || '',
+          metodoPago: principal.metodoPago || 'EFECTIVO',
+          cantidad,
           fecha,
         }),
       });
@@ -810,34 +927,77 @@ exports.notifyWorkshopCancelled = onCall(
     if (!request.auth) {
       throw new HttpsError('unauthenticated', 'Debés estar autenticado.');
     }
-
-    const { workshopName, espacioName, workshopDate, reservas } = request.data || {};
-    if (!workshopName || !reservas?.length) {
-      return { success: true, sent: 0 };
+    // Del cliente solo se usa el ID del taller. El servidor comprueba que quien
+    // llama sea el dueño, que el taller esté cancelado (en la última hora) y
+    // toma de la base los destinatarios y los textos. Se envía una sola vez.
+    const workshopId = uuidConGuiones(request.data?.workshopId);
+    if (!workshopId) {
+      throw new HttpsError('invalid-argument', 'Taller inválido.');
     }
 
-    let sent = 0;
-    const errors = [];
+    let ws;
+    let reservas;
+    try {
+      const { data } = await dc().executeGraphqlRead(
+        `query TallerCancelado($id: UUID!) {
+          workshop(id: $id) { id nombre fecha estado updatedAt espacio { nombre profesional { uid } } }
+          reservas(where: { workshopId: { eq: $id }, estado: { eq: CANCELADA }, canceladaPor: { eq: "TENANT" } }, limit: 1000) {
+            participante metodoPago estadoPago usuario { nombre email }
+          }
+        }`,
+        { variables: { id: workshopId } },
+      );
+      ws = data?.workshop;
+      reservas = data?.reservas ?? [];
+    } catch (err) {
+      console.error('notifyWorkshopCancelled lookup error:', err.message);
+      throw new HttpsError('internal', 'No se pudo leer el taller.');
+    }
+    if (!ws) throw new HttpsError('not-found', 'Taller no encontrado.');
+    if (ws.espacio?.profesional?.uid !== request.auth.uid) {
+      throw new HttpsError('permission-denied', 'No sos dueño de este taller.');
+    }
+    if (ws.estado !== 'CANCELADO') {
+      throw new HttpsError('failed-precondition', 'El taller no está cancelado.');
+    }
+    if (Date.now() - new Date(ws.updatedAt).getTime() > CANCEL_NOTIFY_WINDOW_MS) {
+      throw new HttpsError('failed-precondition', 'El aviso de cancelación se envía al cancelar el taller.');
+    }
+    if (!reservas.length) return { success: true, sent: 0 };
 
+    try {
+      await db.collection('avisos_enviados').doc(`cancelacion_${workshopId}`).create({ tipo: 'cancelacion', uid: request.auth.uid, at: FieldValue.serverTimestamp() });
+    } catch (err) {
+      if (err.code === 6 || /already exists/i.test(err.message)) return { success: true, sent: 0, already: true };
+      throw err;
+    }
+
+    const workshopDate = ws.fecha
+      ? new Date(ws.fecha).toLocaleDateString('es-AR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', timeZone: 'America/Argentina/Buenos_Aires' })
+      : '';
+
+    let sent = 0;
+    let errors = 0;
     for (const r of reservas) {
-      if (!r.email) continue;
+      const to = r.usuario?.email;
+      if (!to) continue;
       try {
         await sendEmail({
-          to: r.email,
-          subject: `Taller cancelado: ${workshopName}`,
+          to,
+          subject: `Taller cancelado: ${ws.nombre}`.slice(0, 200),
           html: buildCancellationEmailHtml({
-            userName: r.nombre || '',
-            workshopName,
-            espacioName: espacioName || '',
-            workshopDate: workshopDate || '',
+            userName: r.participante || r.usuario?.nombre || '',
+            workshopName: ws.nombre,
+            espacioName: ws.espacio?.nombre || '',
+            workshopDate,
             metodoPago: r.metodoPago || 'EFECTIVO',
             estadoPago: r.estadoPago || 'PENDIENTE',
           }),
         });
         sent++;
       } catch (err) {
-        console.error(`Failed to notify ${r.email}:`, err.message);
-        errors.push(r.email);
+        console.error('notifyWorkshopCancelled send error:', err.message);
+        errors++;
       }
     }
 
@@ -845,48 +1005,108 @@ exports.notifyWorkshopCancelled = onCall(
   }
 );
 
-// ── Registrar/eliminar subdominio en Vercel ────────────────────────────────
+// ── Subdominio del espacio ──────────────────────────────────────────────────
+// El slug es el subdominio público ({slug}.antologico.app): lo cambia solo esta
+// función, que comprueba dueño, formato, nombres reservados y que no esté en uso
+// (además, la columna es única en la base). Después lo registra en Vercel.
+const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/;
+const SLUGS_RESERVADOS = new Set([
+  'www', 'www2', 'app', 'api', 'admin', 'superadmin', 'super-admin', 'sa', 'root', 'panel', 'dashboard',
+  'mail', 'email', 'webmail', 'smtp', 'imap', 'pop', 'ftp', 'ns1', 'ns2', 'mx', 'cdn', 'static', 'assets',
+  'img', 'media', 'files', 'storage', 'auth', 'login', 'logout', 'registro', 'register', 'signup', 'cuenta',
+  'account', 'config', 'configuracion', 'soporte', 'support', 'help', 'ayuda', 'contacto', 'blog', 'status',
+  'docs', 'dev', 'test', 'testing', 'staging', 'beta', 'preview', 'antologico', 'antológico', 'oficial',
+  'pagos', 'pago', 'billing', 'checkout', 'mp', 'mercadopago', 'seguridad', 'security', 'legal', 'terminos',
+  'privacidad', 'inicio', 'explorar', 'mobile', 'm', 'apk', 'play', 'download', 'descargas',
+]);
+
+async function registrarEnVercel(slug, oldSlug) {
+  const headers = { Authorization: `Bearer ${vercelToken.value()}`, 'Content-Type': 'application/json' };
+  if (oldSlug && oldSlug !== slug) {
+    try {
+      await fetch(`https://api.vercel.com/v9/projects/${VERCEL_PROJECT_ID}/domains/${oldSlug}.antologico.app`, { method: 'DELETE', headers });
+    } catch (err) {
+      console.warn('Failed to remove old subdomain:', err.message);
+    }
+  }
+  const res = await fetch(`https://api.vercel.com/v10/projects/${VERCEL_PROJECT_ID}/domains`, {
+    method: 'POST', headers, body: JSON.stringify({ name: `${slug}.antologico.app` }),
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok && body.error?.code !== 'domain_already_exists') {
+    console.error('Vercel API error:', body);
+    return false;
+  }
+  return true;
+}
+
+async function espacioPorSlug(slug) {
+  const { data } = await dc().executeGraphqlRead(
+    'query EspacioPorSlug($slug: String!) { espacios(where: { slug: { eq: $slug } }, limit: 1) { id profesional { uid } } }',
+    { variables: { slug } },
+  );
+  return data?.espacios?.[0] ?? null;
+}
+
+exports.cambiarSlugEspacio = onCall(
+  { secrets: [vercelToken], region: 'us-central1' },
+  async (request) => {
+    if (!request.auth) throw new HttpsError('unauthenticated', 'Debés estar autenticado.');
+    const espacioId = uuidConGuiones(request.data?.espacioId);
+    if (!espacioId) throw new HttpsError('invalid-argument', 'Espacio inválido.');
+    const slug = String(request.data?.slug ?? '').trim().toLowerCase();
+    if (!SLUG_RE.test(slug) || slug.includes('--')) {
+      throw new HttpsError('invalid-argument', 'El subdominio debe tener entre 3 y 40 caracteres: letras minúsculas, números y guiones (sin guion al principio ni al final).');
+    }
+    if (SLUGS_RESERVADOS.has(slug)) {
+      throw new HttpsError('invalid-argument', 'Ese subdominio está reservado. Elegí otro.');
+    }
+
+    const { data } = await dc().executeGraphqlRead(
+      'query EspacioSlug($id: UUID!) { espacio(id: $id) { id slug profesional { uid } } }',
+      { variables: { id: espacioId } },
+    );
+    const esp = data?.espacio;
+    if (!esp) throw new HttpsError('not-found', 'Espacio no encontrado.');
+    if (esp.profesional?.uid !== request.auth.uid) throw new HttpsError('permission-denied', 'No sos dueño de este espacio.');
+    if (esp.slug === slug) return { slug, domain: `${slug}.antologico.app`, sinCambios: true };
+
+    const otro = await espacioPorSlug(slug);
+    if (otro && uuidConGuiones(otro.id) !== espacioId) {
+      throw new HttpsError('already-exists', 'Ese subdominio ya está en uso. Elegí otro.');
+    }
+    try {
+      await dc().executeMutation('UpdateEspacioSlug', { id: espacioId, slug });
+    } catch (err) {
+      // Dos pedidos simultáneos por el mismo slug: la columna única frena al segundo.
+      if (/unique|duplicate/i.test(err.message)) throw new HttpsError('already-exists', 'Ese subdominio ya está en uso. Elegí otro.');
+      console.error('cambiarSlugEspacio update error:', err.message);
+      throw new HttpsError('internal', 'No se pudo guardar el subdominio.');
+    }
+
+    const registrado = await registrarEnVercel(slug, esp.slug).catch(() => false);
+    return { slug, domain: `${slug}.antologico.app`, registrado };
+  }
+);
+
+// Versión anterior (la usaban las webs viejas en caché): ahora solo registra en
+// Vercel el slug que el propio espacio de quien llama ya tiene guardado, y solo
+// borra el anterior si ningún espacio lo usa.
 exports.registerSubdomain = onCall(
   { secrets: [vercelToken], region: 'us-central1' },
   async (request) => {
-    if (!request.auth) {
-      throw new HttpsError('unauthenticated', 'Debés estar autenticado.');
+    if (!request.auth) throw new HttpsError('unauthenticated', 'Debés estar autenticado.');
+    const slug = String(request.data?.slug ?? '').trim().toLowerCase();
+    if (!SLUG_RE.test(slug)) throw new HttpsError('invalid-argument', 'Slug inválido.');
+    const esp = await espacioPorSlug(slug);
+    if (!esp || esp.profesional?.uid !== request.auth.uid) {
+      throw new HttpsError('permission-denied', 'Ese subdominio no es de tu espacio.');
     }
-
-    const { slug, oldSlug } = request.data || {};
-    if (!slug || typeof slug !== 'string') {
-      throw new HttpsError('invalid-argument', 'Slug inválido.');
-    }
-
-    const headers = {
-      Authorization: `Bearer ${vercelToken.value()}`,
-      'Content-Type': 'application/json',
-    };
-
-    if (oldSlug && oldSlug !== slug) {
-      try {
-        await fetch(
-          `https://api.vercel.com/v9/projects/${VERCEL_PROJECT_ID}/domains/${oldSlug}.antologico.app`,
-          { method: 'DELETE', headers }
-        );
-      } catch (err) {
-        console.warn('Failed to remove old subdomain:', err.message);
-      }
-    }
-
-    const domain = `${slug}.antologico.app`;
-    const res = await fetch(
-      `https://api.vercel.com/v10/projects/${VERCEL_PROJECT_ID}/domains`,
-      { method: 'POST', headers, body: JSON.stringify({ name: domain }) }
-    );
-
-    const body = await res.json();
-    if (!res.ok && body.error?.code !== 'domain_already_exists') {
-      console.error('Vercel API error:', body);
-      throw new HttpsError('internal', 'No se pudo registrar el subdominio.');
-    }
-
-    return { success: true, domain };
+    let oldSlug = String(request.data?.oldSlug ?? '').trim().toLowerCase();
+    if (!SLUG_RE.test(oldSlug) || await espacioPorSlug(oldSlug)) oldSlug = null;
+    const ok = await registrarEnVercel(slug, oldSlug);
+    if (!ok) throw new HttpsError('internal', 'No se pudo registrar el subdominio.');
+    return { success: true, domain: `${slug}.antologico.app` };
   }
 );
 

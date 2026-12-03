@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { obtenerTerminos, versionAceptada, aceptarTerminos } from '../lib/terminos';
+import { obtenerTerminos, versionAceptada, aceptarTerminos, sincronizarMarcaTerminos } from '../lib/terminos';
+import { sanitizeHtml } from '../lib/sanitize';
 
 const TERMINOS_CSS = `
   .terminos-html h2 { font-size: 1.05rem; font-weight: 600; margin: 1rem 0 0.4rem; color: #2B241A; }
@@ -15,12 +16,13 @@ const TERMINOS_CSS = `
   .terminos-html u { text-decoration: underline; }
 `;
 
-// El HTML lo redacta solo el Super Admin (demo_config tiene escritura restringida).
+// El HTML lo redacta solo el Super Admin (demo_config tiene escritura restringida);
+// igual se limpia antes de mostrarlo.
 function TerminosHtml({ html }) {
   return (
     <>
       <style>{TERMINOS_CSS}</style>
-      <div className="terminos-html text-sm text-[#2B241A]" dangerouslySetInnerHTML={{ __html: html }} />
+      <div className="terminos-html text-sm text-[#2B241A]" dangerouslySetInnerHTML={{ __html: sanitizeHtml(html) }} />
     </>
   );
 }
@@ -81,9 +83,14 @@ export function TerminosGate({ tipo, user, onLogout, color = '#E85D4A' }) {
     let alive = true;
     (async () => {
       const vigente = await obtenerTerminos(tipo);
-      if (!vigente) return;
+      if (!vigente) {
+        if (tipo === 'tenants') sincronizarMarcaTerminos(tipo);
+        return;
+      }
       const aceptada = await versionAceptada(user.uid, tipo);
       if (alive) setEstado({ vigente, aceptada });
+      // Ya aceptados: asegura que el token lleve la marca que exige el servidor.
+      if (tipo === 'tenants' && aceptada >= vigente.version) sincronizarMarcaTerminos(tipo);
     })();
     return () => { alive = false; };
   }, [user?.uid, tipo]);

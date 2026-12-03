@@ -30,7 +30,6 @@ import {
   listMyReservas,
   cancelarWorkshopConReservas,
   listReservasByWorkshop,
-  updateEspacioSlug,
   updateEspacioDirecciones,
   updateEspacioTyC,
   getEspacioBySlug,
@@ -130,9 +129,11 @@ export const espacios = {
     const { data } = await updateEspacio({ id, ...payload });
     return data.espacio_update;
   },
+  // El servidor valida formato, nombres reservados y que no esté en uso, y
+  // registra el subdominio en Vercel.
   updateSlug: async (id, slug) => {
-    const { data } = await updateEspacioSlug({ id, slug });
-    return data.espacio_update;
+    const { data } = await httpsCallable(functions, 'cambiarSlugEspacio')({ espacioId: id, slug });
+    return data;
   },
   updateDirecciones: async (id, direcciones) => {
     const { data } = await updateEspacioDirecciones({ id, direcciones });

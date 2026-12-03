@@ -281,22 +281,9 @@ export default function Workshops() {
 
         let sent = 0;
         if (affectedReservas?.length) {
-          const w = items.find(x => x.id === id);
-          const workshopDate = w?.fecha
-            ? new Date(w.fecha).toLocaleDateString('es-AR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })
-            : '';
+          // El servidor toma de la base los destinatarios y los datos del taller.
           try {
-            const { data } = await httpsCallable(functions, 'notifyWorkshopCancelled')({
-              workshopName: nombre,
-              espacioName: activeEspacio.nombre,
-              workshopDate,
-              reservas: affectedReservas.map(r => ({
-                email: r.usuario?.email,
-                nombre: r.participante || r.usuario?.nombre,
-                metodoPago: r.metodoPago,
-                estadoPago: r.estadoPago,
-              })),
-            });
+            const { data } = await httpsCallable(functions, 'notifyWorkshopCancelled')({ workshopId: id });
             sent = data.sent || 0;
           } catch (e) {
             console.error('Notification error:', e);
@@ -550,7 +537,6 @@ export default function Workshops() {
             placeholder="Buscar por nombre…"
             value={q}
             onChange={e => setQ(e.target.value)}
-            onKeyDown={e => e.key === 'Enter' && load()}
             className="flex-1 px-3 py-2 bg-surface-100 border border-border rounded-md text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
           />
           <select

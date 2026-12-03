@@ -76,6 +76,7 @@ You can also follow the instructions from the [Data Connect documentation](https
   - [*MarkReservaUnpaid*](#markreservaunpaid)
   - [*ElegirPlan*](#elegirplan)
   - [*AdminActualizarSuscripcion*](#adminactualizarsuscripcion)
+  - [*AdminFusionarUsuario*](#adminfusionarusuario)
 
 # TanStack Query Firebase & TanStack React Query
 This SDK provides [React](https://react.dev/) hooks generated specific to your application, for the operations found in the connector `antologico`. These hooks are generated using [TanStack Query Firebase](https://react-query-firebase.invertase.dev/) by our partners at Invertase, a library built on top of [TanStack React Query v5](https://tanstack.com/query/v5/docs/framework/react/overview).
@@ -204,6 +205,7 @@ export interface ListReservasByEspacioData {
     comprobanteUrl?: string | null;
     pagoExternoId?: string | null;
     createdAt: TimestampString;
+    participante?: string | null;
     usuario: {
       uid: string;
       nombre: string;
@@ -1576,10 +1578,12 @@ export interface ListMyReservasData {
     id: UUIDString;
     estado: EstadoReserva;
     canceladaPor?: string | null;
+    metodoPago?: MetodoPago | null;
     fechaReserva: TimestampString;
     comprobanteUrl?: string | null;
     pagoExternoId?: string | null;
     createdAt: TimestampString;
+    participante?: string | null;
     workshop: {
       id: UUIDString;
       nombre: string;
@@ -1689,6 +1693,7 @@ export interface ListReservasByWorkshopData {
     estadoPago?: EstadoPago | null;
     pagoExternoId?: string | null;
     fechaReserva: TimestampString;
+    participante?: string | null;
     usuario: {
       uid: string;
       nombre: string;
@@ -1980,6 +1985,7 @@ export interface AdminListAllReservasData {
     fechaReserva: TimestampString;
     pagoExternoId?: string | null;
     createdAt: TimestampString;
+    participante?: string | null;
     usuario: {
       uid: string;
       nombre: string;
@@ -3828,6 +3834,7 @@ To access the data returned by a Mutation, use the `UseMutationResult.data` fiel
 ```javascript
 export interface UpdateWorkshopData {
   workshop_update?: Workshop_Key | null;
+  cuposAjustados?: number | null;
 }
 ```
 
@@ -3907,6 +3914,7 @@ export default function UpdateWorkshopComponent() {
   // If the Mutation is successful, you can access the data returned using the `UseMutationResult.data` field.
   if (mutation.isSuccess) {
     console.log(mutation.data.workshop_update);
+    console.log(mutation.data.cuposAjustados);
   }
   return <div>Mutation execution {mutation.isSuccess ? 'successful' : 'failed'}!</div>;
 }
@@ -3944,6 +3952,7 @@ To access the data returned by a Mutation, use the `UseMutationResult.data` fiel
 ```javascript
 export interface UpdateWorkshopEstadoData {
   workshop_update?: Workshop_Key | null;
+  cuposAjustados?: number | null;
 }
 ```
 
@@ -4007,6 +4016,7 @@ export default function UpdateWorkshopEstadoComponent() {
   // If the Mutation is successful, you can access the data returned using the `UseMutationResult.data` field.
   if (mutation.isSuccess) {
     console.log(mutation.data.workshop_update);
+    console.log(mutation.data.cuposAjustados);
   }
   return <div>Mutation execution {mutation.isSuccess ? 'successful' : 'failed'}!</div>;
 }
@@ -5150,6 +5160,7 @@ export interface CreateReservaConUsuarioVariables {
   estadoPago?: EstadoPago | null;
   pagoExternoId?: string | null;
   cantidad?: number | null;
+  titular?: string | null;
 }
 ```
 ### Return Type
@@ -5210,10 +5221,11 @@ export default function CreateReservaConUsuarioComponent() {
     estadoPago: ..., // optional
     pagoExternoId: ..., // optional
     cantidad: ..., // optional
+    titular: ..., // optional
   };
   mutation.mutate(createReservaConUsuarioVars);
   // Variables can be defined inline as well.
-  mutation.mutate({ nombre: ..., email: ..., workshopId: ..., telefono: ..., estado: ..., metodoPago: ..., estadoPago: ..., pagoExternoId: ..., cantidad: ..., });
+  mutation.mutate({ nombre: ..., email: ..., workshopId: ..., telefono: ..., estado: ..., metodoPago: ..., estadoPago: ..., pagoExternoId: ..., cantidad: ..., titular: ..., });
 
   // You can also pass in a `useDataConnectMutationOptions` object to `UseMutationResult.mutate()`.
   const options = {
@@ -5260,6 +5272,7 @@ export interface ConfirmarReservasMpVariables {
   usuarioUid: string;
   pagoExternoId: string;
   telefono?: string | null;
+  nombres?: string | null;
 }
 ```
 ### Return Type
@@ -5314,10 +5327,11 @@ export default function ConfirmarReservasMpComponent() {
     usuarioUid: ..., 
     pagoExternoId: ..., 
     telefono: ..., // optional
+    nombres: ..., // optional
   };
   mutation.mutate(confirmarReservasMpVars);
   // Variables can be defined inline as well.
-  mutation.mutate({ workshopId: ..., cantidad: ..., usuarioUid: ..., pagoExternoId: ..., telefono: ..., });
+  mutation.mutate({ workshopId: ..., cantidad: ..., usuarioUid: ..., pagoExternoId: ..., telefono: ..., nombres: ..., });
 
   // You can also pass in a `useDataConnectMutationOptions` object to `UseMutationResult.mutate()`.
   const options = {
@@ -5373,8 +5387,7 @@ To execute the Mutation, call `UseMutationResult.mutate()`. This function execut
 To access the data returned by a Mutation, use the `UseMutationResult.data` field. The data for the `CancelarReservasPorPagoMp` Mutation is of type `CancelarReservasPorPagoMpData`, which is defined in [dataconnect-generated/index.d.ts](../index.d.ts). It has the following fields:
 ```javascript
 export interface CancelarReservasPorPagoMpData {
-  reserva_updateMany: number;
-  workshop_update?: Workshop_Key | null;
+  cupos?: number | null;
 }
 ```
 
@@ -5437,8 +5450,7 @@ export default function CancelarReservasPorPagoMpComponent() {
 
   // If the Mutation is successful, you can access the data returned using the `UseMutationResult.data` field.
   if (mutation.isSuccess) {
-    console.log(mutation.data.reserva_updateMany);
-    console.log(mutation.data.workshop_update);
+    console.log(mutation.data.cupos);
   }
   return <div>Mutation execution {mutation.isSuccess ? 'successful' : 'failed'}!</div>;
 }
@@ -5937,6 +5949,106 @@ export default function AdminActualizarSuscripcionComponent() {
   // If the Mutation is successful, you can access the data returned using the `UseMutationResult.data` field.
   if (mutation.isSuccess) {
     console.log(mutation.data.espacio_update);
+  }
+  return <div>Mutation execution {mutation.isSuccess ? 'successful' : 'failed'}!</div>;
+}
+```
+
+## AdminFusionarUsuario
+You can execute the `AdminFusionarUsuario` Mutation using the `UseMutationResult` object returned by the following Mutation hook function (which is defined in [dataconnect-generated/react/index.d.ts](./index.d.ts)):
+```javascript
+useAdminFusionarUsuario(options?: useDataConnectMutationOptions<AdminFusionarUsuarioData, FirebaseError, AdminFusionarUsuarioVariables>): UseDataConnectMutationResult<AdminFusionarUsuarioData, AdminFusionarUsuarioVariables>;
+```
+You can also pass in a `DataConnect` instance to the Mutation hook function.
+```javascript
+useAdminFusionarUsuario(dc: DataConnect, options?: useDataConnectMutationOptions<AdminFusionarUsuarioData, FirebaseError, AdminFusionarUsuarioVariables>): UseDataConnectMutationResult<AdminFusionarUsuarioData, AdminFusionarUsuarioVariables>;
+```
+
+### Variables
+The `AdminFusionarUsuario` Mutation requires an argument of type `AdminFusionarUsuarioVariables`, which is defined in [dataconnect-generated/index.d.ts](../index.d.ts). It has the following fields:
+
+```javascript
+export interface AdminFusionarUsuarioVariables {
+  viejo: string;
+  nuevo: string;
+}
+```
+### Return Type
+Recall that calling the `AdminFusionarUsuario` Mutation hook function returns a `UseMutationResult` object. This object holds the state of your Mutation, including whether the Mutation is loading, has completed, or has succeeded/failed, among other things.
+
+To check the status of a Mutation, use the `UseMutationResult.status` field. You can also check for pending / success / error status using the `UseMutationResult.isPending`, `UseMutationResult.isSuccess`, and `UseMutationResult.isError` fields.
+
+To execute the Mutation, call `UseMutationResult.mutate()`. This function executes the Mutation, but does not return the data from the Mutation.
+
+To access the data returned by a Mutation, use the `UseMutationResult.data` field. The data for the `AdminFusionarUsuario` Mutation is of type `AdminFusionarUsuarioData`, which is defined in [dataconnect-generated/index.d.ts](../index.d.ts). It has the following fields:
+```javascript
+export interface AdminFusionarUsuarioData {
+  copiado?: number | null;
+  movidas?: number | null;
+  borrado?: number | null;
+}
+```
+
+To learn more about the `UseMutationResult` object, see the [TanStack React Query documentation](https://tanstack.com/query/v5/docs/framework/react/reference/useMutation).
+
+### Using `AdminFusionarUsuario`'s Mutation hook function
+
+```javascript
+import { getDataConnect } from 'firebase/data-connect';
+import { connectorConfig, AdminFusionarUsuarioVariables } from '@antologico/dataconnect';
+import { useAdminFusionarUsuario } from '@antologico/dataconnect/react'
+
+export default function AdminFusionarUsuarioComponent() {
+  // Call the Mutation hook function to get a `UseMutationResult` object which holds the state of your Mutation.
+  const mutation = useAdminFusionarUsuario();
+
+  // You can also pass in a `DataConnect` instance to the Mutation hook function.
+  const dataConnect = getDataConnect(connectorConfig);
+  const mutation = useAdminFusionarUsuario(dataConnect);
+
+  // You can also pass in a `useDataConnectMutationOptions` object to the Mutation hook function.
+  const options = {
+    onSuccess: () => { console.log('Mutation succeeded!'); }
+  };
+  const mutation = useAdminFusionarUsuario(options);
+
+  // You can also pass both a `DataConnect` instance and a `useDataConnectMutationOptions` object.
+  const dataConnect = getDataConnect(connectorConfig);
+  const options = {
+    onSuccess: () => { console.log('Mutation succeeded!'); }
+  };
+  const mutation = useAdminFusionarUsuario(dataConnect, options);
+
+  // After calling the Mutation hook function, you must call `UseMutationResult.mutate()` to execute the Mutation.
+  // The `useAdminFusionarUsuario` Mutation requires an argument of type `AdminFusionarUsuarioVariables`:
+  const adminFusionarUsuarioVars: AdminFusionarUsuarioVariables = {
+    viejo: ..., 
+    nuevo: ..., 
+  };
+  mutation.mutate(adminFusionarUsuarioVars);
+  // Variables can be defined inline as well.
+  mutation.mutate({ viejo: ..., nuevo: ..., });
+
+  // You can also pass in a `useDataConnectMutationOptions` object to `UseMutationResult.mutate()`.
+  const options = {
+    onSuccess: () => { console.log('Mutation succeeded!'); }
+  };
+  mutation.mutate(adminFusionarUsuarioVars, options);
+
+  // Then, you can render your component dynamically based on the status of the Mutation.
+  if (mutation.isPending) {
+    return <div>Loading...</div>;
+  }
+
+  if (mutation.isError) {
+    return <div>Error: {mutation.error.message}</div>;
+  }
+
+  // If the Mutation is successful, you can access the data returned using the `UseMutationResult.data` field.
+  if (mutation.isSuccess) {
+    console.log(mutation.data.copiado);
+    console.log(mutation.data.movidas);
+    console.log(mutation.data.borrado);
   }
   return <div>Mutation execution {mutation.isSuccess ? 'successful' : 'failed'}!</div>;
 }

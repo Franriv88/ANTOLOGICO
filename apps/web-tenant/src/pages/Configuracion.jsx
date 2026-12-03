@@ -9,8 +9,7 @@ import { useTrialDays } from '../hooks/useTrialDays';
 import { trialInfo } from '../lib/suscripcion';
 import { RUBROS, fetchRubros } from '../lib/rubros';
 import { httpsCallable } from 'firebase/functions';
-import { doc, getDoc, updateDoc, increment } from 'firebase/firestore';
-import { functions, firestore } from '../lib/firebase';
+import { functions } from '../lib/firebase';
 import { SOCIAL_NETWORKS, SocialIcon, SocialIconsRow, stripPrefix, addPrefix } from '../components/SocialIcons';
 import { IconAntologico } from '../components/LogoAntologico';
 import FloatingSave from '../components/FloatingSave';
@@ -475,9 +474,7 @@ function CompartirEspacio({ espacio, refresh }) {
     if (!normalized) { setSlugError('Ingresá un subdominio.'); return; }
     setSlugSaving(true); setSlugError(''); setSlugSaved(false);
     try {
-      const oldSlug = slug;
       await espacioApi.updateSlug(espacio.id, normalized);
-      httpsCallable(functions, 'registerSubdomain')({ slug: normalized, oldSlug }).catch(() => {});
       setSlug(normalized);
       setSlugDraft(normalized);
       setSlugEditing(false);
@@ -2257,13 +2254,14 @@ function TabSuscripcion({ espacio, espacios, refresh }) {
     if (!code) return;
     setCuponLoading(true); setCuponError(''); setCuponValido(null);
     try {
-      const snap = await getDoc(doc(firestore, 'demo_cupones', code));
-      if (!snap.exists()) { setCuponError('Código inválido.'); return; }
-      const c = snap.data();
-      if (!c.activo) { setCuponError('Este cupón ya no está activo.'); return; }
-      if (c.maxUsos && c.usosActuales >= c.maxUsos) { setCuponError('Este cupón alcanzó el límite de usos.'); return; }
-      setCuponValido({ id: code, ...c });
-    } catch { setCuponError('No se pudo validar el cupón.'); }
+      const { data } = await httpsCallable(functions, 'validarCuponSuscripcion')({ codigo: code });
+      setCuponValido(data);
+    } catch (e) {
+      const kind = e?.code?.replace('functions/', '');
+      if (kind === 'not-found' || kind === 'invalid-argument') setCuponError('Código inválido.');
+      else if (kind === 'failed-precondition') setCuponError(e.message || 'Este cupón no se puede usar.');
+      else setCuponError('No se pudo validar el cupón.');
+    }
     finally { setCuponLoading(false); }
   }
 

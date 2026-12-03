@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { doc, getDoc } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
-import { firestore, functions } from './firebase';
+import { auth, firestore, functions } from './firebase';
 
 export async function obtenerTerminos(tipo) {
   try {
@@ -26,6 +26,24 @@ export async function versionAceptada(uid, tipo) {
 
 export async function aceptarTerminos(tipo, version) {
   await httpsCallable(functions, 'aceptarTerminos')({ tipo, version });
+  // La aceptación viaja en el token (claim): se renueva para que el servidor la vea.
+  await auth.currentUser?.getIdToken(true).catch(() => {});
+}
+
+// Si el token no trae la marca de términos aceptados (aceptaciones previas a que
+// existiera), el servidor la copia desde el registro y se renueva el token.
+export async function sincronizarMarcaTerminos(tipo) {
+  const user = auth.currentUser;
+  if (!user) return;
+  const claim = tipo === 'tenants' ? 'tyc_t' : 'tyc_u';
+  try {
+    const { claims } = await user.getIdTokenResult();
+    if (claims[claim] !== undefined) return;
+    const { data } = await httpsCallable(functions, 'sincronizarClaimTerminos')();
+    if (data?.changed) await user.getIdToken(true);
+  } catch (err) {
+    console.warn('sincronizarMarcaTerminos', err);
+  }
 }
 
 // undefined = cargando · null = no hay términos publicados · { html, version }

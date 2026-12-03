@@ -753,8 +753,15 @@ function VerifyEmailScreen({ email, onVerified, onCancel, deleteOnCancel = false
     setError('');
     try {
       await httpsCallable(functions, 'verifyCode')({ code });
+      // reload() actualiza emailVerified en el navegador; getIdToken(true) renueva
+      // el token para que el servidor (SQL Connect) también lo vea verificado.
+      try {
+        await auth.currentUser?.reload();
+        await auth.currentUser?.getIdToken(true);
+      } catch (refreshErr) {
+        console.warn('No se pudo renovar el token tras verificar:', refreshErr);
+      }
       setVerified(true);
-      await auth.currentUser?.reload();
     } catch (err) {
       const msg = err?.message || '';
       if (msg.includes('expiró'))          setError('El código expiró. Solicitá uno nuevo.');

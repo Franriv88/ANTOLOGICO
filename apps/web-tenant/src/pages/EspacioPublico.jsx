@@ -15,6 +15,7 @@ import useRealtimeQuery from '../hooks/useRealtimeQuery';
 import { listPublicWorkshopsByEspacioRef } from '../dataconnect-generated';
 import { useTerminos } from '../lib/terminos';
 import { TerminosCheckbox, TerminosGate } from '../components/Terminos';
+import { sanitizeHtml, htmlToText } from '../lib/sanitize';
 
 const MP_WORKER_URL = 'https://antologico-mp.franriv2388.workers.dev';
 // SlotBadge no se usa aquí — reemplazado por PublicSlotBadge con fondo sólido
@@ -553,7 +554,7 @@ function BookingModal({ workshop, brand, prefill, tenantId, cobros, cobrosLinks,
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                       </button>
                     </div>
-                    <div className="px-5 py-4 prose prose-sm max-w-none text-[#2B241A] text-sm leading-relaxed" dangerouslySetInnerHTML={{ __html: tyc }} />
+                    <div className="px-5 py-4 prose prose-sm max-w-none text-[#2B241A] text-sm leading-relaxed" dangerouslySetInnerHTML={{ __html: sanitizeHtml(tyc) }} />
                   </div>
                 </div>
               )}
@@ -808,11 +809,7 @@ function ConfirmationView({ reservas, workshop, brand, onBack }) {
 
 // ── Descripción con preview + "ver más" ──────────────────────────────────────
 
-function stripHtml(html) {
-  const div = document.createElement('div');
-  div.innerHTML = html;
-  return div.textContent || div.innerText || '';
-}
+const stripHtml = htmlToText;
 
 function DescripcionPreview({ html, inkMuted, brand }) {
   const [expanded, setExpanded] = useState(false);
@@ -843,7 +840,7 @@ function DescripcionPreview({ html, inkMuted, brand }) {
           <div
             className="prose-compact text-xs leading-relaxed"
             style={{ color: inkMuted }}
-            dangerouslySetInnerHTML={{ __html: html }}
+            dangerouslySetInnerHTML={{ __html: sanitizeHtml(html) }}
           />
           <button type="button" onClick={e => { e.stopPropagation(); setExpanded(false); }}
             className="text-xs font-semibold mt-2" style={{ color: brand.secondary }}>
@@ -1210,17 +1207,8 @@ export default function EspacioPublico({ overrideEspacioId }) {
     setConfirmed({ reservas, workshop: booking });
     setBooking(null);
 
-    const first = reservas[0];
-    httpsCallable(functions, 'notifyTenantNewBooking')({
-      espacioId,
-      tenantUid: espacio?.profesional?.uid,
-      workshopName: booking.nombre,
-      clientName: first.nombre,
-      clientEmail: first.email,
-      clientPhone: first.telefono || '',
-      metodoPago: first.metodoPago || 'EFECTIVO',
-      cantidad: count,
-    }).catch(() => {});
+    // El servidor arma el aviso con la reserva guardada en la base.
+    httpsCallable(functions, 'notifyTenantNewBooking')({ espacioId }).catch(() => {});
   }
 
   if (loading) {

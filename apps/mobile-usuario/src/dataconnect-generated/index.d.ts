@@ -148,6 +148,17 @@ export interface AdminEnsureProfesionalVariables {
   email: string;
 }
 
+export interface AdminFusionarUsuarioData {
+  copiado?: number | null;
+  movidas?: number | null;
+  borrado?: number | null;
+}
+
+export interface AdminFusionarUsuarioVariables {
+  viejo: string;
+  nuevo: string;
+}
+
 export interface AdminGetEspacioOwnerData {
   espacio?: {
     id: UUIDString;
@@ -294,6 +305,7 @@ export interface AdminListAllReservasData {
     fechaReserva: TimestampString;
     pagoExternoId?: string | null;
     createdAt: TimestampString;
+    participante?: string | null;
     usuario: {
       uid: string;
       nombre: string;
@@ -401,8 +413,7 @@ export interface CancelarReservaVariables {
 }
 
 export interface CancelarReservasPorPagoMpData {
-  reserva_updateMany: number;
-  workshop_update?: Workshop_Key | null;
+  cupos?: number | null;
 }
 
 export interface CancelarReservasPorPagoMpVariables {
@@ -431,6 +442,7 @@ export interface ConfirmarReservasMpVariables {
   usuarioUid: string;
   pagoExternoId: string;
   telefono?: string | null;
+  nombres?: string | null;
 }
 
 export interface CreateEspacioData {
@@ -459,6 +471,7 @@ export interface CreateReservaConUsuarioVariables {
   estadoPago?: EstadoPago | null;
   pagoExternoId?: string | null;
   cantidad?: number | null;
+  titular?: string | null;
 }
 
 export interface CreateWorkshopData {
@@ -739,10 +752,12 @@ export interface ListMyReservasData {
     id: UUIDString;
     estado: EstadoReserva;
     canceladaPor?: string | null;
+    metodoPago?: MetodoPago | null;
     fechaReserva: TimestampString;
     comprobanteUrl?: string | null;
     pagoExternoId?: string | null;
     createdAt: TimestampString;
+    participante?: string | null;
     workshop: {
       id: UUIDString;
       nombre: string;
@@ -909,6 +924,7 @@ export interface ListReservasByEspacioData {
     comprobanteUrl?: string | null;
     pagoExternoId?: string | null;
     createdAt: TimestampString;
+    participante?: string | null;
     usuario: {
       uid: string;
       nombre: string;
@@ -938,6 +954,7 @@ export interface ListReservasByWorkshopData {
     estadoPago?: EstadoPago | null;
     pagoExternoId?: string | null;
     fechaReserva: TimestampString;
+    participante?: string | null;
     usuario: {
       uid: string;
       nombre: string;
@@ -1106,10 +1123,12 @@ export interface UpdateEspacioVariables {
 
 export interface UpdateWorkshopData {
   workshop_update?: Workshop_Key | null;
+  cuposAjustados?: number | null;
 }
 
 export interface UpdateWorkshopEstadoData {
   workshop_update?: Workshop_Key | null;
+  cuposAjustados?: number | null;
 }
 
 export interface UpdateWorkshopEstadoVariables {
@@ -1532,6 +1551,18 @@ export const adminActualizarSuscripcionRef: AdminActualizarSuscripcionRef;
 
 export function adminActualizarSuscripcion(vars: AdminActualizarSuscripcionVariables): MutationPromise<AdminActualizarSuscripcionData, AdminActualizarSuscripcionVariables>;
 export function adminActualizarSuscripcion(dc: DataConnect, vars: AdminActualizarSuscripcionVariables): MutationPromise<AdminActualizarSuscripcionData, AdminActualizarSuscripcionVariables>;
+
+interface AdminFusionarUsuarioRef {
+  /* Allow users to create refs without passing in DataConnect */
+  (vars: AdminFusionarUsuarioVariables): MutationRef<AdminFusionarUsuarioData, AdminFusionarUsuarioVariables>;
+  /* Allow users to pass in custom DataConnect instances */
+  (dc: DataConnect, vars: AdminFusionarUsuarioVariables): MutationRef<AdminFusionarUsuarioData, AdminFusionarUsuarioVariables>;
+  operationName: string;
+}
+export const adminFusionarUsuarioRef: AdminFusionarUsuarioRef;
+
+export function adminFusionarUsuario(vars: AdminFusionarUsuarioVariables): MutationPromise<AdminFusionarUsuarioData, AdminFusionarUsuarioVariables>;
+export function adminFusionarUsuario(dc: DataConnect, vars: AdminFusionarUsuarioVariables): MutationPromise<AdminFusionarUsuarioData, AdminFusionarUsuarioVariables>;
 
 interface ListReservasByEspacioRef {
   /* Allow users to create refs without passing in DataConnect */

@@ -536,6 +536,19 @@ module.exports = function createSuscripciones({ db, auth, sendEmail, resendKey, 
     }
   );
 
+  // Validación del cupón antes de suscribirse (la lectura directa de demo_cupones
+  // está cerrada). Devuelve solo lo que muestra la pantalla de Configuración; al
+  // cobrar, crearSuscripcion lo vuelve a validar.
+  const validarCuponSuscripcion = onCall(
+    { region: REGION },
+    async (request) => {
+      if (!request.auth) throw new HttpsError('unauthenticated', 'Debés estar autenticado.');
+      const c = await validarCupon(request.data?.codigo);
+      if (!c) throw new HttpsError('invalid-argument', 'Ingresá un código.');
+      return { id: c.codigo, descuento: c.descuento, duracionMeses: c.duracionMeses };
+    }
+  );
+
   const estadoSuscripcion = onCall(
     { region: REGION, secrets: [internalSecret, resendKey] },
     async (request) => {
@@ -650,6 +663,6 @@ module.exports = function createSuscripciones({ db, auth, sendEmail, resendKey, 
 
   return {
     crearSuscripcion, cambiarPlanSuscripcion, cancelarCambioPlan, cancelarSuscripcion,
-    reactivarSuscripcion, estadoSuscripcion, mpSuscripcionWebhook, mantenerSuscripciones,
+    reactivarSuscripcion, estadoSuscripcion, validarCuponSuscripcion, mpSuscripcionWebhook, mantenerSuscripciones,
   };
 };

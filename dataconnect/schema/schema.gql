@@ -69,7 +69,7 @@ type Espacio @table(name: "espacios", singular: "espacio", plural: "espacios")
   redesSociales:          Any        # JSON: { style, minimalColor, links: { instagram, … } }
   cobros:                 Any        # JSON: { efectivo, mercadoPago, linksDePago, links: [{id,nombre,url}] }
   direcciones:            Any        # JSON: [{id, nombre, barrio, calle, altura, piso, apto}]
-  slug:                   String     @col(dataType: "varchar(100)")
+  slug:                   String     @unique @col(dataType: "varchar(100)")  # subdominio: único; lo cambia solo la función cambiarSlugEspacio
   terminosCondiciones:    String     # HTML generado por el rich-editor del tenant
   tycEnabled:             Boolean!   @default(value: false)
   bloqueado:              Boolean!   @default(value: false)
