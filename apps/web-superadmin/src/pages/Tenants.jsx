@@ -67,9 +67,41 @@ function espacioPublicUrl(espacio) {
 
 const INPUT_CLS = 'w-full px-3 py-2 bg-surface-100 border border-border rounded-md text-sm text-ink focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary';
 
-function EstadoBadge({ bloqueado, trialStartedAt, planId, selectedPlan }) {
+// El plan del espacio vive en SQL con su nombre original (Esencial/Profesional/Estudio),
+// que coincide con el id del documento en Firestore; el nombre visible lo edita el
+// Súper Admin. Se busca primero por id y después por nombre (misma regla que el servidor).
+const normPlan = s => String(s ?? '').toLowerCase().trim();
+function nombrePlanVisible(esp, planes) {
+  if (esp.plan) {
+    const fs = planes.find(pl => normPlan(pl.id) === normPlan(esp.plan.nombre))
+            ?? planes.find(pl => normPlan(pl.nombre) === normPlan(esp.plan.nombre));
+    return fs?.nombre || esp.plan.nombre || null;
+  }
+  const raw = esp.selectedPlan || esp.planId;
+  const pid = (raw === 'null' || raw === 'undefined' || !raw) ? null : raw;
+  return pid ? (planes.find(pl => pl.id === pid)?.nombre ?? null) : null;
+}
+
+const SUSCRIPCION_LABEL = {
+  ACTIVA:    'Suscripción activa',
+  PAUSADA:   'Cancelación pendiente',
+  CANCELADA: 'Suscripción cancelada',
+};
+
+function formatPrecio(n) {
+  if (n == null) return null;
+  return `$${Number(n).toLocaleString('es-AR')}`;
+}
+
+function EstadoBadge({ bloqueado, trialStartedAt, planId, selectedPlan, suscripcionEstado }) {
   if (bloqueado) {
     return <span className="text-xs font-medium bg-danger/10 text-danger border border-danger/20 rounded-full px-2.5 py-0.5 whitespace-nowrap">Bloqueado</span>;
+  }
+  if (suscripcionEstado === 'ACTIVA') {
+    return <span className="text-xs font-medium bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-full px-2.5 py-0.5 whitespace-nowrap">Suscripto</span>;
+  }
+  if (suscripcionEstado === 'PAUSADA') {
+    return <span className="text-xs font-medium bg-amber-100 text-amber-700 border border-amber-200 rounded-full px-2.5 py-0.5 whitespace-nowrap">Cancela al renovar</span>;
   }
   if (trialStartedAt && !planId && !selectedPlan) {
     const elapsed = Math.floor((Date.now() - new Date(trialStartedAt)) / 86_400_000);
@@ -188,11 +220,7 @@ function TenantDetailModal({ group, planes, onClose }) {
   const authLabel = u.authMethod === 'google' ? 'Google Sign-In' : u.authMethod === 'email' ? 'Email y contraseña' : '—';
   const rubro = p.rubroPersonalizado || p.rubro?.nombre || '—';
   const generoLabel = GENERO_LABELS[u.genero] || u.genero || 'Prefiero no decirlo';
-  const planNombre = p.plan?.nombre || ((() => {
-    const raw = p.selectedPlan || p.planId;
-    const pid = (raw === 'null' || raw === 'undefined' || !raw) ? null : raw;
-    return pid ? (planes.find(pl => pl.id === pid)?.nombre ?? null) : null;
-  })()) || 'Sin plan';
+  const planNombre = nombrePlanVisible(p, planes) || 'Sin plan';
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -250,6 +278,32 @@ function TenantDetailModal({ group, planes, onClose }) {
           </DetailRow>
           <DetailRow label="Rubro">{rubro}</DetailRow>
           <DetailRow label="Plan">{planNombre}</DetailRow>
+          <DetailRow label="Suscripción">
+            {p.suscripcionEstado
+              ? SUSCRIPCION_LABEL[p.suscripcionEstado] || p.suscripcionEstado
+              : 'Sin suscripción paga'}
+          </DetailRow>
+          {p.suscripcionEstado && (
+            <>
+              <DetailRow label="Importe">
+                {p.precioActual != null && (
+                  <span><span className="font-mono">{formatPrecio(p.precioActual)}</span> por mes{p.periodoFacturacion ? ` · facturación ${p.periodoFacturacion}` : ''}</span>
+                )}
+              </DetailRow>
+              <DetailRow label={p.suscripcionEstado === 'ACTIVA' ? 'Próximo cobro' : 'Vigente hasta'}>
+                {p.proximaRenovacion && <span className="font-mono">{formatFecha(p.proximaRenovacion)}</span>}
+              </DetailRow>
+              {p.cuponAplicado?.codigo && (
+                <DetailRow label="Cupón">
+                  <span className="font-mono">{p.cuponAplicado.codigo}</span>
+                  {p.cuponAplicado.descuento != null && <span className="text-ink-muted ml-1.5">({p.cuponAplicado.descuento}%)</span>}
+                </DetailRow>
+              )}
+              <DetailRow label="ID Mercado Pago">
+                {p.mpPreapprovalId && <span className="font-mono text-[11px] select-all">{p.mpPreapprovalId}</span>}
+              </DetailRow>
+            </>
+          )}
           <DetailRow label="Espacio principal">{p.nombre || '—'}</DetailRow>
           <DetailRow label="Espacio ID"><span className="font-mono text-[11px] select-all">{p.id}</span></DetailRow>
           {group.extras.length > 0 && (
@@ -691,14 +745,19 @@ export default function Tenants() {
                       {/* ── Plan (del espacio principal) ── */}
                       <td className="px-4 py-3">
                         {(() => {
-                          const nombre = primary.plan?.nombre || (() => {
-                            const raw = primary.selectedPlan || primary.planId;
-                            const pid = (raw === 'null' || raw === 'undefined' || !raw) ? null : raw;
-                            return pid ? (planes.find(p => p.id === pid)?.nombre ?? null) : null;
-                          })();
-                          return nombre
-                            ? <span className="text-xs font-medium text-ink">{nombre}</span>
-                            : <span className="text-xs text-ink-muted">Sin plan</span>;
+                          const nombre = nombrePlanVisible(primary, planes);
+                          if (!nombre) return <span className="text-xs text-ink-muted">Sin plan</span>;
+                          return (
+                            <div className="flex flex-col">
+                              <span className="text-xs font-medium text-ink">{nombre}</span>
+                              {primary.suscripcionEstado === 'ACTIVA' && primary.precioActual != null && (
+                                <span className="text-[11px] text-ink-muted font-mono whitespace-nowrap">{formatPrecio(primary.precioActual)}/mes</span>
+                              )}
+                              {!primary.suscripcionEstado && (
+                                <span className="text-[11px] text-ink-muted whitespace-nowrap">Elegido, sin pagar</span>
+                              )}
+                            </div>
+                          );
                         })()}
                       </td>
 
@@ -714,6 +773,7 @@ export default function Tenants() {
                           trialStartedAt={group.trialStartedAt}
                           planId={primary.planId}
                           selectedPlan={primary.selectedPlan}
+                          suscripcionEstado={primary.suscripcionEstado}
                         />
                       </td>
 

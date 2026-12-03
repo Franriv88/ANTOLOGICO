@@ -247,7 +247,7 @@ async function callSuscripcion(name, payload) {
 }
 
 export const suscripcion = {
-  crear:         (espacioId, { planId, periodo, cupon }) => callSuscripcion('crearSuscripcion', { espacioId, planId, periodo, cupon: cupon || null, returnUrl: window.location.origin }),
+  crear:         (espacioId, { planId, periodo, cupon, cobrarAhora = false }) => callSuscripcion('crearSuscripcion', { espacioId, planId, periodo, cupon: cupon || null, cobrarAhora: cobrarAhora === true, returnUrl: window.location.origin }),
   cambiarPlan:   (espacioId, { planId, periodo }) => callSuscripcion('cambiarPlanSuscripcion', { espacioId, planId, periodo, returnUrl: window.location.origin }),
   cancelarCambio: (espacioId) => callSuscripcion('cancelarCambioPlan', { espacioId }),
   cancelar:      (espacioId) => callSuscripcion('cancelarSuscripcion', { espacioId }),

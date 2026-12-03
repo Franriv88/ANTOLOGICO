@@ -310,6 +310,68 @@ function CancelSubscriptionModal({ nombre, fechaActivo, loading, error, onConfir
   );
 }
 
+// ── Modal: cuándo cobrar la suscripción (durante la prueba) ──────────────────
+
+function CuandoCobrarModal({ plan, periodo, trial, cupon, loading, error, onConfirm, onClose }) {
+  const [opcion, setOpcion] = useState('fin_prueba');
+  const meses  = periodo === 'trimestral' ? 3 : periodo === 'anual' ? 12 : 1;
+  const montoLista = precioConPeriodo(plan, periodo) * meses;
+  const monto  = cupon ? Math.round(montoLista * (1 - cupon.descuento / 100)) : montoLista;
+  const cadaCuanto = periodo === 'trimestral' ? 'cada 3 meses' : periodo === 'anual' ? 'cada año' : 'cada mes';
+  const dias   = trial.diasRestantes === 1 ? '1 día' : `${trial.diasRestantes} días`;
+  const hoy    = new Date();
+  const opciones = [
+    {
+      id: 'fin_prueba',
+      titulo: 'Al terminar la prueba',
+      detalle: <>El primer cobro será el <strong className="text-ink">{formatFechaLarga(trial.fin)}</strong>. Seguís usando los {dias} de prueba sin costo.</>,
+    },
+    {
+      id: 'ahora',
+      titulo: 'Ahora',
+      detalle: <>Se cobra hoy y la suscripción se renueva {cadaCuanto} desde el <strong className="text-ink">{formatFechaLarga(hoy)}</strong>. Los días de prueba que te quedan no se suman.</>,
+    },
+  ];
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={() => !loading && onClose()}>
+      <div className="absolute inset-0 bg-ink/20 backdrop-blur-[2px]" />
+      <div className="relative bg-surface-0 border border-border rounded-xl shadow-2xl p-6 max-w-md w-full" onClick={e => e.stopPropagation()}>
+        <h3 className="font-display text-lg text-ink mb-2">¿Cuándo querés empezar a pagar?</h3>
+        <p className="text-sm text-ink-muted mb-4">
+          Todavía te {trial.diasRestantes === 1 ? 'queda' : 'quedan'} <strong className="text-ink">{dias} de prueba</strong>.
+          Plan <strong className="text-ink">{plan.nombre}</strong>: <span className="font-mono text-ink">${monto.toLocaleString('es-AR')}</span> {cadaCuanto}.
+        </p>
+        <div className="flex flex-col gap-2 mb-5" role="radiogroup">
+          {opciones.map(op => (
+            <button
+              key={op.id}
+              type="button"
+              role="radio"
+              aria-checked={opcion === op.id}
+              onClick={() => setOpcion(op.id)}
+              disabled={loading}
+              className={`text-left p-3 rounded-lg border transition-colors disabled:opacity-50 ${opcion === op.id ? 'border-primary bg-primary/5' : 'border-border hover:bg-surface-100'}`}
+            >
+              <span className="flex items-center gap-2 mb-0.5">
+                <span className={`w-3.5 h-3.5 rounded-full border-2 shrink-0 ${opcion === op.id ? 'border-primary bg-primary' : 'border-border'}`} />
+                <span className="text-sm font-semibold text-ink">{op.titulo}</span>
+              </span>
+              <span className="block text-xs text-ink-muted leading-relaxed" style={{ paddingLeft: '1.375rem' }}>{op.detalle}</span>
+            </button>
+          ))}
+        </div>
+        {error && <p className="mb-4 text-xs text-danger">{error}</p>}
+        <div className="flex justify-end gap-3">
+          <button onClick={onClose} disabled={loading} className="px-4 py-2 text-sm font-medium text-ink hover:bg-surface-200 rounded-md border border-border disabled:opacity-50">Volver</button>
+          <button onClick={() => onConfirm(opcion === 'ahora')} disabled={loading} className="px-4 py-2 text-sm font-semibold text-white bg-primary hover:bg-primary/90 rounded-md disabled:opacity-50">
+            {loading ? 'Procesando…' : 'Continuar a Mercado Pago'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ── Modal: eliminar espacio (general, con aviso de reservas activas) ─────────
 
 function EliminarEspacioModal({ espacio, reservasActivas, phase, loading, error, onContinuar, onConfirm, onClose }) {
@@ -2192,6 +2254,7 @@ function TabSuscripcion({ espacio, espacios, refresh }) {
   const [loading,         setLoading]         = useState(false);
   const [cancelOpen,      setCancelOpen]      = useState(false);
   const [cambiarPlanOpen, setCambiarPlanOpen] = useState(false);
+  const [cobroPlan,       setCobroPlan]       = useState(null); // plan a suscribir durante la prueba
   const [error,           setError]           = useState('');
   const [periodo,      setPeriodo]      = useState('mensual');
   const [cuponInput,   setCuponInput]   = useState('');
@@ -2278,10 +2341,17 @@ function TabSuscripcion({ espacio, espacios, refresh }) {
   }
 
   // El plan se activa recién cuando Mercado Pago autoriza la suscripción.
-  async function handleSuscribirme(plan) {
+  // Durante la prueba se pregunta antes si cobrar ya o al terminarla.
+  function handleSuscribirme(plan) {
+    setError('');
+    if (trialActivo) { setCobroPlan(plan); return; }
+    iniciarSuscripcion(plan, false);
+  }
+
+  async function iniciarSuscripcion(plan, cobrarAhora) {
     setLoading(true); setError('');
     try {
-      const data = await suscripcionApi.crear(espacio.id, { planId: plan.id, periodo, cupon: cuponValido?.id });
+      const data = await suscripcionApi.crear(espacio.id, { planId: plan.id, periodo, cupon: cuponValido?.id, cobrarAhora });
       window.location.href = data.initPoint;
     } catch (e) { setError(errMsg(e)); setLoading(false); }
   }
@@ -2358,7 +2428,7 @@ function TabSuscripcion({ espacio, espacios, refresh }) {
           {trialActivo && (
             <p className="text-sm text-ink-muted mb-4">
               Prueba gratuita — te {trial.diasRestantes === 1 ? 'queda 1 día' : `quedan ${trial.diasRestantes} días`} (hasta el {formatFechaLarga(trial.fin)}).
-              Si te suscribís ahora, el primer cobro será recién al terminar la prueba.
+              Al suscribirte vas a poder elegir si el primer cobro es al terminar la prueba o en el momento.
             </p>
           )}
           {!trialActivo && canceladaConAcceso && (
@@ -2618,6 +2688,18 @@ function TabSuscripcion({ espacio, espacios, refresh }) {
         {error && <p className="mt-3 text-xs text-danger">{error}</p>}
       </div>}
 
+      {cobroPlan && (
+        <CuandoCobrarModal
+          plan={cobroPlan}
+          periodo={periodo}
+          trial={trial}
+          cupon={cuponValido}
+          loading={loading}
+          error={error}
+          onConfirm={cobrarAhora => iniciarSuscripcion(cobroPlan, cobrarAhora)}
+          onClose={() => { setCobroPlan(null); setError(''); }}
+        />
+      )}
       {cancelOpen && (
         <CancelSubscriptionModal
           nombre={espacio.nombre}

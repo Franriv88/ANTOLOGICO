@@ -306,6 +306,7 @@ query AdminListAllEspacios @auth(expr: "auth.token.admin == true") {
     slug bloqueado trialStartedAt isSuperAdmin
     logoUrl logoShape logoScale logoPosition brandColors brandFont redesSociales cobros direcciones
     periodoFacturacion precioActual proximaRenovacion downgradePendiente cuponAplicado
+    suscripcionEstado mpPreapprovalId
     profesional { uid nombre email }
     rubro { id nombre }
     rubroPersonalizado

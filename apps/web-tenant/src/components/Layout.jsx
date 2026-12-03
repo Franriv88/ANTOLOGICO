@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useEspacio } from '../context/EspacioContext';
 import { IconAntologico, LogoAntologico } from './LogoAntologico';
 import { InstructivoModal } from './Instructivo';
-import { usePlanes, precioConPeriodo } from '../hooks/usePlanes';
+import { usePlanes, precioConPeriodo, planDeSql } from '../hooks/usePlanes';
 import { useTrialDays } from '../hooks/useTrialDays';
 import { useTheme } from '../hooks/useTheme';
 import { suscripcion as suscripcionApi } from '../services/api';
@@ -450,6 +450,7 @@ export default function Layout({ children }) {
   const { user, logout } = useAuth();
   const { espacios, activeEspacio, setActive, refresh } = useEspacio();
   const trialDays = useTrialDays();
+  const planesFs = usePlanes();
   const { isDark, toggle: toggleTheme } = useTheme();
   const [searchParams, setSearchParams] = useSearchParams();
   const [showInstructivo, setShowInstructivo] = useState(false);
@@ -646,7 +647,7 @@ export default function Layout({ children }) {
           <div className="px-3 pb-3 shrink-0">
             <div className="px-3 py-2 bg-primary/8 border border-primary/20 rounded-lg">
               <p className="text-xs text-ink-muted leading-none mb-0.5">Plan actual</p>
-              <p className="text-sm font-semibold text-primary">{activeEspacio.plan.nombre}</p>
+              <p className="text-sm font-semibold text-primary">{planDeSql(activeEspacio.plan, planesFs)?.nombre || activeEspacio.plan.nombre}</p>
             </div>
           </div>
         )}

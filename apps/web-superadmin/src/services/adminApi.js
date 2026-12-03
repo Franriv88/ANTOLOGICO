@@ -484,6 +484,13 @@ export const tenants = {
         planId:               e.plan?.id,
         selectedPlan:         e.plan?.id,
         plan:                 e.plan,
+        suscripcionEstado:    e.suscripcionEstado ?? null,
+        mpPreapprovalId:      e.mpPreapprovalId ?? null,
+        periodoFacturacion:   e.periodoFacturacion ?? null,
+        precioActual:         e.precioActual ?? null,
+        proximaRenovacion:    e.proximaRenovacion ?? null,
+        downgradePendiente:   e.downgradePendiente ?? null,
+        cuponAplicado:        e.cuponAplicado ?? null,
         usuario: profile ? {
           ...profile,
           nombre: profile.nombre || e.profesional?.nombre,

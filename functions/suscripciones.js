@@ -237,7 +237,13 @@ module.exports = function createSuscripciones({ db, auth, sendEmail, resendKey, 
           await liberar(docRef, { estado: 'DESCARTADA', motivo: 'YA_TENIA_SUSCRIPCION', preapprovalId: p.id });
           return;
         }
-        const proxima = p.next_payment_date || new Date(Date.now() + d.freeTrialDias * DAY_MS).toISOString();
+        let proxima = p.next_payment_date || new Date(Date.now() + d.freeTrialDias * DAY_MS).toISOString();
+        const cobroInmediato = !(d.freeTrialDias > 0);
+        if (cobroInmediato) {
+          const finPeriodo = new Date();
+          finPeriodo.setMonth(finPeriodo.getMonth() + (d.meses || 1));
+          if (!((toMs(proxima) ?? 0) > finPeriodo.getTime() - DAY_MS)) proxima = finPeriodo.toISOString();
+        }
         let cuponAplicado = null;
         if (d.cupon) {
           const vence = new Date(proxima);
@@ -262,7 +268,9 @@ module.exports = function createSuscripciones({ db, auth, sendEmail, resendKey, 
         await avisarTenant(esp, `Suscripción activa: plan ${d.planNombre}`, 'Tu suscripción a Antológico quedó activa.', [
           ['Plan', `${d.planNombre} (${d.periodo})`],
           ['Monto por período', monto(d.montoPeriodo)],
-          ['Primer cobro', fecha(proxima)],
+          ...(cobroInmediato
+            ? [['Primer cobro', 'Al confirmar la suscripción'], ['Próxima renovación', fecha(proxima)]]
+            : [['Primer cobro', fecha(proxima)]]),
         ]);
         return;
       }
@@ -302,7 +310,7 @@ module.exports = function createSuscripciones({ db, auth, sendEmail, resendKey, 
     if (p.status === 'authorized') {
       if (esp.suscripcionEstado !== 'ACTIVA') campos.suscripcionEstado = 'ACTIVA';
       if (esp.cancelacionPendiente) campos.cancelacionPendiente = false;
-      if (p.next_payment_date && toMs(p.next_payment_date) !== toMs(esp.proximaRenovacion)) campos.proximaRenovacion = p.next_payment_date;
+      if (p.next_payment_date && toMs(p.next_payment_date) > (toMs(esp.proximaRenovacion) ?? 0)) campos.proximaRenovacion = p.next_payment_date;
     } else if (p.status === 'paused') {
       if (esp.suscripcionEstado !== 'PAUSADA') campos.suscripcionEstado = 'PAUSADA';
     } else if (p.status === 'cancelled') {
@@ -381,7 +389,7 @@ module.exports = function createSuscripciones({ db, auth, sendEmail, resendKey, 
   const crearSuscripcion = onCall(
     { region: REGION, secrets: [internalSecret] },
     async (request) => {
-      const { espacioId, planId, periodo, cupon, returnUrl } = request.data || {};
+      const { espacioId, planId, periodo, cupon, returnUrl, cobrarAhora } = request.data || {};
       const esp = await espacioDelDueno(request, espacioId);
       if (esp.suscripcionEstado === 'ACTIVA') throw new HttpsError('failed-precondition', 'Ya tenés una suscripción activa. Usá "Cambiar plan".');
       if (esp.suscripcionEstado === 'PAUSADA') throw new HttpsError('failed-precondition', 'Tu suscripción está en pausa. Revertí la cancelación para reactivarla.');
@@ -398,7 +406,9 @@ module.exports = function createSuscripciones({ db, auth, sendEmail, resendKey, 
       const cuponOk = await validarCupon(cupon);
       const montoPeriodo = cuponOk ? Math.round(montoSinCupon * (1 - cuponOk.descuento / 100)) : montoSinCupon;
       if (!(montoPeriodo > 0)) throw new HttpsError('failed-precondition', 'El monto del plan no es válido.');
-      const freeTrialDias = await diasSinCobro(esp);
+      // Cobrar ahora: sin días gratis; el primer cobro es al autorizar y la
+      // renovación queda anclada a ese día. Si no, se cobra al terminar la prueba.
+      const freeTrialDias = cobrarAhora === true ? 0 : await diasSinCobro(esp);
 
       const ref = nuevaRef('su');
       const backUrl = backUrlDesde(returnUrl, ref);
@@ -408,7 +418,7 @@ module.exports = function createSuscripciones({ db, auth, sendEmail, resendKey, 
         espacioId: esp.id, ownerUid: request.auth.uid,
         planFsId: plan.id, planSqlId, planNombre: plan.nombre,
         periodo, meses, precioMensual, montoSinCupon, montoPeriodo,
-        cupon: cuponOk, freeTrialDias,
+        cupon: cuponOk, freeTrialDias, cobrarAhora: cobrarAhora === true,
         createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(),
       });
 

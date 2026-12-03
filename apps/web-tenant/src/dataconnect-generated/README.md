@@ -2178,6 +2178,8 @@ export interface AdminListAllEspaciosData {
     proximaRenovacion?: TimestampString | null;
     downgradePendiente?: unknown | null;
     cuponAplicado?: unknown | null;
+    suscripcionEstado?: string | null;
+    mpPreapprovalId?: string | null;
     profesional: {
       uid: string;
       nombre: string;
