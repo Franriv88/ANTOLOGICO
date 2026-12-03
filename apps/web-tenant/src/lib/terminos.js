@@ -39,8 +39,10 @@ export async function sincronizarMarcaTerminos(tipo) {
   try {
     const { claims } = await user.getIdTokenResult();
     if (claims[claim] !== undefined) return;
-    const { data } = await httpsCallable(functions, 'sincronizarClaimTerminos')();
-    if (data?.changed) await user.getIdToken(true);
+    await httpsCallable(functions, 'sincronizarClaimTerminos')();
+    // Se renueva siempre: la cuenta puede tener la marca aunque este token
+    // (emitido antes) todavía no la traiga.
+    await user.getIdToken(true);
   } catch (err) {
     console.warn('sincronizarMarcaTerminos', err);
   }
