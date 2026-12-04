@@ -814,7 +814,7 @@ export const migration = {
 // ─── Tenants conectados ahora (mapa en vivo) ─────────────────────────────────
 // Cada panel de tenant abierto actualiza presencia_tenant/{uid} cada minuto.
 // Se considera conectado si el último aviso fue hace menos de 2,5 minutos.
-export const CONECTADO_MS = 150_000;
+export const CONECTADO_MS = 180_000; // latido cada 60 s; margen por pestañas en segundo plano
 
 export function escucharConectados(cb) {
   let off = () => {};

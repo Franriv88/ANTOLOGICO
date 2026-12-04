@@ -1,5 +1,6 @@
-// "Conectado ahora": mientras el panel está abierto y visible, cada minuto se
-// actualiza presencia_tenant/{uid} con la provincia de la conexión actual.
+// "Conectado ahora": mientras el panel está abierto (aunque la pestaña quede en
+// segundo plano), cada minuto se actualiza presencia_tenant/{uid} con la
+// provincia de la conexión actual.
 // Solo el Súper Admin lo lee (mapa en vivo de Métricas).
 import { doc, setDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
 import { firestore } from './firebase';
@@ -14,7 +15,7 @@ export function iniciarPresencia(uid, espacio) {
   let timer = null;
 
   async function latido() {
-    if (!vivo || document.visibilityState !== 'visible') return;
+    if (!vivo) return;
     const ub = await obtenerUbicacion();
     if (!vivo) return;
     await setDoc(doc(firestore, COLECCION, uid), {
@@ -26,6 +27,8 @@ export function iniciarPresencia(uid, espacio) {
     }).catch(() => {});
   }
 
+  // Al volver a la pestaña se late enseguida (en segundo plano el navegador
+  // puede demorar los intervalos).
   const alCambiarVisibilidad = () => { if (document.visibilityState === 'visible') latido(); };
   latido();
   timer = setInterval(latido, CADA_MS);
