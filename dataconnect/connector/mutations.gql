@@ -284,7 +284,9 @@ mutation CreateWorkshop(
   $headerImagePosition: Any
   $estado:            EstadoWorkshop
   $esBorrador:        Boolean
-) @auth(expr: "auth != null && auth.token.email_verified == true && (has(auth.token.tyc_t) || (has(auth.token.admin) && auth.token.admin == true))") @transaction {
+) @auth(expr: "auth != null && auth.token.email_verified == true && (has(auth.token.tyc_t) || (has(auth.token.admin) && auth.token.admin == true))") {
+  # Sin @transaction para poder calcular fechaFin con SQL nativo al final; el
+  # chequeo de dueño corre primero y, si falla, no se ejecuta nada más.
   query @redact {
     espacio(id: $espacioId) @check(expr: "this != null", message: "Espacio no encontrado") {
       profesional {
@@ -315,6 +317,36 @@ mutation CreateWorkshop(
     createdAt_expr:    "request.time"
     updatedAt_expr:    "request.time"
   })
+  # Fin del taller (última fecha del cronograma, en hora de Argentina, + duración),
+  # para que el servidor rechace reservas de talleres que ya terminaron.
+  fechaFin: _execute(
+    sql: """
+      WITH base AS (
+        SELECT id, fecha, duracion_horas, duracion_minutos,
+          CASE
+            WHEN jsonb_typeof(schedule_data) = 'object' THEN schedule_data
+            WHEN jsonb_typeof(schedule_data) = 'string' AND left(schedule_data #>> '{}', 1) = '{' THEN (schedule_data #>> '{}')::jsonb
+          END AS sd
+        FROM workshops WHERE espacio_id = $1::uuid
+      ), dias AS (
+        SELECT id, sd->>'endDate' AS d FROM base WHERE sd->>'mode' = 'WEEKLY'
+        UNION ALL
+        SELECT id, jsonb_array_elements_text(sd->'dates') FROM base
+        WHERE sd->>'mode' = 'SPECIFIC_DATES' AND jsonb_typeof(sd->'dates') = 'array'
+      ), ultimo AS (
+        SELECT id, MAX(d) AS d FROM dias
+        WHERE length(d) = 10 AND d ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}' GROUP BY id
+      )
+      UPDATE workshops w
+      SET fecha_fin = GREATEST(b.fecha, COALESCE(
+            (u.d::date + (b.fecha AT TIME ZONE 'America/Argentina/Buenos_Aires')::time) AT TIME ZONE 'America/Argentina/Buenos_Aires',
+            b.fecha))
+        + make_interval(hours => COALESCE(b.duracion_horas, 0), mins => COALESCE(b.duracion_minutos, 0))
+      FROM base b LEFT JOIN ultimo u ON u.id = b.id
+      WHERE w.id = b.id
+    """
+    params: [$espacioId]
+  )
 }
 
 # @transaction verifica ownership del espacio antes de actualizar
@@ -377,6 +409,36 @@ mutation UpdateWorkshop(
       WHERE id = $1::uuid
     """
     params: [$id]
+  )
+  # Fin del taller (última fecha del cronograma, en hora de Argentina, + duración),
+  # para que el servidor rechace reservas de talleres que ya terminaron.
+  fechaFin: _execute(
+    sql: """
+      WITH base AS (
+        SELECT id, fecha, duracion_horas, duracion_minutos,
+          CASE
+            WHEN jsonb_typeof(schedule_data) = 'object' THEN schedule_data
+            WHEN jsonb_typeof(schedule_data) = 'string' AND left(schedule_data #>> '{}', 1) = '{' THEN (schedule_data #>> '{}')::jsonb
+          END AS sd
+        FROM workshops WHERE espacio_id = $1::uuid
+      ), dias AS (
+        SELECT id, sd->>'endDate' AS d FROM base WHERE sd->>'mode' = 'WEEKLY'
+        UNION ALL
+        SELECT id, jsonb_array_elements_text(sd->'dates') FROM base
+        WHERE sd->>'mode' = 'SPECIFIC_DATES' AND jsonb_typeof(sd->'dates') = 'array'
+      ), ultimo AS (
+        SELECT id, MAX(d) AS d FROM dias
+        WHERE length(d) = 10 AND d ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}' GROUP BY id
+      )
+      UPDATE workshops w
+      SET fecha_fin = GREATEST(b.fecha, COALESCE(
+            (u.d::date + (b.fecha AT TIME ZONE 'America/Argentina/Buenos_Aires')::time) AT TIME ZONE 'America/Argentina/Buenos_Aires',
+            b.fecha))
+        + make_interval(hours => COALESCE(b.duracion_horas, 0), mins => COALESCE(b.duracion_minutos, 0))
+      FROM base b LEFT JOIN ultimo u ON u.id = b.id
+      WHERE w.id = b.id
+    """
+    params: [$espacioId]
   )
 }
 
@@ -699,6 +761,67 @@ mutation AdminCreateWorkshopMigrate(
     createdAt_expr:    "request.time"
     updatedAt_expr:    "request.time"
   })
+  # Fin del taller (última fecha del cronograma, en hora de Argentina, + duración),
+  # para que el servidor rechace reservas de talleres que ya terminaron.
+  fechaFin: _execute(
+    sql: """
+      WITH base AS (
+        SELECT id, fecha, duracion_horas, duracion_minutos,
+          CASE
+            WHEN jsonb_typeof(schedule_data) = 'object' THEN schedule_data
+            WHEN jsonb_typeof(schedule_data) = 'string' AND left(schedule_data #>> '{}', 1) = '{' THEN (schedule_data #>> '{}')::jsonb
+          END AS sd
+        FROM workshops WHERE espacio_id = $1::uuid
+      ), dias AS (
+        SELECT id, sd->>'endDate' AS d FROM base WHERE sd->>'mode' = 'WEEKLY'
+        UNION ALL
+        SELECT id, jsonb_array_elements_text(sd->'dates') FROM base
+        WHERE sd->>'mode' = 'SPECIFIC_DATES' AND jsonb_typeof(sd->'dates') = 'array'
+      ), ultimo AS (
+        SELECT id, MAX(d) AS d FROM dias
+        WHERE length(d) = 10 AND d ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}' GROUP BY id
+      )
+      UPDATE workshops w
+      SET fecha_fin = GREATEST(b.fecha, COALESCE(
+            (u.d::date + (b.fecha AT TIME ZONE 'America/Argentina/Buenos_Aires')::time) AT TIME ZONE 'America/Argentina/Buenos_Aires',
+            b.fecha))
+        + make_interval(hours => COALESCE(b.duracion_horas, 0), mins => COALESCE(b.duracion_minutos, 0))
+      FROM base b LEFT JOIN ultimo u ON u.id = b.id
+      WHERE w.id = b.id
+    """
+    params: [$espacioId]
+  )
+}
+
+# Recalcula fechaFin de todos los talleres (carga inicial; solo servidor).
+mutation AdminRecalcularFechasFin @auth(level: NO_ACCESS) {
+  actualizados: _execute(
+    sql: """
+      WITH base AS (
+        SELECT id, fecha, duracion_horas, duracion_minutos,
+          CASE
+            WHEN jsonb_typeof(schedule_data) = 'object' THEN schedule_data
+            WHEN jsonb_typeof(schedule_data) = 'string' AND left(schedule_data #>> '{}', 1) = '{' THEN (schedule_data #>> '{}')::jsonb
+          END AS sd
+        FROM workshops 
+      ), dias AS (
+        SELECT id, sd->>'endDate' AS d FROM base WHERE sd->>'mode' = 'WEEKLY'
+        UNION ALL
+        SELECT id, jsonb_array_elements_text(sd->'dates') FROM base
+        WHERE sd->>'mode' = 'SPECIFIC_DATES' AND jsonb_typeof(sd->'dates') = 'array'
+      ), ultimo AS (
+        SELECT id, MAX(d) AS d FROM dias
+        WHERE length(d) = 10 AND d ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}' GROUP BY id
+      )
+      UPDATE workshops w
+      SET fecha_fin = GREATEST(b.fecha, COALESCE(
+            (u.d::date + (b.fecha AT TIME ZONE 'America/Argentina/Buenos_Aires')::time) AT TIME ZONE 'America/Argentina/Buenos_Aires',
+            b.fecha))
+        + make_interval(hours => COALESCE(b.duracion_horas, 0), mins => COALESCE(b.duracion_minutos, 0))
+      FROM base b LEFT JOIN ultimo u ON u.id = b.id
+      WHERE w.id = b.id
+    """
+  )
 }
 
 # ─── Reservas (público) ─────────────────────────────────────────────────────
@@ -738,6 +861,12 @@ mutation CreateReservaConUsuario(
     data: { cuposDisponibles_update: { dec: 1 } updatedAt_expr: "request.time" }
   )
   query @redact {
+    # Un taller que ya terminó no admite reservas, aunque la app esté desactualizada
+    # (la transacción se revierte y el cupo no se descuenta).
+    terminados: workshops(where: { id: { eq: $workshopId }, fechaFin: { le_expr: "request.time" } }, limit: 1)
+      @check(expr: "size(this) == 0", message: "Este taller ya se realizó y no admite nuevas reservas") {
+      id
+    }
     workshop(id: $workshopId) @check(expr: "this != null", message: "Taller no encontrado") {
       estado @check(expr: "this == 'PUBLICADO'", message: "Este taller ya no está disponible")
       id @check(expr: "response.workshop_update != null", message: "No hay cupos disponibles")

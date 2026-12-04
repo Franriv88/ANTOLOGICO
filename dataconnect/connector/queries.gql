@@ -360,6 +360,7 @@ query ListPublicWorkshops
 query AdminGetWorkshopParaPago($id: UUID!) @auth(level: NO_ACCESS) {
   workshop(id: $id) {
     id nombre precio fecha estado cuposDisponibles metodosPago
+    duracionHoras duracionMinutos scheduleData
     espacio { id nombre estado bloqueado cobros profesional { uid nombre email } }
   }
 }

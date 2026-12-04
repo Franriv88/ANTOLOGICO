@@ -61,6 +61,7 @@ This README will guide you through the process of using the generated JavaScript
   - [*AdminEnsureProfesional*](#adminensureprofesional)
   - [*AdminCreateEspacioMigrate*](#admincreateespaciomigrate)
   - [*AdminCreateWorkshopMigrate*](#admincreateworkshopmigrate)
+  - [*AdminRecalcularFechasFin*](#adminrecalcularfechasfin)
   - [*CreateReservaConUsuario*](#createreservaconusuario)
   - [*ConfirmarReservasMp*](#confirmarreservasmp)
   - [*CancelarReservasPorPagoMp*](#cancelarreservasporpagomp)
@@ -2649,6 +2650,9 @@ export interface AdminGetWorkshopParaPagoData {
     estado: EstadoWorkshop;
     cuposDisponibles: number;
     metodosPago?: unknown | null;
+    duracionHoras?: number | null;
+    duracionMinutos?: number | null;
+    scheduleData?: unknown | null;
     espacio: {
       id: UUIDString;
       nombre: string;
@@ -4709,6 +4713,7 @@ The `data` property is an object of type `CreateWorkshopData`, which is defined 
 ```typescript
 export interface CreateWorkshopData {
   workshop_insert: Workshop_Key;
+  fechaFin?: number | null;
 }
 ```
 ### Using `CreateWorkshop`'s action shortcut function
@@ -4751,11 +4756,13 @@ const dataConnect = getDataConnect(connectorConfig);
 const { data } = await createWorkshop(dataConnect, createWorkshopVars);
 
 console.log(data.workshop_insert);
+console.log(data.fechaFin);
 
 // Or, you can use the `Promise` API.
 createWorkshop(createWorkshopVars).then((response) => {
   const data = response.data;
   console.log(data.workshop_insert);
+  console.log(data.fechaFin);
 });
 ```
 
@@ -4802,11 +4809,13 @@ const ref = createWorkshopRef(dataConnect, createWorkshopVars);
 const { data } = await executeMutation(ref);
 
 console.log(data.workshop_insert);
+console.log(data.fechaFin);
 
 // Or, you can use the `Promise` API.
 executeMutation(ref).then((response) => {
   const data = response.data;
   console.log(data.workshop_insert);
+  console.log(data.fechaFin);
 });
 ```
 
@@ -4874,6 +4883,7 @@ The `data` property is an object of type `UpdateWorkshopData`, which is defined 
 export interface UpdateWorkshopData {
   workshop_update?: Workshop_Key | null;
   cuposAjustados?: number | null;
+  fechaFin?: number | null;
 }
 ```
 ### Using `UpdateWorkshop`'s action shortcut function
@@ -4918,12 +4928,14 @@ const { data } = await updateWorkshop(dataConnect, updateWorkshopVars);
 
 console.log(data.workshop_update);
 console.log(data.cuposAjustados);
+console.log(data.fechaFin);
 
 // Or, you can use the `Promise` API.
 updateWorkshop(updateWorkshopVars).then((response) => {
   const data = response.data;
   console.log(data.workshop_update);
   console.log(data.cuposAjustados);
+  console.log(data.fechaFin);
 });
 ```
 
@@ -4972,12 +4984,14 @@ const { data } = await executeMutation(ref);
 
 console.log(data.workshop_update);
 console.log(data.cuposAjustados);
+console.log(data.fechaFin);
 
 // Or, you can use the `Promise` API.
 executeMutation(ref).then((response) => {
   const data = response.data;
   console.log(data.workshop_update);
   console.log(data.cuposAjustados);
+  console.log(data.fechaFin);
 });
 ```
 
@@ -6332,6 +6346,7 @@ The `data` property is an object of type `AdminCreateWorkshopMigrateData`, which
 ```typescript
 export interface AdminCreateWorkshopMigrateData {
   workshop_insert: Workshop_Key;
+  fechaFin?: number | null;
 }
 ```
 ### Using `AdminCreateWorkshopMigrate`'s action shortcut function
@@ -6371,11 +6386,13 @@ const dataConnect = getDataConnect(connectorConfig);
 const { data } = await adminCreateWorkshopMigrate(dataConnect, adminCreateWorkshopMigrateVars);
 
 console.log(data.workshop_insert);
+console.log(data.fechaFin);
 
 // Or, you can use the `Promise` API.
 adminCreateWorkshopMigrate(adminCreateWorkshopMigrateVars).then((response) => {
   const data = response.data;
   console.log(data.workshop_insert);
+  console.log(data.fechaFin);
 });
 ```
 
@@ -6419,11 +6436,104 @@ const ref = adminCreateWorkshopMigrateRef(dataConnect, adminCreateWorkshopMigrat
 const { data } = await executeMutation(ref);
 
 console.log(data.workshop_insert);
+console.log(data.fechaFin);
 
 // Or, you can use the `Promise` API.
 executeMutation(ref).then((response) => {
   const data = response.data;
   console.log(data.workshop_insert);
+  console.log(data.fechaFin);
+});
+```
+
+## AdminRecalcularFechasFin
+You can execute the `AdminRecalcularFechasFin` mutation using the following action shortcut function, or by calling `executeMutation()` after calling the following `MutationRef` function, both of which are defined in [dataconnect-generated/index.d.ts](./index.d.ts):
+```typescript
+adminRecalcularFechasFin(): MutationPromise<AdminRecalcularFechasFinData, undefined>;
+
+interface AdminRecalcularFechasFinRef {
+  ...
+  /* Allow users to create refs without passing in DataConnect */
+  (): MutationRef<AdminRecalcularFechasFinData, undefined>;
+}
+export const adminRecalcularFechasFinRef: AdminRecalcularFechasFinRef;
+```
+You can also pass in a `DataConnect` instance to the action shortcut function or `MutationRef` function.
+```typescript
+adminRecalcularFechasFin(dc: DataConnect): MutationPromise<AdminRecalcularFechasFinData, undefined>;
+
+interface AdminRecalcularFechasFinRef {
+  ...
+  (dc: DataConnect): MutationRef<AdminRecalcularFechasFinData, undefined>;
+}
+export const adminRecalcularFechasFinRef: AdminRecalcularFechasFinRef;
+```
+
+If you need the name of the operation without creating a ref, you can retrieve the operation name by calling the `operationName` property on the adminRecalcularFechasFinRef:
+```typescript
+const name = adminRecalcularFechasFinRef.operationName;
+console.log(name);
+```
+
+### Variables
+The `AdminRecalcularFechasFin` mutation has no variables.
+### Return Type
+Recall that executing the `AdminRecalcularFechasFin` mutation returns a `MutationPromise` that resolves to an object with a `data` property.
+
+The `data` property is an object of type `AdminRecalcularFechasFinData`, which is defined in [dataconnect-generated/index.d.ts](./index.d.ts). It has the following fields:
+```typescript
+export interface AdminRecalcularFechasFinData {
+  actualizados?: number | null;
+}
+```
+### Using `AdminRecalcularFechasFin`'s action shortcut function
+
+```typescript
+import { getDataConnect } from 'firebase/data-connect';
+import { connectorConfig, adminRecalcularFechasFin } from '@antologico/dataconnect';
+
+
+// Call the `adminRecalcularFechasFin()` function to execute the mutation.
+// You can use the `await` keyword to wait for the promise to resolve.
+const { data } = await adminRecalcularFechasFin();
+
+// You can also pass in a `DataConnect` instance to the action shortcut function.
+const dataConnect = getDataConnect(connectorConfig);
+const { data } = await adminRecalcularFechasFin(dataConnect);
+
+console.log(data.actualizados);
+
+// Or, you can use the `Promise` API.
+adminRecalcularFechasFin().then((response) => {
+  const data = response.data;
+  console.log(data.actualizados);
+});
+```
+
+### Using `AdminRecalcularFechasFin`'s `MutationRef` function
+
+```typescript
+import { getDataConnect, executeMutation } from 'firebase/data-connect';
+import { connectorConfig, adminRecalcularFechasFinRef } from '@antologico/dataconnect';
+
+
+// Call the `adminRecalcularFechasFinRef()` function to get a reference to the mutation.
+const ref = adminRecalcularFechasFinRef();
+
+// You can also pass in a `DataConnect` instance to the `MutationRef` function.
+const dataConnect = getDataConnect(connectorConfig);
+const ref = adminRecalcularFechasFinRef(dataConnect);
+
+// Call `executeMutation()` on the reference to execute the mutation.
+// You can use the `await` keyword to wait for the promise to resolve.
+const { data } = await executeMutation(ref);
+
+console.log(data.actualizados);
+
+// Or, you can use the `Promise` API.
+executeMutation(ref).then((response) => {
+  const data = response.data;
+  console.log(data.actualizados);
 });
 ```
 

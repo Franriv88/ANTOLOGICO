@@ -16,6 +16,7 @@ import { listPublicWorkshopsByEspacioRef } from '../dataconnect-generated';
 import { useTerminos } from '../lib/terminos';
 import { TerminosCheckbox, TerminosGate } from '../components/Terminos';
 import { sanitizeHtml, htmlToText } from '../lib/sanitize';
+import { yaRealizado } from '../lib/talleres';
 
 const MP_WORKER_URL = 'https://antologico-mp.franriv2388.workers.dev';
 // SlotBadge no se usa aquí — reemplazado por PublicSlotBadge con fondo sólido
@@ -1229,7 +1230,8 @@ export default function EspacioPublico({ overrideEspacioId }) {
 
   const brand       = parseBrand(espacio);
   const headerText  = contrastText(brand.primary);
-  const upcoming = [...workshops].sort((a, b) => {
+  // Los talleres que ya terminaron no se muestran ni se pueden reservar.
+  const upcoming = workshops.filter(w => !yaRealizado(w)).sort((a, b) => {
     const da = a.fecha ? new Date(a.fecha).getTime() : Infinity;
     const db = b.fecha ? new Date(b.fecha).getTime() : Infinity;
     return da - db;

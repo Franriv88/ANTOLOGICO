@@ -9,6 +9,7 @@ import CustomAlert from '../components/CustomAlert';
 import { colors, spacing, radius } from '../lib/theme';
 import { useAuth } from '../context/AuthContext';
 import * as api from '../services/api';
+import { yaRealizado } from '../lib/talleres';
 import { EfectivoIcon, MercadoPagoIcon, LinkIcon } from '../components/Icons';
 
 const MP_WORKER_URL = 'https://antologico-mp.franriv2388.workers.dev';
@@ -171,6 +172,10 @@ export default function BookingScreen({ route, navigation }) {
   }
 
   async function handleReservar() {
+    if (yaRealizado(workshop)) {
+      showAlert('Taller finalizado', 'Este taller ya se realizó y no admite nuevas reservas.');
+      return;
+    }
     if (agotado) {
       showAlert('Cupos agotados', 'Este taller ya no tiene cupos disponibles.');
       return;

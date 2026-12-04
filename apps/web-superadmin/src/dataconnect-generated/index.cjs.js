@@ -1,5 +1,12 @@
 const { queryRef, executeQuery, validateArgsWithOptions, mutationRef, executeMutation, validateArgs } = require('firebase/data-connect');
 
+const EstadoDominio = {
+  PENDIENTE: "PENDIENTE",
+  ACTIVO: "ACTIVO",
+  ERROR: "ERROR",
+}
+exports.EstadoDominio = EstadoDominio;
+
 const EstadoEspacio = {
   ACTIVO: "ACTIVO",
   SUSPENDIDO: "SUSPENDIDO",
@@ -409,6 +416,20 @@ exports.adminCreateWorkshopMigrateRef = adminCreateWorkshopMigrateRef;
 exports.adminCreateWorkshopMigrate = function adminCreateWorkshopMigrate(dcOrVars, vars) {
   const { dc: dcInstance, vars: inputVars } = validateArgs(connectorConfig, dcOrVars, vars, true);
   return executeMutation(adminCreateWorkshopMigrateRef(dcInstance, inputVars));
+}
+;
+
+const adminRecalcularFechasFinRef = (dc) => {
+  const { dc: dcInstance} = validateArgs(connectorConfig, dc, undefined);
+  dcInstance._useGeneratedSdk();
+  return mutationRef(dcInstance, 'AdminRecalcularFechasFin');
+}
+adminRecalcularFechasFinRef.operationName = 'AdminRecalcularFechasFin';
+exports.adminRecalcularFechasFinRef = adminRecalcularFechasFinRef;
+
+exports.adminRecalcularFechasFin = function adminRecalcularFechasFin(dc) {
+  const { dc: dcInstance, vars: inputVars } = validateArgs(connectorConfig, dc, undefined);
+  return executeMutation(adminRecalcularFechasFinRef(dcInstance, inputVars));
 }
 ;
 

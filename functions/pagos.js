@@ -12,6 +12,27 @@ const { defineSecret } = require('firebase-functions/params');
 const { getDataConnect } = require('firebase-admin/data-connect');
 const { FieldValue, Timestamp } = require('firebase-admin/firestore');
 
+// Fin del taller: última fecha del cronograma (o la única) más la duración, como en
+// web-tenant/src/lib/talleres.js. El servidor corre en UTC y las fechas del cronograma
+// son días de Argentina, así que se da un día de margen para no rechazar por error
+// un taller que todavía no terminó.
+function tallerTerminado(ws, ahora = Date.now()) {
+  if (!ws?.fecha) return false;
+  const inicio = new Date(ws.fecha);
+  if (Number.isNaN(inicio.getTime())) return false;
+  let sd = ws.scheduleData;
+  if (typeof sd === 'string') { try { sd = JSON.parse(sd); } catch { sd = null; } }
+  const durMs = ((ws.duracionHoras || 0) * 60 + (ws.duracionMinutos || 0)) * 60000;
+  const dia = (ymd) => new Date(`${ymd}T23:59:59Z`).getTime();
+  let ultimo = inicio.getTime();
+  if (sd?.mode === 'WEEKLY' && sd.endDate) ultimo = Math.max(ultimo, dia(sd.endDate));
+  else if (sd?.mode === 'SPECIFIC_DATES' && Array.isArray(sd.dates)) {
+    for (const d of sd.dates) ultimo = Math.max(ultimo, dia(d));
+  }
+  const fin = ultimo + durMs;
+  return Number.isFinite(fin) && fin + 24 * 3600 * 1000 < ahora;
+}
+
 const internalSecret = defineSecret('MP_INTERNAL_SECRET');
 
 const REGION = 'us-central1';
@@ -392,6 +413,7 @@ module.exports = function createPagos({ db, auth, sendEmail, resendKey, buildBoo
       if (ws.estado !== 'PUBLICADO' || !esp || esp.bloqueado || esp.estado !== 'ACTIVO') {
         throw new HttpsError('failed-precondition', 'Este taller ya no está disponible.');
       }
+      if (tallerTerminado(ws)) throw new HttpsError('failed-precondition', 'Este taller ya se realizó.');
       if (ws.cuposDisponibles <= 0) throw new HttpsError('failed-precondition', 'Este taller está agotado.');
       if (ws.cuposDisponibles < cantidad) {
         throw new HttpsError('failed-precondition', `Solo quedan ${ws.cuposDisponibles} cupo${ws.cuposDisponibles === 1 ? '' : 's'}.`);

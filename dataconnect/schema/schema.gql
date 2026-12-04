@@ -132,6 +132,9 @@ type Workshop @table(name: "workshops")
   headerImagePosition: Any          # JSON: { x: number, y: number }
   estado:            EstadoWorkshop! @default(value: BORRADOR)
   esBorrador:        Boolean! @default(value: false)
+  # Fin de la última fecha del cronograma + duración. Lo calcula el servidor al
+  # crear o editar el taller; las reservas se rechazan cuando ya pasó.
+  fechaFin:          Timestamp
   createdAt:        Timestamp! @default(expr: "request.time")
   updatedAt:        Timestamp! @default(expr: "request.time")
 }

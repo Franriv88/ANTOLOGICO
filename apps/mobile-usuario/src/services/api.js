@@ -1,4 +1,5 @@
 import { getDC, getFunctions } from '../lib/firebase';
+import { yaRealizado } from '../lib/talleres';
 import {
   getPublicEspacio,
   getPublicEspacios,
@@ -37,12 +38,13 @@ export const workshops = {
   listByEspacio: async (espacioId) => {
     const dc = getDC();
     const { data } = await listPublicWorkshopsByEspacio(dc, { espacioId }, SERVER_ONLY);
-    return data?.workshops ?? [];
+    // Los talleres que ya terminaron no se muestran ni se pueden reservar.
+    return (data?.workshops ?? []).filter(w => !yaRealizado(w));
   },
   listAll: async () => {
     const dc = getDC();
     const { data } = await listPublicWorkshops(dc, SERVER_ONLY);
-    return data?.workshops ?? [];
+    return (data?.workshops ?? []).filter(w => !yaRealizado(w));
   },
 };
 

@@ -8,6 +8,12 @@ export type Int64String = string;
 export type DateString = string;
 
 
+export enum EstadoDominio {
+  PENDIENTE = "PENDIENTE",
+  ACTIVO = "ACTIVO",
+  ERROR = "ERROR",
+};
+
 export enum EstadoEspacio {
   ACTIVO = "ACTIVO",
   SUSPENDIDO = "SUSPENDIDO",
@@ -122,6 +128,7 @@ export interface AdminCreateEspacioMigrateVariables {
 
 export interface AdminCreateWorkshopMigrateData {
   workshop_insert: Workshop_Key;
+  fechaFin?: number | null;
 }
 
 export interface AdminCreateWorkshopMigrateVariables {
@@ -244,6 +251,9 @@ export interface AdminGetWorkshopParaPagoData {
     estado: EstadoWorkshop;
     cuposDisponibles: number;
     metodosPago?: unknown | null;
+    duracionHoras?: number | null;
+    duracionMinutos?: number | null;
+    scheduleData?: unknown | null;
     espacio: {
       id: UUIDString;
       nombre: string;
@@ -396,6 +406,10 @@ export interface AdminListReservasByPagoVariables {
   pagoExternoId: string;
 }
 
+export interface AdminRecalcularFechasFinData {
+  actualizados?: number | null;
+}
+
 export interface AdminUpdateEspacioData {
   espacio_update?: Espacio_Key | null;
 }
@@ -502,6 +516,7 @@ export interface CreateReservaConUsuarioVariables {
 
 export interface CreateWorkshopData {
   workshop_insert: Workshop_Key;
+  fechaFin?: number | null;
 }
 
 export interface CreateWorkshopVariables {
@@ -1212,6 +1227,7 @@ export interface UpdateEspacioVariables {
 export interface UpdateWorkshopData {
   workshop_update?: Workshop_Key | null;
   cuposAjustados?: number | null;
+  fechaFin?: number | null;
 }
 
 export interface UpdateWorkshopEstadoData {
@@ -1543,6 +1559,18 @@ export const adminCreateWorkshopMigrateRef: AdminCreateWorkshopMigrateRef;
 
 export function adminCreateWorkshopMigrate(vars: AdminCreateWorkshopMigrateVariables): MutationPromise<AdminCreateWorkshopMigrateData, AdminCreateWorkshopMigrateVariables>;
 export function adminCreateWorkshopMigrate(dc: DataConnect, vars: AdminCreateWorkshopMigrateVariables): MutationPromise<AdminCreateWorkshopMigrateData, AdminCreateWorkshopMigrateVariables>;
+
+interface AdminRecalcularFechasFinRef {
+  /* Allow users to create refs without passing in DataConnect */
+  (): MutationRef<AdminRecalcularFechasFinData, undefined>;
+  /* Allow users to pass in custom DataConnect instances */
+  (dc: DataConnect): MutationRef<AdminRecalcularFechasFinData, undefined>;
+  operationName: string;
+}
+export const adminRecalcularFechasFinRef: AdminRecalcularFechasFinRef;
+
+export function adminRecalcularFechasFin(): MutationPromise<AdminRecalcularFechasFinData, undefined>;
+export function adminRecalcularFechasFin(dc: DataConnect): MutationPromise<AdminRecalcularFechasFinData, undefined>;
 
 interface CreateReservaConUsuarioRef {
   /* Allow users to create refs without passing in DataConnect */
