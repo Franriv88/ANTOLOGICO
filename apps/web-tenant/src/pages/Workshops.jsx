@@ -11,7 +11,7 @@ import { functions } from '../lib/firebase';
 import useRealtimeQuery from '../hooks/useRealtimeQuery';
 import { listMyWorkshopsRef, listMyWorkshopsByEstadoRef } from '../dataconnect-generated';
 
-const ESTADOS = ['', 'BORRADOR', 'PUBLICADO', 'CANCELADO', 'FINALIZADO'];
+const ESTADOS = ['', 'BORRADOR', 'PUBLICADO', 'CANCELADO'];
 const ESTADO_LABEL = {
   '': 'Todos',
   BORRADOR: 'Ocultos / Borradores',
