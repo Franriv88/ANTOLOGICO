@@ -260,7 +260,7 @@ function UserDetailModal({ user, onClose, onReset, onAnonymize, onToggleBlock })
               <div className="flex items-center justify-between py-2">
                 <div>
                   <p className="text-sm font-medium text-ink">Acceso como Alumno</p>
-                  <p className="text-xs text-ink-muted">App mobile para reservar talleres</p>
+                  <p className="text-xs text-ink-muted">App mobile para reservar actividades</p>
                 </div>
                 <button
                   onClick={() => onToggleBlock(u, 'alumno', !u.alumnoBloqueado)}

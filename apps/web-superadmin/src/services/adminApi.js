@@ -52,8 +52,8 @@ function snapToList(snap) {
 
 // ─── Capabilities estandar ─────────────────────────────────────────────────
 export const PLAN_CAPABILITIES = [
-  { key: 'imagenEncabezado',   label: 'Imagen de encabezado en talleres', desc: 'Permite subir una imagen de portada. Si está apagado, solo color.' },
-  { key: 'talleresIlimitados', label: 'Talleres ilimitados',              desc: 'Si está apagado, respeta "Máx. talleres".' },
+  { key: 'imagenEncabezado',   label: 'Imagen de encabezado en actividades', desc: 'Permite subir una imagen de portada. Si está apagado, solo color.' },
+  { key: 'talleresIlimitados', label: 'Actividades ilimitadas',              desc: 'Si está apagado, respeta "Máx. actividades".' },
   { key: 'dominioPersonalizado', label: 'Dominio personalizado',          desc: 'Puede configurar un dominio propio.' },
   { key: 'reportes',           label: 'Reportes avanzados',               desc: 'Acceso a estadísticas y métricas.' },
   { key: 'tipografiasPremium', label: 'Todas las tipografías',            desc: 'Desbloquea las tipografías premium de la página del espacio. Si está apagado, solo las básicas.' },
@@ -87,7 +87,7 @@ const SEED_PLANES = [
     maxWorkshops: 5,
     highlight: false,
     order: 1,
-    features: ['Hasta 5 talleres activos', 'Dominio personalizado', 'Encabezado de color'],
+    features: ['Hasta 5 actividades activas', 'Dominio personalizado', 'Encabezado de color'],
     capabilities: {
       imagenEncabezado: false,
       talleresIlimitados: false,
@@ -105,7 +105,7 @@ const SEED_PLANES = [
     maxWorkshops: null,
     highlight: true,
     order: 2,
-    features: ['Talleres ilimitados', 'Dominio personalizado', 'Encabezado con imagen', 'Reportes'],
+    features: ['Actividades ilimitadas', 'Dominio personalizado', 'Encabezado con imagen', 'Reportes'],
     capabilities: {
       imagenEncabezado: true,
       talleresIlimitados: true,
@@ -123,7 +123,7 @@ const SEED_PLANES = [
     maxWorkshops: null,
     highlight: false,
     order: 3,
-    features: ['Talleres ilimitados', 'Dominio personalizado', 'Encabezado con imagen', 'Reportes', 'Todas las tipografías'],
+    features: ['Actividades ilimitadas', 'Dominio personalizado', 'Encabezado con imagen', 'Reportes', 'Todas las tipografías'],
     capabilities: {
       imagenEncabezado: true,
       talleresIlimitados: true,

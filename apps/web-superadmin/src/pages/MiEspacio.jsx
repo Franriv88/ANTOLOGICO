@@ -251,7 +251,7 @@ export default function MiEspacio() {
             </svg>
             <p className="text-xs text-ink-muted leading-relaxed">
               Este espacio tiene todas las funciones del plan <strong className="text-ink">Estudio</strong> sin límite de tiempo ni cobro.
-              Usalo para probar la experiencia completa como tenant: crear talleres, personalizar identidad, recibir reservas de prueba.
+              Usalo para probar la experiencia completa como tenant: crear actividades, personalizar identidad, recibir reservas de prueba.
             </p>
           </div>
         </div>

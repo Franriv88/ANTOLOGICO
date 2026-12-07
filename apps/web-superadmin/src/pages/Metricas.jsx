@@ -255,17 +255,17 @@ export default function Metricas() {
         <StatCard label="Reservas totales" value={totalReservas} sub={canceladas > 0 ? `Sin contar ${canceladas} cancelada${canceladas !== 1 ? 's' : ''}` : 'Reservas activas'}
           ayuda="Lugares reservados por alumnos en todos los espacios. No cuenta las reservas canceladas."
           color="text-primary" iconColor={CORAL} iconBg="bg-[#E85D4A]/10" icon={icons.reserva} />
-        <StatCard label="Workshops" value={totalWorkshops} sub={`${wsActivos} activos`}
-          ayuda="Talleres creados por todos los tenants, incluidos borradores, ocultos y cancelados. «Activos» son los que no están cancelados."
+        <StatCard label="Actividades" value={totalWorkshops} sub={`${wsActivos} activas`}
+          ayuda="Actividades creadas por todos los tenants, incluidos los borradores y las ocultas o canceladas. «Activas» son las que no están canceladas."
           iconColor={BLUE} iconBg="bg-[#5B6FA8]/10" icon={icons.workshop} />
         <StatCard label="Ingresos MP" value={formatARS(revenue)} sub="Pagos confirmados"
-          ayuda="Suma del precio de cada lugar pagado con Mercado Pago y aprobado, en reservas no canceladas. Es lo que cobran los tenants por sus talleres, no un ingreso de Antológico. No incluye efectivo."
+          ayuda="Suma del precio de cada lugar pagado con Mercado Pago y aprobado, en reservas no canceladas. Es lo que cobran los tenants por sus actividades, no un ingreso de Antológico. No incluye efectivo."
           color="text-success" iconColor={GREEN} iconBg="bg-[#4A9E6B]/10" icon={icons.revenue} />
         <StatCard label="Usuarios" value={totalUsuarios} sub="Alumnos y tenants"
           ayuda="Todas las cuentas registradas en Antológico: alumnos y tenants. En la página Usuarios podés filtrar para ver solo alumnos o solo tenants."
           iconColor={PURPLE} iconBg="bg-[#7A6FA8]/10" icon={icons.users} />
         <StatCard label="Ocupación" value={`${tasaOcupacion}%`} sub={`${cuposOcupados}/${totalCupos} cupos`}
-          ayuda="Cupos ocupados sobre cupos totales, sumando todos los talleres de la plataforma, también los que ya se realizaron."
+          ayuda="Cupos ocupados sobre cupos totales, sumando todas las actividades de la plataforma, también las que ya se realizaron."
           iconColor={OCRE} iconBg="bg-[#B98527]/10" icon={icons.cupo} />
         <StatCard label="Métodos de pago" value={metodos.length} sub={metodos[0] ? `Más usado: ${metodos[0].nombre}` : '—'}
           ayuda="Cuántos medios de pago distintos usaron los alumnos en sus reservas activas (efectivo, Mercado Pago) y cuál es el más elegido."
@@ -342,27 +342,27 @@ export default function Metricas() {
 
       {/* Actividad por mes: reservas + workshops */}
       <div className="bg-surface-100 border border-border rounded-xl p-5">
-        <h2 className="font-semibold text-sm text-ink mb-1 flex items-center gap-1.5">Actividad mensual<Ayuda titulo="Actividad mensual">Por mes, en los últimos 6 meses: talleres creados (azul) y reservas hechas (coral).</Ayuda></h2>
-        <p className="text-xs text-ink-muted mb-5">Workshops creados y reservas por mes (últimos 6 meses)</p>
+        <h2 className="font-semibold text-sm text-ink mb-1 flex items-center gap-1.5">Actividad mensual<Ayuda titulo="Actividad mensual">Por mes, en los últimos 6 meses: actividades creadas (azul) y reservas hechas (coral).</Ayuda></h2>
+        <p className="text-xs text-ink-muted mb-5">Actividades creadas y reservas por mes (últimos 6 meses)</p>
         <ResponsiveContainer width="100%" height={220}>
           <BarChart data={porMes} barGap={4} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
             <CartesianGrid stroke="#E5DDD0" strokeDasharray="3 3" vertical={false} />
             <XAxis dataKey="mes" tick={{ fontSize: 11, fill: MUTED }} axisLine={false} tickLine={false} />
             <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: MUTED }} axisLine={false} tickLine={false} width={28} />
             <Tooltip content={<CustomTooltip />} />
-            <Bar dataKey="workshops" name="Workshops" fill={BLUE} radius={[4, 4, 0, 0]} barSize={24} />
+            <Bar dataKey="workshops" name="Actividades" fill={BLUE} radius={[4, 4, 0, 0]} barSize={24} />
             <Bar dataKey="reservas" name="Reservas" fill={CORAL} radius={[4, 4, 0, 0]} barSize={24} />
           </BarChart>
         </ResponsiveContainer>
         <div className="flex items-center gap-5 mt-3 justify-center">
-          <div className="flex items-center gap-1.5"><div className="w-2.5 h-2.5 rounded-sm" style={{ background: BLUE }} /><span className="text-xs text-ink-muted">Workshops</span></div>
+          <div className="flex items-center gap-1.5"><div className="w-2.5 h-2.5 rounded-sm" style={{ background: BLUE }} /><span className="text-xs text-ink-muted">Actividades</span></div>
           <div className="flex items-center gap-1.5"><div className="w-2.5 h-2.5 rounded-sm" style={{ background: CORAL }} /><span className="text-xs text-ink-muted">Reservas</span></div>
         </div>
       </div>
 
       {/* Top workshops */}
       <div className="bg-surface-100 border border-border rounded-xl p-5">
-        <h2 className="font-semibold text-sm text-ink mb-4 flex items-center gap-1.5">Top workshops por reservas<Ayuda titulo="Top workshops por reservas">Los 8 talleres con más reservas activas, con el espacio al que pertenecen.</Ayuda></h2>
+        <h2 className="font-semibold text-sm text-ink mb-4 flex items-center gap-1.5">Top actividades por reservas<Ayuda titulo="Top actividades por reservas">Las 8 actividades con más reservas activas, con el espacio al que pertenecen.</Ayuda></h2>
         {topWorkshops.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3">
             {topWorkshops.map((w, i) => {
@@ -399,7 +399,7 @@ export default function Metricas() {
 
         {/* Top espacios */}
         <div className="bg-surface-100 border border-border rounded-xl p-5">
-          <h2 className="font-semibold text-sm text-ink mb-4 flex items-center gap-1.5">Top espacios por actividad<Ayuda titulo="Top espacios por actividad">Espacios ordenados por talleres creados más reservas activas recibidas. La barra separa talleres (azul) de reservas (coral).</Ayuda></h2>
+          <h2 className="font-semibold text-sm text-ink mb-4 flex items-center gap-1.5">Top espacios por actividad<Ayuda titulo="Top espacios por actividad">Espacios ordenados por actividades creadas más reservas activas recibidas. La barra separa actividades (azul) de reservas (coral).</Ayuda></h2>
           {topEspacios.length > 0 ? (
             <div className="flex flex-col gap-3">
               {topEspacios.map((e, i) => {

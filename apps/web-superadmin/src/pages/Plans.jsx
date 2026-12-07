@@ -124,7 +124,7 @@ function PlanForm({ initial, onSave, onCancel, saving }) {
           </div>
 
           <div>
-            <label className={LABEL_CLS}>Máx. talleres</label>
+            <label className={LABEL_CLS}>Máx. actividades</label>
             <input
               type="number"
               value={form.maxWorkshops}
@@ -136,7 +136,7 @@ function PlanForm({ initial, onSave, onCancel, saving }) {
             />
             {form.capabilities?.talleresIlimitados && (
               <p className="text-[11px] text-ink-muted mt-1">
-                Deshabilitado porque "Talleres ilimitados" está activo.
+                Deshabilitado porque "Actividades ilimitadas" está activado.
               </p>
             )}
           </div>
@@ -242,7 +242,7 @@ function PlanCard({ plan, onEdit, onDelete }) {
             </span>
           )}
           <span className="text-[11px] text-ink-muted">
-            {plan.maxWorkshops ? `Hasta ${plan.maxWorkshops} talleres` : 'Talleres ilimitados'}
+            {plan.maxWorkshops ? `Hasta ${plan.maxWorkshops} actividades` : 'Actividades ilimitadas'}
           </span>
         </div>
       </div>
