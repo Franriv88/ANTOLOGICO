@@ -172,7 +172,7 @@ export default function MobileAppShell({
       <footer className="w-full bg-[#F4EFE4] border-t border-[#EDE8DE]">
         <div className="max-w-lg mx-auto px-4 py-6 text-center">
           <p className="text-sm text-[#2B241A] font-semibold mb-1">¿Querés tu propio espacio Antológico?</p>
-          <p className="text-xs text-[#6B5F4C] mb-4">Publicá tus talleres, gestioná reservas y cobrá online.</p>
+          <p className="text-xs text-[#6B5F4C] mb-4">Publicá tus actividades, gestioná reservas y cobrá online.</p>
           <a
             href={PROMO_URL}
             target="_blank"

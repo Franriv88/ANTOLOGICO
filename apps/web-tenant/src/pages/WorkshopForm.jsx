@@ -355,7 +355,7 @@ function WeeklyPicker({ startDate, endDate, numSessions, frequency, onEndDateCha
 
   if (!startDate) {
     return (
-      <p className="text-xs text-ink-muted italic">Primero indicá la Fecha de inicio del taller.</p>
+      <p className="text-xs text-ink-muted italic">Primero indicá la Fecha de inicio de la actividad.</p>
     );
   }
 
@@ -799,11 +799,11 @@ export default function WorkshopForm() {
       const effectiveId = isEdit ? id : draftId;
       if (effectiveId) {
         const updated = await api.update(effectiveId, activeEspacio.id, payload);
-        if (!updated) throw new Error('El taller no pudo actualizarse. Verificá que el emulador de Firebase esté activo.');
+        if (!updated) throw new Error('La actividad no pudo actualizarse. Verificá que el emulador de Firebase esté activo.');
         navigate('/workshops', { state: { refresh: Date.now() } });
       } else {
         const created = await api.create(activeEspacio.id, payload);
-        if (!created) throw new Error('El taller no pudo guardarse. Verificá que el emulador de Firebase esté activo.');
+        if (!created) throw new Error('La actividad no pudo guardarse. Verificá que el emulador de Firebase esté activo.');
         trackWorkshopCreado({ workshopId: created.id, espacioId: activeEspacio.id });
         navigate('/workshops', { state: { refresh: Date.now(), newWorkshop: { id: created.id, ...payload } } });
       }
@@ -816,7 +816,7 @@ export default function WorkshopForm() {
   }
 
   if (loadingData) {
-    return <Layout><p className="text-sm text-ink-muted">Cargando taller…</p></Layout>;
+    return <Layout><p className="text-sm text-ink-muted">Cargando actividad…</p></Layout>;
   }
 
   const fechaGlow = IS_MULTI(form.tipo) && !form.fecha;
@@ -851,10 +851,10 @@ export default function WorkshopForm() {
       `}</style>
       <div className="w-full max-w-5xl">
         <Link to="/workshops" className="text-xs text-ink-muted hover:text-ink mb-4 inline-block">
-          ← Volver a talleres
+          ← Volver a actividades
         </Link>
         <h1 className="font-display text-3xl text-ink mb-6">
-          {isEdit && editIsDraft ? 'Continuar borrador' : isEdit ? 'Editar taller' : 'Nuevo taller'}
+          {isEdit && editIsDraft ? 'Continuar borrador' : isEdit ? 'Editar actividad' : 'Nueva actividad'}
         </h1>
 
         {errors._server && (
@@ -980,14 +980,14 @@ export default function WorkshopForm() {
                   <DescEditor
                     content={form.descripcion}
                     onChange={html => set('descripcion', html)}
-                    placeholder={form.tipo === 'EXPERIENCIA' ? 'Contá de qué se trata: qué van a compartir, qué incluye, cómo es el encuentro.' : 'Describí el taller: qué van a aprender, materiales, etc.'}
+                    placeholder={form.tipo === 'EXPERIENCIA' ? 'Contá de qué se trata: qué van a compartir, qué incluye, cómo es el encuentro.' : 'Describí la actividad: qué van a aprender, materiales, etc.'}
                   />
                 ) : (
                   <textarea
                     value={form.descripcion}
                     onChange={e => set('descripcion', e.target.value)}
                     rows={4}
-                    placeholder={form.tipo === 'EXPERIENCIA' ? 'Contá de qué se trata: qué van a compartir, qué incluye, cómo es el encuentro.' : 'Describí el taller: qué van a aprender, materiales, etc.'}
+                    placeholder={form.tipo === 'EXPERIENCIA' ? 'Contá de qué se trata: qué van a compartir, qué incluye, cómo es el encuentro.' : 'Describí la actividad: qué van a aprender, materiales, etc.'}
                     className={INPUT_CLS + ' resize-none'}
                   />
                 )}
@@ -1022,7 +1022,7 @@ export default function WorkshopForm() {
               {/* ── Dirección ── */}
               {(activeEspacio?.direcciones ?? []).length > 0 && (
                 <div>
-                  <label className={LABEL_CLS}>Dirección del taller</label>
+                  <label className={LABEL_CLS}>Dirección de la actividad</label>
                   <CustomSelect
                     value={form.direccionId ?? null}
                     onChange={val => set('direccionId', val || null)}
@@ -1057,7 +1057,7 @@ export default function WorkshopForm() {
                 return (
                   <div data-field="metodosPago">
                     <label className={LABEL_CLS}>Métodos de pago *</label>
-                    <p className="text-[11px] text-ink-muted mb-2">Elegí qué métodos acepta este taller. Configurás más opciones en <strong>Configuración → Mis Cobros</strong>.</p>
+                    <p className="text-[11px] text-ink-muted mb-2">Elegí qué métodos acepta esta actividad. Configurás más opciones en <strong>Configuración → Mis Cobros</strong>.</p>
                     <div className="flex flex-col gap-2">
                       {options.map(opt => (
                         <label key={opt.id} className="flex items-center gap-2.5 cursor-pointer group">
@@ -1368,7 +1368,7 @@ export default function WorkshopForm() {
           <div className="bg-surface-0 rounded-xl shadow-xl border border-border max-w-sm w-full mx-4 p-6">
             <h3 className="text-base font-semibold text-ink mb-2">Sin métodos de pago</h3>
             <p className="text-sm text-ink-muted mb-5">
-              Necesitás activar al menos un método de pago en <strong>Mis Cobros</strong> antes de poder crear un taller.
+              Necesitás activar al menos un método de pago en <strong>Mis Cobros</strong> antes de poder crear una actividad.
             </p>
             <div className="flex items-center justify-end gap-3">
               <button

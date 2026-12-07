@@ -216,7 +216,7 @@ const PERIODS = [
   { id: 'week',  label: 'Esta semana',  chartLabel: 'por día' },
   { id: 'month', label: 'Este año',     chartLabel: 'por mes' },
   { id: 'year',  label: 'Histórico',    chartLabel: 'por año' },
-  { id: 'past',  label: 'Pasados',      chartLabel: 'de talleres pasados, por mes de finalización' },
+  { id: 'past',  label: 'Pasadas',      chartLabel: 'de actividades pasadas, por mes de finalización' },
 ];
 
 function PillToggle({ value, onChange, options }) {
@@ -405,7 +405,7 @@ export default function Reportes() {
 
       {!hasData ? (
         <div className="text-center py-20 text-ink-muted text-sm">
-          No hay talleres todavía. Crea tu primer taller para ver métricas.
+          No hay actividades todavía. Crea tu primera actividad para ver métricas.
         </div>
       ) : (
         <>
@@ -413,8 +413,8 @@ export default function Reportes() {
           <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
             <KpiCard label="Cobrado" value={formatPesosFull(kpis.ingresos)} note="Solo pagos confirmados" />
             <KpiCard label="Reservas" value={kpis.confirmadas} />
-            <KpiCard label="Ocupación prom." value={`${kpis.ocupacion}%`} note={isPastView ? 'Talleres realizados' : 'Talleres activos'} />
-            <KpiCard label={isPastView ? 'Realizados' : 'Publicados'} value={kpis.publicados} />
+            <KpiCard label="Ocupación prom." value={`${kpis.ocupacion}%`} note={isPastView ? 'Actividades realizadas' : 'Actividades activas'} />
+            <KpiCard label={isPastView ? 'Realizadas' : 'Publicadas'} value={kpis.publicados} />
             <KpiCard label="Seguidores" value={seguidores ?? '—'} note="Siguen tu espacio en la app (total)" />
           </div>
 
@@ -450,10 +450,10 @@ export default function Reportes() {
 
           {/* Per-workshop table */}
           <div>
-            <h2 className="text-sm font-semibold text-ink mb-3">{isPastView ? 'Por taller — pasados' : 'Por taller — histórico'}</h2>
+            <h2 className="text-sm font-semibold text-ink mb-3">{isPastView ? 'Por actividad — pasadas' : 'Por actividad — histórico'}</h2>
             {isPastView && wsStats.length === 0 && (
               <div className="bg-surface-100 rounded-xl border border-border px-4 py-10 text-center text-sm text-ink-muted">
-                Todavía no hay talleres que hayan terminado.
+                Todavía no hay actividades que hayan terminado.
               </div>
             )}
             {wsStats.length > 0 && (
@@ -461,7 +461,7 @@ export default function Reportes() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-border bg-surface-200/50">
-                    <th className="text-left px-4 py-3 text-xs font-medium text-ink-muted uppercase tracking-wide">Taller</th>
+                    <th className="text-left px-4 py-3 text-xs font-medium text-ink-muted uppercase tracking-wide">Actividad</th>
                     <th className="text-center px-4 py-3 text-xs font-medium text-ink-muted uppercase tracking-wide whitespace-nowrap">Cupos</th>
                     <th className="text-center px-4 py-3 text-xs font-medium text-ink-muted uppercase tracking-wide whitespace-nowrap">Reservas</th>
                     <th className="px-4 py-3 text-xs font-medium text-ink-muted uppercase tracking-wide w-36">Ocupación</th>
@@ -480,7 +480,7 @@ export default function Reportes() {
                           </div>
                           {w.estado === 'CANCELADO' ? (
                             <span className="inline-flex items-center gap-1 text-[10px] text-red-700 bg-red-50 border border-red-200 rounded px-1.5 py-0.5 font-medium">
-                              Cancelado
+                              Cancelada
                             </span>
                           ) : (
                             <span className={`text-[10px] ${w.estado === 'PUBLICADO' && !isPastView ? 'text-[#10B981]' : 'text-ink-muted'}`}>

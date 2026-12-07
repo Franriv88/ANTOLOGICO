@@ -8,19 +8,19 @@ const SOPORTE_EMAIL = 'soporte@antologico.app';
 // Cada respuesta puede llevar un enlace a la sección del panel donde se hace.
 const SECCIONES = [
   {
-    titulo: 'Talleres',
+    titulo: 'Actividades',
     preguntas: [
       {
         p: '¿Qué diferencia hay entre Workshop, Clase, Taller y Experiencia?',
         r: 'El Workshop es un encuentro único e intensivo. La Clase es una sesión suelta. El Taller tiene varios encuentros con una cursada. La Experiencia es un encuentro pago para compartir, no para enseñar: cenas privadas, noches de juegos, clubes de lectura. En la Experiencia, el botón "¿Qué aprenderás?" de tu página pasa a decir "¿De qué se trata?".',
       },
       {
-        p: '¿Cómo cargo un taller con varios encuentros?',
-        r: 'Al crear el taller, elegí si se repite cada semana o cada quince días hasta una fecha de fin, o marcá las fechas sueltas en el calendario. Tus alumnos ven todas las fechas en la tarjeta del taller.',
-        link: { to: '/workshops/nuevo', label: 'Crear un taller' },
+        p: '¿Cómo cargo una actividad con varios encuentros?',
+        r: 'Al crear la actividad, elegí si se repite cada semana o cada quince días hasta una fecha de fin, o marcá las fechas sueltas en el calendario. Tus alumnos ven todas las fechas en la tarjeta de la actividad.',
+        link: { to: '/workshops/nuevo', label: 'Crear una actividad' },
       },
       {
-        p: '¿Puedo guardar un taller sin publicarlo?',
+        p: '¿Puedo guardar una actividad sin publicarla?',
         r: 'Sí. Guardalo como borrador: no aparece en tu página hasta que lo publiques.',
       },
       {
@@ -28,7 +28,7 @@ const SECCIONES = [
         r: 'Antológico descuenta un cupo por cada reserva confirmada. La tarjeta muestra "Disponible", "Últimos cupos" o "Agotado", y cuando no quedan lugares nadie más puede reservar.',
       },
       {
-        p: '¿Cuántos talleres puedo tener publicados?',
+        p: '¿Cuántas actividades puedo tener publicadas?',
         r: 'Depende de tu plan. Lo ves en Configuración, en la pestaña Suscripción.',
         link: { to: '/config?tab=suscripcion', label: 'Ver mi plan' },
       },
@@ -57,7 +57,7 @@ const SECCIONES = [
         r: 'Si tu plan incluye el recordatorio, cada alumno con reserva confirmada recibe un aviso en la app y un email el día anterior a cada encuentro. El alumno puede apagarlos desde la app.',
       },
       {
-        p: '¿Qué pasa si cancelo un taller con reservas?',
+        p: '¿Qué pasa si cancelo una actividad con reservas?',
         r: 'Antológico avisa a los alumnos que tenían reserva. Los reintegros de pagos con Mercado Pago los hacés desde tu cuenta de Mercado Pago.',
       },
     ],

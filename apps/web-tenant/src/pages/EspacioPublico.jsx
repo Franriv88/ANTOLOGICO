@@ -426,7 +426,7 @@ function BookingModal({ workshop, brand, prefill, tenantId, cobros, cobrosLinks,
   }
 
   function validateForm() {
-    if (agotado) { setError('Este taller se agotó.'); return false; }
+    if (agotado) { setError('Esta actividad se agotó.'); return false; }
     if (cantidad > cuposLive) { setError(`Solo quedan ${cuposLive} cupo${cuposLive === 1 ? '' : 's'}.`); return false; }
     if (participantes.some(p => !p.nombre.trim() || !p.apellido.trim())) {
       setError(cantidad > 1 ? 'Completá el nombre y el apellido de cada participante' : 'El nombre y el apellido son requeridos');
@@ -884,7 +884,7 @@ const PAGO_FASES = {
   rechazado:   { titulo: 'El pago no se completó', texto: 'Mercado Pago no aprobó el pago, así que no se te cobró nada y el cupo sigue libre. Podés intentarlo de nuevo.', icon: 'error' },
   reembolsado: { titulo: 'Te devolvimos el pago', texto: 'No pudimos confirmar tu reserva y ya iniciamos la devolución del dinero a tu medio de pago.', icon: 'error' },
   timeout:     { titulo: 'Seguimos esperando a Mercado Pago', texto: 'La confirmación está tardando más de lo habitual. Tu reserva va a aparecer en "Mis reservas" en cuanto se acredite el pago, y te avisamos por email.', icon: 'clock' },
-  error:       { titulo: 'No pudimos verificar el pago', texto: 'Si se te cobró, contactá al organizador del taller.', icon: 'error' },
+  error:       { titulo: 'No pudimos verificar el pago', texto: 'Si se te cobró, contactá al organizador de la actividad.', icon: 'error' },
 };
 
 function PagoEstadoView({ estado, brand, onClose }) {
@@ -965,7 +965,7 @@ function ConfirmationView({ reservas, workshop, pendiente, brand, onBack }) {
         ) : (
           <>
             <h2 className="font-display text-xl text-[#1A1611] mb-1">{isMulti ? '¡Reservas confirmadas!' : '¡Reserva confirmada!'}</h2>
-            <p className="text-sm text-[#6B5F4C] mb-5">Te esperamos en el taller</p>
+            <p className="text-sm text-[#6B5F4C] mb-5">Te esperamos en la actividad</p>
           </>
         )}
 
@@ -996,7 +996,7 @@ function ConfirmationView({ reservas, workshop, pendiente, brand, onBack }) {
           className="w-full py-2.5 rounded-xl text-sm font-semibold transition-opacity mb-2"
           style={{ backgroundColor: brand.button, color: contrastText(brand.button) }}
         >
-          Ver más talleres
+          Ver más actividades
         </button>
 
         {workshop?.fecha && (
@@ -1677,11 +1677,11 @@ export default function EspacioPublico({ overrideEspacioId }) {
         <div className="max-w-4xl mx-auto px-4 py-10">
           {upcoming.length === 0 ? (
             <div className="text-center py-16">
-              <p className="text-[#6B5F4C]">No hay talleres disponibles en este momento.</p>
+              <p className="text-[#6B5F4C]">No hay actividades disponibles en este momento.</p>
             </div>
           ) : (
             <>
-              <h2 className="font-display text-xl mb-5" style={{ color: contrastText(brand.bg) }}>Talleres disponibles</h2>
+              <h2 className="font-display text-xl mb-5" style={{ color: contrastText(brand.bg) }}>Actividades disponibles</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {upcoming.map(w => (
                   <WorkshopCard key={w.id} w={w} brand={brand} onReservar={handleReservar} bookedCount={bookedCounts[w.id] ?? 0} direcciones={espacio.direcciones ?? []} />

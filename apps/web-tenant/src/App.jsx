@@ -61,7 +61,7 @@ function RequireDesktop({ children }) {
         </div>
         <h1 className="font-display text-xl text-ink mb-2">Abrí el panel desde tu computadora</h1>
         <p className="text-sm text-ink-muted mb-6 max-w-xs mx-auto">
-          El panel de gestión está optimizado para pantallas grandes. Usá una computadora o tablet para gestionar tus talleres.
+          El panel de gestión está optimizado para pantallas grandes. Usá una computadora o tablet para gestionar tus actividades.
         </p>
         <a href="/inicio" className="text-sm text-primary hover:underline">
           ¿Sos alumno? Ir a mi inicio →

@@ -51,7 +51,7 @@ export const PLANES_FALLBACK = [
     descuentoAnual: 20,
     highlight: false,
     order: 1,
-    features: ['Hasta 5 talleres activos', 'Dominio personalizado', 'Encabezado de color'],
+    features: ['Hasta 5 actividades activas', 'Dominio personalizado', 'Encabezado de color'],
     capabilities: { ...EMPTY_PLAN_CAPABILITIES, dominioPersonalizado: true },
   },
   {
@@ -62,7 +62,7 @@ export const PLANES_FALLBACK = [
     descuentoAnual: 20,
     highlight: true,
     order: 2,
-    features: ['Talleres ilimitados', 'Dominio personalizado', 'Encabezado con imagen', 'Reportes'],
+    features: ['Actividades ilimitadas', 'Dominio personalizado', 'Encabezado con imagen', 'Reportes'],
     capabilities: {
       imagenEncabezado: true, talleresIlimitados: true,
       dominioPersonalizado: true, reportes: true, tipografiasPremium: false,
@@ -76,7 +76,7 @@ export const PLANES_FALLBACK = [
     descuentoAnual: 20,
     highlight: false,
     order: 3,
-    features: ['Talleres ilimitados', 'Encabezado con imagen', 'Reportes', 'Todas las tipografías'],
+    features: ['Actividades ilimitadas', 'Encabezado con imagen', 'Reportes', 'Todas las tipografías'],
     capabilities: {
       imagenEncabezado: true, talleresIlimitados: true,
       dominioPersonalizado: true, reportes: true, tipografiasPremium: true,

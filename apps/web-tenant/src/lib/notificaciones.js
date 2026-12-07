@@ -12,7 +12,7 @@ const MAX_DISPOSITIVOS = 10;
 const claveLocal = (uid) => `notif_token_${uid}`;
 
 export const TIPOS_TENANT = [
-  { key: 'nuevaReserva',  label: 'Nuevas reservas',   hint: 'Cuando un alumno reserva un lugar en uno de tus talleres.' },
+  { key: 'nuevaReserva',  label: 'Nuevas reservas',   hint: 'Cuando un alumno reserva un lugar en una de tus actividades.' },
   { key: 'cancelacion',   label: 'Cancelaciones',     hint: 'Cuando un alumno cancela su reserva.' },
   { key: 'nuevoSeguidor', label: 'Nuevos seguidores', hint: 'Cuando alguien empieza a seguir tu espacio en la app.' },
 ];

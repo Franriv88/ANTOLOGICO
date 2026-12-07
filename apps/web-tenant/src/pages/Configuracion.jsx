@@ -195,9 +195,9 @@ const COLOR_ROLES = [
   { key: 'secondary',    label: 'Secundario',         hint: 'Badges, categorías, etiquetas' },
   { key: 'button',       label: 'Botones',            hint: 'Botón "Reservar" y CTAs' },
   { key: 'bg',           label: 'Fondo',              hint: 'Fondo general de tu página pública' },
-  { key: 'card',         label: 'Fondo de cards',     hint: 'Color de fondo de las tarjetas de talleres' },
+  { key: 'card',         label: 'Fondo de cards',     hint: 'Color de fondo de las tarjetas de actividades' },
   { key: 'textHeading',  label: 'Fuente encabezado',  hint: 'Color de títulos y nombre del espacio' },
-  { key: 'textCard',     label: 'Fuente en cards',    hint: 'Texto del nombre y descripción de talleres' },
+  { key: 'textCard',     label: 'Fuente en cards',    hint: 'Texto del nombre y descripción de actividades' },
 ];
 
 const TABS = [
@@ -241,7 +241,7 @@ function BrandPreview({ palette, roles, fontPair, logoData, logoShape, logoScale
             <p style={{ fontFamily: displayFont, color: textHeading }} className="font-bold text-base leading-tight">
               {espacioName || 'Mi espacio'}
             </p>
-            <p style={{ color: textHeading, opacity: 0.7, fontSize: '0.7rem' }}>Talleres y workshops</p>
+            <p style={{ color: textHeading, opacity: 0.7, fontSize: '0.7rem' }}>Clases, talleres y más</p>
           </div>
         </div>
       </div>
@@ -429,7 +429,7 @@ function EliminarEspacioModal({ espacio, reservasActivas, phase, loading, error,
               ¿Eliminar <em>{espacio?.nombre}</em>?
             </h3>
             <p className="text-sm text-ink-muted mb-5">
-              Se eliminarán permanentemente todos los talleres, reservas y la configuración de este espacio.
+              Se eliminarán permanentemente todas las actividades, reservas y la configuración de este espacio.
               <strong className="text-ink block mt-1.5">Esta acción no se puede deshacer.</strong>
             </p>
             {error && <p className="mb-4 text-xs text-danger bg-danger/5 border border-danger/20 rounded-lg px-3 py-2">{error}</p>}
@@ -559,7 +559,7 @@ function CompartirEspacio({ espacio, refresh }) {
   return (
     <div>
       <h3 className="text-sm font-semibold text-ink mb-0.5">Compartir tu espacio</h3>
-      <p className="text-xs text-ink-muted mb-5">Esta es la URL pública que podés compartir con tus clientes para que vean y reserven tus talleres.</p>
+      <p className="text-xs text-ink-muted mb-5">Esta es la URL pública que podés compartir con tus clientes para que vean y reserven tus actividades.</p>
 
       {/* Subdominio */}
       <div className="mb-5">
@@ -665,7 +665,7 @@ function CompartirEspacio({ espacio, refresh }) {
         </div>
 
         <div className="flex flex-col gap-3 pt-1">
-          <p className="text-xs text-ink-muted">Imprimí o compartí este QR. Tus clientes llegan directo a tu página de talleres.</p>
+          <p className="text-xs text-ink-muted">Imprimí o compartí este QR. Tus clientes llegan directo a tu página de actividades.</p>
 
           {logoUrl && (
             <label className="flex items-center gap-2 cursor-pointer">
@@ -985,7 +985,7 @@ function TabEspacio({ espacio, refresh }) {
       <div>
         <div className="border-t border-border pt-6">
           <h3 className="text-sm font-semibold text-ink mb-1">Direcciones</h3>
-          <p className="text-xs text-ink-muted mb-4">Agregá las ubicaciones donde se realizan tus talleres.</p>
+          <p className="text-xs text-ink-muted mb-4">Agregá las ubicaciones donde se realizan tus actividades.</p>
 
           {/* Lista de direcciones guardadas */}
           {direcciones.length > 0 && (
@@ -1106,7 +1106,7 @@ function TabEspacio({ espacio, refresh }) {
       <div className="border border-danger/20 rounded-xl p-5 bg-danger/[0.03]">
         <h3 className="text-sm font-semibold text-danger mb-1">Zona de peligro</h3>
         <p className="text-xs text-ink-muted mb-4">
-          Al eliminar este espacio se borrarán permanentemente todos sus talleres, reservas y configuración.
+          Al eliminar este espacio se borrarán permanentemente todas sus actividades, reservas y configuración.
           Esta acción no se puede deshacer.
         </p>
         <button
@@ -1422,7 +1422,7 @@ function TabIdentidad({ espacio, refresh }) {
             <div className="flex items-end justify-between">
               <div>
                 <h3 className="text-sm font-semibold text-ink mb-0.5">Paleta de marca</h3>
-                <p className="text-xs text-ink-muted">Aparecen primero al elegir color de encabezado de talleres.</p>
+                <p className="text-xs text-ink-muted">Aparecen primero al elegir color de encabezado de actividades.</p>
               </div>
             </div>
             <div className="grid grid-cols-2 gap-2" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))' }}>
@@ -1651,7 +1651,7 @@ function TabTerminos({ espacio, refresh }) {
       <div>
         <h3 className="text-sm font-semibold text-ink mb-1">Tus términos y condiciones</h3>
         <p className="text-xs text-ink-muted mb-4">
-          Redactá los términos y condiciones que aplican a tus talleres. Podés incluir políticas de cancelación, reembolsos, requisitos, etc.
+          Redactá los términos y condiciones que aplican a tus actividades. Podés incluir políticas de cancelación, reembolsos, requisitos, etc.
         </p>
 
         {RichEditor ? (
@@ -1684,7 +1684,7 @@ function TabTerminos({ espacio, refresh }) {
           </p>
           <p className="text-xs text-ink-muted mt-0.5">
             {tycEnabled
-              ? 'Tus términos y condiciones aparecerán como un checkbox obligatorio en todos tus talleres.'
+              ? 'Tus términos y condiciones aparecerán como un checkbox obligatorio en todas tus actividades.'
               : 'Activá esta opción para que tus clientes lean y acepten tus términos antes de confirmar una reserva.'}
           </p>
         </div>
@@ -1818,7 +1818,7 @@ function TabCobros({ espacio, refresh }) {
   async function handleMpDisconnect() {
     const result = await Swal.fire({
       title: '¿Desconectar Mercado Pago?',
-      text: 'Los talleres que usen este método ya no podrán procesar pagos online hasta que vuelvas a conectar.',
+      text: 'Las actividades que usen este método ya no podrán procesar pagos online hasta que vuelvas a conectar.',
       icon: 'warning',
       showCancelButton: true,
       confirmButtonText: 'Desconectar',
@@ -1876,7 +1876,7 @@ function TabCobros({ espacio, refresh }) {
     <div className="max-w-lg flex flex-col gap-5">
       <div>
         <p className="text-sm text-ink-muted">
-          Habilitá los métodos de cobro que querés ofrecer a tus clientes. Podrás elegir cuáles aplican a cada taller al crearlo o editarlo.
+          Habilitá los métodos de cobro que querés ofrecer a tus clientes. Podrás elegir cuáles aplican a cada actividad al crearla o editarla.
         </p>
       </div>
 
@@ -1890,7 +1890,7 @@ function TabCobros({ espacio, refresh }) {
               </svg>
               <p className="text-sm font-semibold text-ink">Efectivo</p>
             </div>
-            <p className="text-xs text-ink-muted">Los clientes reservan online y pagan al llegar al taller.</p>
+            <p className="text-xs text-ink-muted">Los clientes reservan online y pagan al llegar a la actividad.</p>
           </div>
           <Toggle checked={efectivo} onChange={setEfectivo} />
         </div>
@@ -1922,7 +1922,7 @@ function TabCobros({ espacio, refresh }) {
             {mpConnected === false && (
               <div className="flex items-center gap-2 mb-3">
                 <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0" />
-                <span className="text-xs text-ink-muted">No conectado — los talleres con este método no aceptarán pagos online hasta que conectes tu cuenta</span>
+                <span className="text-xs text-ink-muted">No conectado — las actividades con este método no aceptarán pagos online hasta que conectes tu cuenta</span>
               </div>
             )}
             <div className="flex flex-wrap gap-2">
@@ -2052,7 +2052,7 @@ function TabCobros({ espacio, refresh }) {
           <p className="text-sm font-semibold text-ink">Política de cancelación</p>
         </div>
         <p className="text-xs text-ink-muted mb-4">
-          Cuántas horas antes del inicio del taller un usuario puede cancelar su reserva. Poné 0 para no permitir cancelaciones.
+          Cuántas horas antes del inicio de la actividad un usuario puede cancelar su reserva. Poné 0 para no permitir cancelaciones.
         </p>
         <div className="flex items-center gap-3">
           <input

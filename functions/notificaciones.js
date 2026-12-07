@@ -132,11 +132,24 @@ module.exports = function createNotificaciones({ db, auth, dc, messaging: messag
     return data || {};
   }
 
+  // Cómo se nombra cada actividad en los avisos, según su tipo
+  // ("Nueva clase: «…»", "Experiencia cancelada").
+  const TEXTO_TIPO = {
+    WORKSHOP:    { nuevo: 'Nuevo workshop',    cancelado: 'Workshop cancelado' },
+    TALLER:      { nuevo: 'Nuevo taller',      cancelado: 'Taller cancelado' },
+    CLASE:       { nuevo: 'Nueva clase',       cancelado: 'Clase cancelada' },
+    CURSO:       { nuevo: 'Nuevo curso',       cancelado: 'Curso cancelado' },
+    EXPERIENCIA: { nuevo: 'Nueva experiencia', cancelado: 'Experiencia cancelada' },
+  };
+  function textoTipo(tipo) {
+    return TEXTO_TIPO[tipo] || { nuevo: 'Nueva actividad', cancelado: 'Actividad cancelada' };
+  }
+
   async function datosTaller(id) {
     const { workshop } = await leer(
       `query NotifTaller($id: UUID!) {
         workshop(id: $id) {
-          id nombre fecha estado esBorrador createdAt
+          id nombre tipo fecha estado esBorrador createdAt
           espacio { id nombre bloqueado profesional { uid } }
         }
       }`, { id });
@@ -276,7 +289,7 @@ module.exports = function createNotificaciones({ db, auth, dc, messaging: messag
     const desde = new Date(Date.now() - 10 * 60 * 1000).toISOString();
     const { workshop, reservas } = await leer(
       `query NotifTallerCancelado($id: UUID!, $desde: Timestamp!) {
-        workshop(id: $id) { id nombre estado espacio { id nombre } }
+        workshop(id: $id) { id nombre tipo estado espacio { id nombre } }
         reservas(where: { workshopId: { eq: $id }, estado: { eq: CANCELADA }, canceladaPor: { eq: "TENANT" }, updatedAt: { ge: $desde } }, limit: 1000) {
           usuario { uid }
         }
@@ -284,7 +297,7 @@ module.exports = function createNotificaciones({ db, auth, dc, messaging: messag
     if (!workshop || workshop.estado !== 'CANCELADO') return;
     if (!(await primeraVez(`cancelado_${clave(id)}`))) return;
     await enviar('mobile', (reservas || []).map(r => r.usuario?.uid), 'tallerCancelado', {
-      titulo: 'Taller cancelado',
+      titulo: textoTipo(workshop.tipo).cancelado,
       cuerpo: `${workshop.espacio?.nombre || 'El espacio'} canceló «${workshop.nombre}». Tu reserva quedó cancelada.`,
       data: { espacioId: workshop.espacio?.id, workshopId: workshop.id },
     });
@@ -303,8 +316,8 @@ module.exports = function createNotificaciones({ db, auth, dc, messaging: messag
       { esp: ws.espacio.id });
     const dueño = ws.espacio.profesional?.uid;
     await enviar('mobile', (seguidores || []).map(s => s.usuarioUid).filter(u => u !== dueño), 'nuevoTaller', {
-      titulo: ws.espacio.nombre || 'Nuevo taller',
-      cuerpo: `Nuevo taller: «${ws.nombre}». Reservá tu lugar.`,
+      titulo: ws.espacio.nombre || textoTipo(ws.tipo).nuevo,
+      cuerpo: `${textoTipo(ws.tipo).nuevo}: «${ws.nombre}». Reservá tu lugar.`,
       data: { espacioId: ws.espacio.id, workshopId: ws.id },
     });
   }
@@ -380,6 +393,6 @@ module.exports = function createNotificaciones({ db, auth, dc, messaging: messag
       notifNuevoTenant,
     },
     // Para las pruebas.
-    _internos: { enviar, anunciarTaller, TIPOS },
+    _internos: { enviar, anunciarTaller, TIPOS, textoTipo },
   };
 };

@@ -80,8 +80,8 @@ function HeroNetwork({ offset }) {
 // ── Datos ─────────────────────────────────────────────────────────────────
 const FEATURES = [
   {
-    title: 'Gestioná tus talleres',
-    desc: 'Creá, publicá y editá talleres con cupos, fechas y precios. Todo desde un panel simple.',
+    title: 'Gestioná tus actividades',
+    desc: 'Creá, publicá y editá actividades con cupos, fechas y precios. Todo desde un panel simple.',
   },
   {
     title: 'Cobros integrados',
@@ -89,7 +89,7 @@ const FEATURES = [
   },
   {
     title: 'Tu propio dominio',
-    desc: 'Publicá tus talleres en tu URL personalizada. Cada espacio, su propia identidad.',
+    desc: 'Publicá tus actividades en tu URL personalizada. Cada espacio, su propia identidad.',
   },
   {
     title: 'Tus alumnos en mobile',
@@ -128,7 +128,7 @@ function MobileNoticeScreen({ onDismiss }) {
           Configurá tu espacio desde una computadora
         </h1>
         <p className="text-sm text-ink-muted mb-6 leading-relaxed">
-          Para crear tu cuenta profesional y publicar talleres necesitás una
+          Para crear tu cuenta profesional y publicar actividades necesitás una
           pantalla más grande. Abrí{' '}
           <span className="font-mono text-ink font-semibold">antologico.app</span>{' '}
           desde tu computadora para empezar.
@@ -303,7 +303,7 @@ export default function Landing() {
             className="mt-6 text-lg max-w-lg leading-relaxed"
             style={{ color: 'rgba(255,255,255,0.78)' }}
           >
-            Publicá tus talleres, gestioná reservas y cobrá en línea —
+            Publicá tus actividades, gestioná reservas y cobrá en línea —
             todo desde un panel pensado para profesionales independientes.
           </p>
 
@@ -345,7 +345,7 @@ export default function Landing() {
             Todo lo que necesitás para enseñar
           </h2>
           <p className="text-center text-ink-muted text-sm mb-12">
-            Desde la creación del taller hasta el pago del alumno
+            Desde la creación de la actividad hasta el pago del alumno
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             {FEATURES.map(({ title, desc }) => (

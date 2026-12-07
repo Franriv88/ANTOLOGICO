@@ -514,7 +514,7 @@ function CancelarReservaModal({ reserva, enviando, error, onConfirm, onClose }) 
           {n > 1 ? '¿Cancelar la reserva completa?' : '¿Cancelar la reserva?'}
         </h3>
         <p className="text-sm text-[#6B5F4C] mb-3">
-          {reserva.workshop?.nombre ?? 'Taller'}
+          {reserva.workshop?.nombre ?? 'Actividad'}
           {n > 1 && ` · se liberan ${n} cupos`}
         </p>
         {n > 1 && (
@@ -719,8 +719,8 @@ export default function MisReservas() {
                 </p>
                 <p className="text-xs text-[#9B9083]">
                   {filterEspacioNombre
-                    ? 'Cuando reserves un taller de este espacio, lo vas a ver acá.'
-                    : 'Cuando reserves un taller, lo vas a ver acá.'}
+                    ? 'Cuando reserves una actividad de este espacio, la vas a ver acá.'
+                    : 'Cuando reserves una actividad, la vas a ver acá.'}
                 </p>
               </div>
             )}

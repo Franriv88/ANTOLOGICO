@@ -462,7 +462,7 @@ function TenantLoginPage({ initialTab = 'login' }) {
           </h2>
           <p className="text-sm text-ink-muted">
             {tab === 'login'
-              ? 'Ingresá para gestionar tus talleres'
+              ? 'Ingresá para gestionar tus actividades'
               : 'Configurá tu espacio en minutos'}
           </p>
         </div>

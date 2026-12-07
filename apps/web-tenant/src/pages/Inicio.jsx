@@ -85,8 +85,8 @@ function HeroNetwork() {
 // ── Floating features ────────────────────────────────────────────────────────
 
 const STUDENT_FEATURES = [
-  { icon: 'search',   title: 'Descubrí talleres', desc: 'Explorá espacios de arte, yoga, cocina, música y más.' },
-  { icon: 'calendar', title: 'Reservá tu lugar',   desc: 'Elegí el taller que te guste y asegurá tu cupo al instante.' },
+  { icon: 'search',   title: 'Descubrí actividades', desc: 'Explorá espacios de arte, yoga, cocina, música y más.' },
+  { icon: 'calendar', title: 'Reservá tu lugar',   desc: 'Elegí la actividad que te guste y asegurá tu cupo al instante.' },
   { icon: 'qr',       title: 'Escaneá y seguí',    desc: 'Escaneá el QR de un espacio para empezar a seguirlo.' },
   { icon: 'heart',    title: 'Todo en un lugar',    desc: 'Tus espacios seguidos, reservas y perfil, siempre a mano.' },
 ];
@@ -558,10 +558,10 @@ function EspacioDetail({ espacio, userId, onBack, onUnfollow }) {
           <AntologicoLoaderCream size={300} />
         </div>
       )}
-      {!loading && wsList?.length === 0 && <div className="text-center py-10"><p className="text-sm text-[#6B5F4C]">Este espacio no tiene talleres publicados aún.</p></div>}
+      {!loading && wsList?.length === 0 && <div className="text-center py-10"><p className="text-sm text-[#6B5F4C]">Este espacio no tiene actividades publicadas aún.</p></div>}
       {!loading && upcoming.length > 0 && (
         <section className="mb-6">
-          <h3 className="text-xs font-semibold text-[#9B9083] uppercase tracking-wide mb-3">Próximos talleres</h3>
+          <h3 className="text-xs font-semibold text-[#9B9083] uppercase tracking-wide mb-3">Próximas actividades</h3>
           <div className="flex flex-col gap-3">{upcoming.map(ws => <WorkshopCard key={ws.id} ws={ws} espacio={espacio} />)}</div>
         </section>
       )}
@@ -706,7 +706,7 @@ export default function Inicio() {
           </div>
 
           <p className="mt-6 text-base max-w-md leading-relaxed" style={{ color: 'rgba(255,255,255,0.78)' }}>
-            Descubrí talleres de arte, yoga, cocina, música y mucho más.
+            Descubrí actividades de arte, yoga, cocina, música y mucho más.
             Reservá tu lugar y gestioná todo desde un solo lugar.
           </p>
         </div>

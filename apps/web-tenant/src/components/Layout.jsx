@@ -403,7 +403,7 @@ const NavIconAyuda = () => (
 );
 
 const NAV = [
-  { to: '/workshops', label: 'Talleres',       icon: NavIconTalleres },
+  { to: '/workshops', label: 'Actividades',       icon: NavIconTalleres },
   { to: '/reservas',  label: 'Reservas',       icon: NavIconReservas },
   { to: '/reportes',  label: 'Reportes',       icon: NavIconReportes },
   { to: '/config',    label: 'Configuración',  icon: NavIconConfig },

@@ -15,10 +15,10 @@ import { finTaller, yaRealizado } from '../lib/talleres';
 const ESTADOS = ['', 'BORRADOR', 'PUBLICADO', 'CANCELADO'];
 const ESTADO_LABEL = {
   '': 'Todos',
-  BORRADOR: 'Ocultos / Borradores',
-  PUBLICADO: 'Publicado',
-  CANCELADO: 'Cancelado',
-  FINALIZADO: 'Finalizado',
+  BORRADOR: 'Ocultas / Borradores',
+  PUBLICADO: 'Publicada',
+  CANCELADO: 'Cancelada',
+  FINALIZADO: 'Finalizada',
 };
 
 function formatFecha(iso) {
@@ -354,7 +354,7 @@ export default function Workshops() {
     <Layout>
       {confirm && confirm.action === 'delete' && (
         <ConfirmModal
-          title="Eliminar taller"
+          title="Eliminar actividad"
           message={`¿Eliminar "${confirm.nombre}"? Esta acción no se puede deshacer.`}
           confirmLabel="Eliminar"
           confirmClass="bg-danger text-white hover:bg-danger/90"
@@ -369,10 +369,10 @@ export default function Workshops() {
           <div className="relative bg-surface-100 border border-border rounded-xl shadow-2xl p-6 max-w-sm w-full">
             <h2 className="font-display text-lg text-ink mb-2">No se puede eliminar</h2>
             <p className="text-sm text-ink-muted mb-3">
-              El taller &quot;{confirm.nombre}&quot; tiene {confirm.reservas.length} reserva{confirm.reservas.length > 1 ? 's' : ''} activa{confirm.reservas.length > 1 ? 's' : ''}.
+              La actividad &quot;{confirm.nombre}&quot; tiene {confirm.reservas.length} reserva{confirm.reservas.length > 1 ? 's' : ''} activa{confirm.reservas.length > 1 ? 's' : ''}.
             </p>
             <p className="text-sm text-ink-muted mb-6">
-              Primero deberás <strong>cancelar el taller</strong> y gestionar las devoluciones antes de poder eliminarlo.
+              Primero deberás <strong>cancelar la actividad</strong> y gestionar las devoluciones antes de poder eliminarla.
             </p>
             <div className="flex justify-end gap-3">
               <button
@@ -389,7 +389,7 @@ export default function Workshops() {
                 }}
                 className="px-4 py-2 text-sm font-semibold rounded-md transition-colors bg-ink text-white hover:bg-ink/80"
               >
-                Cancelar taller
+                Cancelar actividad
               </button>
             </div>
           </div>
@@ -400,9 +400,9 @@ export default function Workshops() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/50" onClick={() => setConfirm(null)} />
           <div className="relative bg-surface-100 border border-border rounded-xl shadow-2xl p-6 max-w-md w-full max-h-[80vh] overflow-y-auto">
-            <h2 className="font-display text-lg text-ink mb-2">Cancelar taller</h2>
+            <h2 className="font-display text-lg text-ink mb-2">Cancelar actividad</h2>
             <p className="text-sm text-ink-muted mb-4">
-              ¿Cancelar &quot;{confirm.nombre}&quot;? El taller quedará marcado como cancelado.
+              ¿Cancelar &quot;{confirm.nombre}&quot;? La actividad quedará marcada como cancelada.
             </p>
 
             {confirm.reservas?.length > 0 && (
@@ -436,7 +436,7 @@ export default function Workshops() {
             )}
 
             {confirm.reservas?.length === 0 && (
-              <p className="text-xs text-ink-muted mb-4">No hay reservas activas para este taller.</p>
+              <p className="text-xs text-ink-muted mb-4">No hay reservas activas para esta actividad.</p>
             )}
 
             <div className="flex justify-end gap-3">
@@ -451,7 +451,7 @@ export default function Workshops() {
                 disabled={cancelLoading}
                 className="px-4 py-2 text-sm font-semibold rounded-md transition-colors bg-ink text-white hover:bg-ink/80 disabled:opacity-50"
               >
-                {cancelLoading ? 'Cancelando...' : 'Cancelar taller'}
+                {cancelLoading ? 'Cancelando...' : 'Cancelar actividad'}
               </button>
             </div>
           </div>
@@ -462,7 +462,7 @@ export default function Workshops() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/50" onClick={() => setCancelSummary(null)} />
           <div className="relative bg-surface-100 border border-border rounded-xl shadow-2xl p-6 max-w-md w-full max-h-[80vh] overflow-y-auto">
-            <h2 className="font-display text-lg text-ink mb-2">Taller cancelado</h2>
+            <h2 className="font-display text-lg text-ink mb-2">Actividad cancelada</h2>
             <p className="text-sm text-ink-muted mb-4">
               &quot;{cancelSummary.workshopName}&quot; fue cancelado exitosamente.
             </p>
@@ -520,25 +520,25 @@ export default function Workshops() {
         <div className="fixed inset-0 z-50 flex items-center justify-center">
           <div className="absolute inset-0 bg-black/30" />
           <div className="relative bg-surface-100 border border-border rounded-xl shadow-2xl px-8 py-6">
-            <p className="text-sm text-ink font-medium">Cancelando taller y notificando usuarios...</p>
+            <p className="text-sm text-ink font-medium">Cancelando actividad y notificando usuarios...</p>
           </div>
         </div>
       )}
 
       <div className="max-w-5xl">
         <div className="flex items-center justify-between mb-6">
-          <h1 className="font-display text-3xl text-ink">Talleres</h1>
+          <h1 className="font-display text-3xl text-ink">Actividades</h1>
           <button
             onClick={handleNuevoTaller}
             className="px-4 py-2 bg-primary text-white rounded-md text-sm font-semibold hover:bg-primary-strong transition-colors"
           >
-            + Nuevo taller
+            + Nueva actividad
           </button>
         </div>
 
         {/* Próximos / Realizados */}
         <div className="inline-flex p-1 mb-4 bg-surface-100 border border-border rounded-lg" role="tablist">
-          {[['proximos', 'Próximos', proximos.length], ['realizados', 'Realizados', realizados.length]].map(([key, label, n]) => (
+          {[['proximos', 'Próximas', proximos.length], ['realizados', 'Realizadas', realizados.length]].map(([key, label, n]) => (
             <button
               key={key}
               role="tab"
@@ -583,13 +583,13 @@ export default function Workshops() {
         )}
         {!loading && !error && displayItems.length === 0 && vista === 'realizados' && (
           <div className="text-center py-16 text-ink-muted">
-            <p className="text-sm">Todavía no hay talleres realizados{q || estado ? ' con estos filtros' : ''}.</p>
-            <p className="text-xs mt-1">Cuando pase la fecha de un taller, lo vas a encontrar acá.</p>
+            <p className="text-sm">Todavía no hay actividades realizadas{q || estado ? ' con estos filtros' : ''}.</p>
+            <p className="text-xs mt-1">Cuando pase la fecha de una actividad, la vas a encontrar acá.</p>
           </div>
         )}
         {!loading && !error && displayItems.length === 0 && vista === 'proximos' && (
           <div className="text-center py-16 text-ink-muted">
-            <p className="text-sm">No hay talleres todavía.</p>
+            <p className="text-sm">No hay actividades todavía.</p>
             <button onClick={handleNuevoTaller} className="mt-2 inline-block text-sm text-primary hover:underline">
               Crear el primero
             </button>
@@ -641,14 +641,14 @@ export default function Workshops() {
                     <div className="absolute top-3 right-3 flex gap-1.5">
                       <button
                         onClick={() => navigate(`/workshops/${w.id}/editar`)}
-                        title="Editar taller"
+                        title="Editar actividad"
                         className="w-8 h-8 flex items-center justify-center rounded-lg bg-black/35 hover:bg-black/55 text-white transition-colors shadow-md"
                       >
                         <IconPencil />
                       </button>
                       <button
                         onClick={() => handleDeleteRequest(w.id, w.nombre)}
-                        title="Eliminar taller"
+                        title="Eliminar actividad"
                         className="w-8 h-8 flex items-center justify-center rounded-lg bg-black/35 hover:bg-black/55 text-white transition-colors shadow-md"
                       >
                         <IconTrash />
@@ -656,17 +656,17 @@ export default function Workshops() {
                     </div>
                     {isOculto && (
                       <span className="absolute bottom-2 left-3 text-xs bg-black/40 text-white/90 px-2 py-0.5 rounded font-medium">
-                        Oculto
+                        Oculta
                       </span>
                     )}
                     {w.estado === 'CANCELADO' && (
                       <span className="absolute bottom-2 left-3 text-xs bg-danger/70 text-white px-2 py-0.5 rounded font-medium">
-                        Cancelado
+                        Cancelada
                       </span>
                     )}
                     {realizado && w.estado !== 'CANCELADO' && (
                       <span className="absolute bottom-2 left-3 text-xs bg-black/55 text-white px-2 py-0.5 rounded font-medium">
-                        Realizado
+                        Realizada
                       </span>
                     )}
                   </div>
@@ -693,24 +693,24 @@ export default function Workshops() {
                       )}
                       {isOculto && (
                         <span className="text-[11px] bg-ink/10 text-ink-muted px-2 py-0.5 rounded font-medium">
-                          Oculto
+                          Oculta
                         </span>
                       )}
                       {w.estado === 'CANCELADO' && (
                         <span className="text-[11px] bg-danger/10 text-danger px-2 py-0.5 rounded font-medium">
-                          Cancelado
+                          Cancelada
                         </span>
                       )}
                       {realizado && w.estado !== 'CANCELADO' && (
                         <span className="text-[11px] bg-ink/10 text-ink px-2 py-0.5 rounded font-medium">
-                          Realizado
+                          Realizada
                         </span>
                       )}
                     </div>
                     <div className="flex gap-1.5 shrink-0">
                       <button
                         onClick={() => navigate(`/workshops/${w.id}/editar`)}
-                        title={isDraft ? 'Continuar configuración' : 'Editar taller'}
+                        title={isDraft ? 'Continuar configuración' : 'Editar actividad'}
                         className="w-8 h-8 flex items-center justify-center rounded-lg border border-border text-ink-muted hover:bg-surface-100 hover:text-ink transition-colors"
                       >
                         <IconPencil />
@@ -776,7 +776,7 @@ export default function Workshops() {
                       </button>
                     ) : realizado ? (
                       <p className="text-xs" style={{ color: cardTextMuted }}>
-                        {w.estado === 'CANCELADO' ? 'Cancelado' : 'Finalizó'} el {formatFecha(finTaller(w).toISOString())}
+                        {w.estado === 'CANCELADO' ? 'Cancelada' : 'Finalizó'} el {formatFecha(finTaller(w).toISOString())}
                         {w.estado !== 'CANCELADO' && (
                           <> · <span className="font-mono">{Math.max(0, w.cuposTotales - w.cuposDisponibles)}</span> de <span className="font-mono">{w.cuposTotales}</span> lugares ocupados</>
                         )}
@@ -822,7 +822,7 @@ export default function Workshops() {
                           onClick={() => handleCancelRequest(w.id, w.nombre)}
                           className="w-full py-1.5 text-xs font-medium rounded-md border border-border bg-surface-100 text-ink-muted hover:bg-ink/5 hover:text-ink hover:border-ink/30 transition-all"
                         >
-                          Cancelar taller
+                          Cancelar actividad
                         </button>
                       )}
                     </div>
@@ -845,9 +845,9 @@ export default function Workshops() {
                 <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
               </svg>
             </div>
-            <h3 className="font-display text-lg text-ink mb-2">Completá tu perfil antes de crear talleres</h3>
+            <h3 className="font-display text-lg text-ink mb-2">Completá tu perfil antes de crear actividades</h3>
             <p className="text-sm text-ink-muted mb-4">
-              Para publicar talleres, primero necesitás configurar tu espacio. Revisá las siguientes secciones en <strong className="text-ink">Configuración</strong>:
+              Para publicar actividades, primero necesitás configurar tu espacio. Revisá las siguientes secciones en <strong className="text-ink">Configuración</strong>:
             </p>
             <ul className="text-sm text-ink-muted space-y-2 mb-5">
               <li className="flex items-center gap-2">

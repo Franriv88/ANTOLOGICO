@@ -200,7 +200,7 @@ function EmptyState({ hasReservas }) {
       </p>
       {!hasReservas && (
         <p className="text-xs text-ink-muted mt-1">
-          Las reservas aparecerán aquí cuando los participantes se inscriban a tus talleres.
+          Las reservas aparecerán aquí cuando los participantes se inscriban a tus actividades.
         </p>
       )}
     </div>
@@ -328,8 +328,8 @@ function CancelModal({ reserva, filas, workshopNombre, onConfirm, onClose }) {
         )}
         <p className="text-sm text-ink-muted mb-6">
           {varias
-            ? `Se cancelan los ${filas.length} cupos de esta reserva y vuelven a estar disponibles en el taller.`
-            : 'Esta acción cancelará la inscripción y restaurará el cupo en el taller.'}
+            ? `Se cancelan los ${filas.length} cupos de esta reserva y vuelven a estar disponibles en la actividad.`
+            : 'Esta acción cancelará la inscripción y restaurará el cupo en la actividad.'}
         </p>
         <div className="flex gap-3">
           <button
@@ -781,7 +781,7 @@ export default function Reservas() {
                 </th>
                 <th className="text-left px-3 py-3.5">
                   <ColumnFilter
-                    label="Taller"
+                    label="Actividad"
                     selected={filterWs}
                     onSelect={setFilterWs}
                     options={workshops.map(w => ({ value: w.id, label: w.nombre }))}
