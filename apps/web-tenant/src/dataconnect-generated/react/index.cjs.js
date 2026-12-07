@@ -1,4 +1,4 @@
-const { upsertProfesionalRef, createEspacioRef, updateEspacioIdentidadRef, updateEspacioCobrosRef, updateEspacioRedesRef, updateEspacioRef, updateEspacioDireccionesRef, updateEspacioTyCRef, updateEspacioSlugRef, createWorkshopRef, updateWorkshopRef, updateWorkshopEstadoRef, deleteWorkshopRef, cancelarReservaRef, cancelarWorkshopConReservasRef, cancelarMiReservaRef, adminUpdateEspacioRef, adminDeleteEspacioRef, adminDeleteProfesionalRef, adminUpsertProfesionalRef, adminEnsureProfesionalRef, adminCreateEspacioMigrateRef, adminCreateWorkshopMigrateRef, adminRecalcularFechasFinRef, createReservaConUsuarioRef, confirmarReservasMpRef, cancelarReservasPorPagoMpRef, adminInsertUsuarioRef, markReservaPaidRef, markReservaUnpaidRef, elegirPlanRef, adminActualizarSuscripcionRef, adminFusionarUsuarioRef, seguirEspacioRef, importarSeguidoRef, dejarDeSeguirEspacioRef, detectarProvinciaEspacioRef, listReservasByEspacioRef, getMyProfileRef, listPlanesRef, listRubrosRef, listMyEspaciosRef, getMyEspacioRef, listMyWorkshopsRef, listMyWorkshopsByEstadoRef, searchMyWorkshopsRef, getMyWorkshopRef, getEspacioBySlugRef, getPublicEspacioRef, getPublicEspaciosRef, listPublicWorkshopsByEspacioRef, listMyReservasRef, listReservasByWorkshopRef, adminListAllEspaciosRef, adminListAllWorkshopsRef, adminListAllReservasRef, listPublicWorkshopsRef, adminGetWorkshopParaPagoRef, adminGetUsuarioRef, adminListReservasByPagoRef, adminGetEspacioOwnerRef, adminGetEspacioSuscripcionRef, adminListEspaciosConSuscripcionRef, adminListPlanesSqlRef, misSeguidosRef, seguidoresDeMiEspacioRef, connectorConfig } = require('../index.cjs.js');
+const { upsertProfesionalRef, createEspacioRef, updateEspacioIdentidadRef, updateEspacioCobrosRef, updateEspacioRedesRef, updateEspacioRef, updateEspacioDireccionesRef, updateEspacioTyCRef, updateEspacioSlugRef, createWorkshopRef, updateWorkshopRef, updateWorkshopEstadoRef, deleteWorkshopRef, cancelarReservaRef, cancelarWorkshopConReservasRef, cancelarMiReservaRef, adminUpdateEspacioRef, adminDeleteEspacioRef, adminDeleteProfesionalRef, adminUpsertProfesionalRef, adminEnsureProfesionalRef, adminCreateEspacioMigrateRef, adminCreateWorkshopMigrateRef, adminRecalcularFechasFinRef, createReservaConUsuarioRef, confirmarReservasMpRef, crearReservasLinkRef, aprobarReservasLinkRef, rechazarReservasLinkRef, cancelarReservasPorPagoMpRef, adminInsertUsuarioRef, markReservaPaidRef, markReservaUnpaidRef, elegirPlanRef, adminActualizarSuscripcionRef, adminFusionarUsuarioRef, seguirEspacioRef, importarSeguidoRef, dejarDeSeguirEspacioRef, detectarProvinciaEspacioRef, listReservasByEspacioRef, getMyProfileRef, listPlanesRef, listRubrosRef, listMyEspaciosRef, getMyEspacioRef, listMyWorkshopsRef, listMyWorkshopsByEstadoRef, searchMyWorkshopsRef, getMyWorkshopRef, getEspacioBySlugRef, getPublicEspacioRef, getPublicEspaciosRef, listPublicWorkshopsByEspacioRef, listMyReservasRef, listReservasByWorkshopRef, adminListAllEspaciosRef, adminListAllWorkshopsRef, adminListAllReservasRef, listPublicWorkshopsRef, adminGetWorkshopParaPagoRef, adminGetUsuarioRef, adminGetReservaLinkRef, adminListReservasDeGrupoRef, adminListReservasByPagoRef, adminGetEspacioOwnerRef, adminGetEspacioSuscripcionRef, adminListEspaciosConSuscripcionRef, adminListPlanesSqlRef, misSeguidosRef, seguidoresDeMiEspacioRef, connectorConfig } = require('../index.cjs.js');
 const { validateArgs, CallerSdkTypeEnum } = require('firebase/data-connect');
 const { useDataConnectQuery, useDataConnectMutation, validateReactArgs } = require('@tanstack-query-firebase/react/data-connect');
 
@@ -206,6 +206,30 @@ exports.useConfirmarReservasMp = function useConfirmarReservasMp(dcOrOptions, op
   const { dc: dcInstance, vars: inputOpts } = validateArgs(connectorConfig, dcOrOptions, options);
   function refFactory(vars) {
     return confirmarReservasMpRef(dcInstance, vars);
+  }
+  return useDataConnectMutation(refFactory, inputOpts, CallerSdkTypeEnum.GeneratedReact);
+}
+
+exports.useCrearReservasLink = function useCrearReservasLink(dcOrOptions, options) {
+  const { dc: dcInstance, vars: inputOpts } = validateArgs(connectorConfig, dcOrOptions, options);
+  function refFactory(vars) {
+    return crearReservasLinkRef(dcInstance, vars);
+  }
+  return useDataConnectMutation(refFactory, inputOpts, CallerSdkTypeEnum.GeneratedReact);
+}
+
+exports.useAprobarReservasLink = function useAprobarReservasLink(dcOrOptions, options) {
+  const { dc: dcInstance, vars: inputOpts } = validateArgs(connectorConfig, dcOrOptions, options);
+  function refFactory(vars) {
+    return aprobarReservasLinkRef(dcInstance, vars);
+  }
+  return useDataConnectMutation(refFactory, inputOpts, CallerSdkTypeEnum.GeneratedReact);
+}
+
+exports.useRechazarReservasLink = function useRechazarReservasLink(dcOrOptions, options) {
+  const { dc: dcInstance, vars: inputOpts } = validateArgs(connectorConfig, dcOrOptions, options);
+  function refFactory(vars) {
+    return rechazarReservasLinkRef(dcInstance, vars);
   }
   return useDataConnectMutation(refFactory, inputOpts, CallerSdkTypeEnum.GeneratedReact);
 }
@@ -428,6 +452,18 @@ exports.useAdminGetWorkshopParaPago = function useAdminGetWorkshopParaPago(dcOrV
 exports.useAdminGetUsuario = function useAdminGetUsuario(dcOrVars, varsOrOptions, options) {
   const { dc: dcInstance, vars: inputVars, options: inputOpts } = validateReactArgs(connectorConfig, dcOrVars, varsOrOptions, options, true, true);
   const ref = adminGetUsuarioRef(dcInstance, inputVars);
+  return useDataConnectQuery(ref, inputOpts, CallerSdkTypeEnum.GeneratedReact);
+}
+
+exports.useAdminGetReservaLink = function useAdminGetReservaLink(dcOrVars, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts } = validateReactArgs(connectorConfig, dcOrVars, varsOrOptions, options, true, true);
+  const ref = adminGetReservaLinkRef(dcInstance, inputVars);
+  return useDataConnectQuery(ref, inputOpts, CallerSdkTypeEnum.GeneratedReact);
+}
+
+exports.useAdminListReservasDeGrupo = function useAdminListReservasDeGrupo(dcOrVars, varsOrOptions, options) {
+  const { dc: dcInstance, vars: inputVars, options: inputOpts } = validateReactArgs(connectorConfig, dcOrVars, varsOrOptions, options, true, true);
+  const ref = adminListReservasDeGrupoRef(dcInstance, inputVars);
   return useDataConnectQuery(ref, inputOpts, CallerSdkTypeEnum.GeneratedReact);
 }
 

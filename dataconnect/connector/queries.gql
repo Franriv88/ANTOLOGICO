@@ -4,6 +4,9 @@ query ListReservasByEspacio($espacioId: UUID!)
   @auth(level: USER)
   @refresh(onMutationExecuted: { operation: "CreateReservaConUsuario" })
   @refresh(onMutationExecuted: { operation: "ConfirmarReservasMp" })
+  @refresh(onMutationExecuted: { operation: "CrearReservasLink" })
+  @refresh(onMutationExecuted: { operation: "AprobarReservasLink" })
+  @refresh(onMutationExecuted: { operation: "RechazarReservasLink" })
   @refresh(onMutationExecuted: { operation: "CancelarReservasPorPagoMp" })
   @refresh(onMutationExecuted: { operation: "CancelarReserva" })
   @refresh(onMutationExecuted: { operation: "MarkReservaPaid" })
@@ -19,9 +22,9 @@ query ListReservasByEspacio($espacioId: UUID!)
     }
     orderBy: [{ fechaReserva: DESC }]
   ) {
-    id estado canceladaPor metodoPago estadoPago fechaReserva comprobanteUrl pagoExternoId createdAt participante
+    id estado canceladaPor metodoPago estadoPago fechaReserva comprobanteUrl linkPagoNombre pagoExternoId createdAt participante participanteApellido telefono
     usuario { uid nombre email }
-    workshop { id nombre fecha cuposTotales cuposDisponibles espacioId }
+    workshop { id nombre tipo fecha cuposTotales cuposDisponibles espacioId }
   }
 }
 
@@ -110,6 +113,9 @@ query ListMyWorkshops($espacioId: UUID!)
   @refresh(onMutationExecuted: { operation: "CancelarWorkshopConReservas", condition: "request.variables.espacioId == mutation.variables.espacioId" })
   @refresh(onMutationExecuted: { operation: "CreateReservaConUsuario" })
   @refresh(onMutationExecuted: { operation: "ConfirmarReservasMp" })
+  @refresh(onMutationExecuted: { operation: "CrearReservasLink" })
+  @refresh(onMutationExecuted: { operation: "AprobarReservasLink" })
+  @refresh(onMutationExecuted: { operation: "RechazarReservasLink" })
   @refresh(onMutationExecuted: { operation: "CancelarReservasPorPagoMp" })
 {
   workshops(
@@ -136,6 +142,9 @@ query ListMyWorkshopsByEstado($espacioId: UUID!, $estado: EstadoWorkshop!)
   @refresh(onMutationExecuted: { operation: "CancelarWorkshopConReservas", condition: "request.variables.espacioId == mutation.variables.espacioId" })
   @refresh(onMutationExecuted: { operation: "CreateReservaConUsuario" })
   @refresh(onMutationExecuted: { operation: "ConfirmarReservasMp" })
+  @refresh(onMutationExecuted: { operation: "CrearReservasLink" })
+  @refresh(onMutationExecuted: { operation: "AprobarReservasLink" })
+  @refresh(onMutationExecuted: { operation: "RechazarReservasLink" })
   @refresh(onMutationExecuted: { operation: "CancelarReservasPorPagoMp" })
 {
   workshops(
@@ -236,6 +245,9 @@ query ListPublicWorkshopsByEspacio($espacioId: UUID!)
   @refresh(onMutationExecuted: { operation: "CancelarWorkshopConReservas", condition: "request.variables.espacioId == mutation.variables.espacioId" })
   @refresh(onMutationExecuted: { operation: "CreateReservaConUsuario" })
   @refresh(onMutationExecuted: { operation: "ConfirmarReservasMp" })
+  @refresh(onMutationExecuted: { operation: "CrearReservasLink" })
+  @refresh(onMutationExecuted: { operation: "AprobarReservasLink" })
+  @refresh(onMutationExecuted: { operation: "RechazarReservasLink" })
   @refresh(onMutationExecuted: { operation: "CancelarReservasPorPagoMp" })
   @refresh(onMutationExecuted: { operation: "CancelarMiReserva" })
 {
@@ -257,6 +269,9 @@ query ListMyReservas
   @auth(level: USER)
   @refresh(onMutationExecuted: { operation: "CreateReservaConUsuario" })
   @refresh(onMutationExecuted: { operation: "ConfirmarReservasMp" })
+  @refresh(onMutationExecuted: { operation: "CrearReservasLink" })
+  @refresh(onMutationExecuted: { operation: "AprobarReservasLink" })
+  @refresh(onMutationExecuted: { operation: "RechazarReservasLink" })
   @refresh(onMutationExecuted: { operation: "CancelarReservasPorPagoMp" })
   @refresh(onMutationExecuted: { operation: "CancelarReserva" })
   @refresh(onMutationExecuted: { operation: "CancelarMiReserva" })
@@ -268,11 +283,14 @@ query ListMyReservas
   ) {
     id estado canceladaPor metodoPago fechaReserva comprobanteUrl pagoExternoId createdAt participante
     workshop {
-      id nombre fecha cuposTotales cuposDisponibles espacioId
+      id nombre tipo fecha cuposTotales cuposDisponibles espacioId
       headerType headerValue headerImagePosition direccionId
+      scheduleData duracionHoras duracionMinutos
       espacio {
         id nombre logoUrl logoShape logoScale logoPosition brandColors brandFont
+        direcciones
         rubro { id nombre }
+        plan { nombre }
       }
     }
   }
@@ -282,6 +300,9 @@ query ListReservasByWorkshop($workshopId: UUID!)
   @auth(level: USER, insecureReason: "El tenant accede desde su panel; la query filtra por auth.uid a través del espacio.")
   @refresh(onMutationExecuted: { operation: "CreateReservaConUsuario" })
   @refresh(onMutationExecuted: { operation: "ConfirmarReservasMp" })
+  @refresh(onMutationExecuted: { operation: "CrearReservasLink" })
+  @refresh(onMutationExecuted: { operation: "AprobarReservasLink" })
+  @refresh(onMutationExecuted: { operation: "RechazarReservasLink" })
   @refresh(onMutationExecuted: { operation: "CancelarReservasPorPagoMp" })
   @refresh(onMutationExecuted: { operation: "CancelarReserva" })
   @refresh(onMutationExecuted: { operation: "MarkReservaPaid" })
@@ -340,6 +361,9 @@ query ListPublicWorkshops
   @refresh(onMutationExecuted: { operation: "CancelarWorkshopConReservas" })
   @refresh(onMutationExecuted: { operation: "CreateReservaConUsuario" })
   @refresh(onMutationExecuted: { operation: "ConfirmarReservasMp" })
+  @refresh(onMutationExecuted: { operation: "CrearReservasLink" })
+  @refresh(onMutationExecuted: { operation: "AprobarReservasLink" })
+  @refresh(onMutationExecuted: { operation: "RechazarReservasLink" })
   @refresh(onMutationExecuted: { operation: "CancelarReservasPorPagoMp" })
   @refresh(onMutationExecuted: { operation: "CancelarMiReserva" })
 {
@@ -367,6 +391,21 @@ query AdminGetWorkshopParaPago($id: UUID!) @auth(level: NO_ACCESS) {
 
 query AdminGetUsuario($uid: String!) @auth(level: NO_ACCESS) {
   usuario(key: { uid: $uid }) { uid }
+}
+
+# Reserva con link de pago y el resto de su grupo (resolverPagoLink).
+query AdminGetReservaLink($id: UUID!) @auth(level: NO_ACCESS) {
+  reserva(id: $id) {
+    id estado metodoPago pagoExternoId comprobanteUrl linkPagoNombre
+    workshop { id nombre fecha espacio { id nombre profesional { uid } } }
+  }
+}
+
+query AdminListReservasDeGrupo($grupo: String!) @auth(level: NO_ACCESS) {
+  reservas(where: { pagoExternoId: { eq: $grupo } }, orderBy: [{ createdAt: ASC }]) {
+    id estado participante participanteApellido
+    usuario { uid nombre email }
+  }
 }
 
 query AdminListReservasByPago($pagoExternoId: String!) @auth(level: NO_ACCESS) {

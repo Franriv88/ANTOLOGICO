@@ -8,6 +8,9 @@ export const EMPTY_PLAN_CAPABILITIES = {
   dominioPersonalizado: false,
   reportes:            false,
   tipografiasPremium:  false,
+  recordatorio24h:     false,
+  agregarCalendario:   false,
+  exportarCsv:         false,
 };
 
 // Si el plan guardado en Firestore no tiene el campo `capabilities` (planes
@@ -142,4 +145,13 @@ export function usePlanes() {
   }, []);
 
   return planes; // null mientras carga
+}
+
+// ¿El plan del espacio incluye esta opción? Se configura en el Súper Admin.
+// null mientras cargan los planes.
+export function usePlanCapability(espacio, key) {
+  const planes = usePlanes();
+  if (planes == null) return null;
+  const plan = espacio?.plan ? planDeSql(espacio.plan, planes) : null;
+  return plan?.capabilities?.[key] === true;
 }

@@ -1,4 +1,5 @@
 import { NavLink } from 'react-router-dom';
+import Versiones from './Versiones';
 import { useAuth } from '../context/AuthContext';
 import { IconAntologico } from './LogoAntologico';
 import { useTheme } from '../hooks/useTheme';
@@ -201,6 +202,7 @@ export default function Layout({ children }) {
         <AvisosPush uid={admin?.uid} />
         <header className="h-12 bg-surface-0 border-b border-border flex items-center px-6 shrink-0">
           <span className="text-xs text-ink-muted">Panel de administración</span>
+          <Versiones />
         </header>
         <main className="flex-1 overflow-y-auto bg-surface-0">
           <div className="max-w-[1600px] mx-auto p-6 lg:p-8">

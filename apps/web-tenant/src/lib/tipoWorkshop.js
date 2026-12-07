@@ -17,6 +17,14 @@ export const TIPO_CONFIG = {
     descPublica: 'Experiencia progresiva de varios encuentros',
     color: 'bg-success/10 text-success',
   },
+  EXPERIENCIA: {
+    label: 'Experiencia',
+    duracion: 'Uno o varios encuentros',
+    descPublica: 'Encuentro pago para compartir: cenas, juegos, lectura',
+    color: 'bg-primary/15 text-primary',
+  },
+  // Ya no se ofrece al crear: lo reemplazó Experiencia. Se mantiene para mostrar
+  // los cursos que ya estaban publicados.
   CURSO: {
     label: 'Curso',
     duracion: 'Varios encuentros estructurados',
@@ -25,7 +33,13 @@ export const TIPO_CONFIG = {
   },
 };
 
-export const TIPOS = Object.keys(TIPO_CONFIG);
+// Tipos que se pueden elegir al crear un taller.
+export const TIPOS = ['WORKSHOP', 'CLASE', 'TALLER', 'EXPERIENCIA'];
+
+// Título del bloque de descripción: en una Experiencia no se enseña nada.
+export function tituloDescripcion(tipo) {
+  return tipo === 'EXPERIENCIA' ? '¿De qué se trata?' : '¿Qué aprenderás?';
+}
 
 export function formatDuracion(horas, minutos) {
   if (!horas && !minutos) return null;

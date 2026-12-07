@@ -373,13 +373,13 @@ function IlluFormTaller() {
         { t: 'Workshop', active: true },
         { t: 'Taller', active: false },
         { t: 'Clase', active: false },
-        { t: 'Curso', active: false },
+        { t: 'Experiencia', active: false },
       ].map(({ t, active }, i) => (
         <g key={t}>
           <rect x={22+i*48} y={82} width={44} height={22} rx="3"
                 fill={active ? `${C}0D` : S} stroke={active ? C : BR} strokeWidth={active ? 1.2 : 0.4} />
           <text x={44+i*48} y={94} fontSize="6" fill={active ? C : INK} fontWeight={active ? '600' : '400'} textAnchor="middle">{t}</text>
-          <text x={44+i*48} y={101} fontSize="4.5" fill={I3} textAnchor="middle">{active ? '1 día' : i===1 ? 'Varios' : i===2 ? '1 clase' : 'Programa'}</text>
+          <text x={44+i*48} y={101} fontSize="4.5" fill={I3} textAnchor="middle">{active ? '1 día' : i===1 ? 'Varios' : i===2 ? '1 clase' : 'Compartir'}</text>
         </g>
       ))}
       {/* experiencia */}
@@ -619,7 +619,7 @@ const STEPS = [
     bullets: [
       '<b>Efectivo:</b> el alumno reserva online y paga cuando llega al taller. La reserva queda como "pendiente de pago" hasta que vos la confirmes.',
       '<b>Mercado Pago:</b> conectá tu cuenta y cobrá al instante cuando el alumno reserva. El dinero va directo a tu cuenta de MP.',
-      '<b>Links de pago:</b> si usás Cafecito, MercadoShops o transferencia bancaria, podés agregar esos links como métodos adicionales.',
+      '<b>Links de pago:</b> si usás Cafecito, MercadoShops o transferencia bancaria, podés agregar esos links como métodos adicionales. El alumno tiene que adjuntar la captura o el comprobante del pago, y la reserva queda <b>por aprobar</b>: la revisás y la aprobás o rechazás desde Reservas.',
       '<b>Política de cancelación:</b> cuántas horas antes de la clase puede cancelar un alumno. Ejemplo: 24hs = puede cancelar hasta el día anterior. 0 = no puede cancelar.',
       '<b>Términos y Condiciones:</b> texto opcional que el alumno debe aceptar al reservar (políticas de puntualidad, materiales, reembolsos, etc).',
     ],

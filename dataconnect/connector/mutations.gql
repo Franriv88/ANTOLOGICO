@@ -853,6 +853,9 @@ mutation CreateReservaConUsuario(
   # nombre de quien reserva, así el perfil no queda con el nombre de otro.
   # Clientes viejos no lo envían: entonces $nombre es también el titular.
   $titular:       String
+  # Apellido del participante, por separado ($nombre lo incluye al final).
+  # Clientes viejos no lo envían.
+  $apellido:      String
 ) @auth(level: USER) @transaction {
   # UPDATE condicional: toma el lock de la fila y solo descuenta si queda cupo,
   # así dos reservas simultáneas por el último lugar no pueden pasar las dos.
@@ -869,7 +872,7 @@ mutation CreateReservaConUsuario(
     }
     workshop(id: $workshopId) @check(expr: "this != null", message: "Taller no encontrado") {
       estado @check(expr: "this == 'PUBLICADO'", message: "Este taller ya no está disponible")
-      id @check(expr: "response.workshop_update != null", message: "No hay cupos disponibles")
+      id @check(expr: "response.workshop_update != null", message: "No quedan más cupos disponibles en este taller")
       cuposDisponibles
     }
   }
@@ -888,6 +891,7 @@ mutation CreateReservaConUsuario(
     telefono:        $telefono
     cantidad:        1
     participante:    $nombre
+    participanteApellido: $apellido
     createdAt_expr:  "request.time"
     updatedAt_expr:  "request.time"
   })
@@ -906,6 +910,8 @@ mutation ConfirmarReservasMp(
   $telefono:      String
   # JSON con la lista de participantes (uno por cupo), p. ej. '["Ana","Luis"]'.
   $nombres:       String
+  # JSON con los apellidos en el mismo orden (opcional; pagos viejos no lo traen).
+  $apellidos:     String
 ) @auth(level: NO_ACCESS) {
   insertadas: _execute(
     sql: """
@@ -920,16 +926,94 @@ mutation ConfirmarReservasMp(
       )
       INSERT INTO reservas (
         id, usuario_uid, workshop_id, fecha_reserva, estado, metodo_pago,
-        estado_pago, telefono, cantidad, participante, pago_externo_id, created_at, updated_at
+        estado_pago, telefono, cantidad, participante, participante_apellido, pago_externo_id, created_at, updated_at
       )
       SELECT
         gen_random_uuid(), $3::text, cupo.id, NOW(), 'CONFIRMADA'::estado_reserva,
         'MERCADO_PAGO'::metodo_pago, 'PAGADO'::estado_pago, $5::varchar, 1,
         LEFT(NULLIF(COALESCE($6::text, '[]')::jsonb ->> (g.i - 1), ''), 200),
+        LEFT(NULLIF(COALESCE($7::text, '[]')::jsonb ->> (g.i - 1), ''), 120),
         $4::varchar, NOW(), NOW()
       FROM cupo CROSS JOIN generate_series(1, $2::int) AS g(i)
     """
-    params: [$workshopId, $cantidad, $usuarioUid, $pagoExternoId, $telefono, $nombres]
+    params: [$workshopId, $cantidad, $usuarioUid, $pagoExternoId, $telefono, $nombres, $apellidos]
+  )
+}
+
+# ─── Reservas con link de pago ─────────────────────────────────────────────
+# Las crea la Cloud Function reservarConLink cuando el alumno adjunta el
+# comprobante: quedan PENDIENTE (pago en revisión) con el cupo ya tomado, y el
+# tenant las aprueba o rechaza desde su panel (resolverPagoLink). $grupo agrupa
+# las reservas de un mismo comprobante (va en pago_externo_id, prefijo "lk_").
+mutation CrearReservasLink(
+  $workshopId:     UUID!
+  $cantidad:       Int!
+  $usuarioUid:     String!
+  $grupo:          String!
+  $telefono:       String
+  $nombres:        String
+  $apellidos:      String
+  $comprobanteUrl: String!
+  $linkNombre:     String
+) @auth(level: NO_ACCESS) {
+  insertadas: _execute(
+    sql: """
+      WITH cupo AS (
+        UPDATE workshops
+        SET cupos_disponibles = cupos_disponibles - $2::int, updated_at = NOW()
+        WHERE id = $1::uuid
+          AND estado = 'PUBLICADO'
+          AND cupos_disponibles >= $2::int
+          AND NOT EXISTS (SELECT 1 FROM reservas r WHERE r.pago_externo_id = $4::varchar)
+        RETURNING id
+      )
+      INSERT INTO reservas (
+        id, usuario_uid, workshop_id, fecha_reserva, estado, metodo_pago,
+        estado_pago, telefono, cantidad, participante, participante_apellido, pago_externo_id,
+        comprobante_url, link_pago_nombre, created_at, updated_at
+      )
+      SELECT
+        gen_random_uuid(), $3::text, cupo.id, NOW(), 'PENDIENTE'::estado_reserva,
+        'LINK'::metodo_pago, 'PENDIENTE'::estado_pago, $5::varchar, 1,
+        LEFT(NULLIF(COALESCE($6::text, '[]')::jsonb ->> (g.i - 1), ''), 200),
+        LEFT(NULLIF(COALESCE($7::text, '[]')::jsonb ->> (g.i - 1), ''), 120),
+        $4::varchar, LEFT($8::text, 500), LEFT($9::text, 120), NOW(), NOW()
+      FROM cupo CROSS JOIN generate_series(1, $2::int) AS g(i)
+    """
+    params: [$workshopId, $cantidad, $usuarioUid, $grupo, $telefono, $nombres, $apellidos, $comprobanteUrl, $linkNombre]
+  )
+}
+
+# El tenant aprobó el comprobante: confirma todas las reservas del grupo que
+# siguen pendientes.
+mutation AprobarReservasLink($grupo: String!) @auth(level: NO_ACCESS) {
+  aprobadas: _execute(
+    sql: """
+      UPDATE reservas
+      SET estado = 'CONFIRMADA'::estado_reserva, estado_pago = 'PAGADO'::estado_pago, updated_at = NOW()
+      WHERE pago_externo_id = $1::varchar AND metodo_pago = 'LINK' AND estado = 'PENDIENTE'
+    """
+    params: [$grupo]
+  )
+}
+
+# El tenant rechazó el comprobante: cancela las reservas pendientes del grupo y
+# devuelve al taller exactamente esos cupos.
+mutation RechazarReservasLink($grupo: String!, $workshopId: UUID!) @auth(level: NO_ACCESS) {
+  cupos: _execute(
+    sql: """
+      WITH canceladas AS (
+        UPDATE reservas
+        SET estado = 'CANCELADA'::estado_reserva, cancelada_por = 'TENANT', updated_at = NOW()
+        WHERE pago_externo_id = $1::varchar AND metodo_pago = 'LINK' AND estado = 'PENDIENTE'
+          AND workshop_id = $2::uuid
+        RETURNING 1
+      )
+      UPDATE workshops
+      SET cupos_disponibles = cupos_disponibles + (SELECT COUNT(*) FROM canceladas)::int, updated_at = NOW()
+      WHERE id = $2::uuid AND (SELECT COUNT(*) FROM canceladas) > 0
+    """
+    params: [$grupo, $workshopId]
   )
 }
 
@@ -958,8 +1042,18 @@ mutation CancelarReservasPorPagoMp(
   )
 }
 
+# SQL nativo: usuario_insert evalúa el @default(expr: "auth.uid") de uid aunque
+# se mande el valor, y desde el Admin SDK no hay auth ("Failed to compute
+# String_Expr"). ON CONFLICT: si el alumno ya existe, no hace nada.
 mutation AdminInsertUsuario($uid: String!, $nombre: String!, $email: String!) @auth(level: NO_ACCESS) {
-  usuario_insert(data: { uid: $uid, nombre: $nombre, email: $email })
+  _execute(
+    sql: """
+      INSERT INTO usuarios (uid, nombre, email, estado, notif_reservas, notif_recordatorios, created_at, updated_at)
+      VALUES ($1::text, LEFT($2::text, 200), LEFT($3::text, 255), 'ACTIVO'::estado_usuario, TRUE, TRUE, NOW(), NOW())
+      ON CONFLICT (uid) DO NOTHING
+    """
+    params: [$uid, $nombre, $email]
+  )
 }
 
 mutation MarkReservaPaid($id: UUID!) @auth(expr: "auth != null && auth.token.email_verified == true && (has(auth.token.tyc_t) || (has(auth.token.admin) && auth.token.admin == true))") @transaction {

@@ -1,7 +1,8 @@
 import { Modal, View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { colors, spacing, radius } from '../lib/theme';
 
-export default function CustomAlert({ visible, title, message, buttons = [], onClose }) {
+// vertical: apila los botones a lo ancho (para tres opciones o textos largos).
+export default function CustomAlert({ visible, title, message, buttons = [], onClose, vertical = false }) {
   if (!visible) return null;
 
   return (
@@ -10,7 +11,7 @@ export default function CustomAlert({ visible, title, message, buttons = [], onC
         <View style={styles.card}>
           {title ? <Text style={styles.title}>{title}</Text> : null}
           {message ? <Text style={styles.message}>{message}</Text> : null}
-          <View style={styles.actions}>
+          <View style={[styles.actions, vertical && styles.actionsVertical]}>
             {buttons.map((btn, i) => {
               const isDestructive = btn.style === 'destructive';
               const isCancel = btn.style === 'cancel';
@@ -19,6 +20,7 @@ export default function CustomAlert({ visible, title, message, buttons = [], onC
                   key={i}
                   style={[
                     styles.btn,
+                    vertical && styles.btnVertical,
                     isDestructive && styles.btnDestructive,
                     isCancel && styles.btnCancel,
                     !isDestructive && !isCancel && styles.btnPrimary,
@@ -81,6 +83,8 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     justifyContent: 'flex-end',
   },
+  actionsVertical: { flexDirection: 'column', alignItems: 'stretch' },
+  btnVertical: { alignSelf: 'stretch' },
   btn: {
     paddingVertical: 10,
     paddingHorizontal: spacing.base,

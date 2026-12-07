@@ -15,7 +15,7 @@ import CustomAlert from '../components/CustomAlert';
 import { getAuth } from '../lib/firebase';
 import { olvidarDispositivo } from '../lib/notificaciones';
 import { useAuth } from '../context/AuthContext';
-import { actualizarPerfil } from '../services/perfil';
+import { actualizarPerfil, leerPerfil } from '../services/perfil';
 import { colors, spacing, radius } from '../lib/theme';
 import { LogoAntologico } from '../components/LogoAntologico';
 
@@ -26,6 +26,7 @@ export default function PerfilScreen({ navigation }) {
   // Edit state
   const [editMode, setEditMode] = useState(false);
   const [nombre, setNombre]     = useState('');
+  const [apellido, setApellido] = useState('');
   const [email, setEmail]       = useState('');
   const [saving, setSaving]     = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
@@ -62,8 +63,13 @@ export default function PerfilScreen({ navigation }) {
 
   function startEdit() {
     setNombre(user.displayName || '');
+    setApellido('');
     setEmail(user.email || '');
     setEditMode(true);
+    // Perfiles con apellido: se editan los dos campos por separado.
+    leerPerfil(user.uid).then(p => {
+      if (p.apellido) { setNombre(p.nombre || ''); setApellido(p.apellido); }
+    }).catch(() => {});
   }
 
   async function handleSave() {
@@ -74,11 +80,12 @@ export default function PerfilScreen({ navigation }) {
     setSaving(true);
     try {
       const auth = getAuth();
-      // Update name
-      if (nombre.trim() !== user.displayName) {
-        await updateProfile(auth.currentUser, { displayName: nombre.trim() });
-        actualizarPerfil(user.uid, { nombre: nombre.trim() }).catch(() => {});
+      // Nombre y apellido: el perfil los guarda por separado y la cuenta, juntos.
+      const completo = [nombre.trim(), apellido.trim()].filter(Boolean).join(' ');
+      if (completo !== user.displayName) {
+        await updateProfile(auth.currentUser, { displayName: completo });
       }
+      actualizarPerfil(user.uid, { nombre: nombre.trim(), apellido: apellido.trim() }).catch(() => {});
       // Update email (requires re-auth for email/password users)
       if (!isGoogle && email.trim() !== user.email && email.trim()) {
         setPendingEmail(email.trim());
@@ -306,6 +313,18 @@ export default function PerfilScreen({ navigation }) {
               onChangeText={setNombre}
               autoCapitalize="words"
               placeholder="Tu nombre"
+              placeholderTextColor={colors.inkLight}
+            />
+          </View>
+
+          <View style={styles.infoCard}>
+            <Text style={styles.infoLabel}>Apellido</Text>
+            <TextInput
+              style={styles.input}
+              value={apellido}
+              onChangeText={setApellido}
+              autoCapitalize="words"
+              placeholder="Tu apellido"
               placeholderTextColor={colors.inkLight}
             />
           </View>

@@ -5,6 +5,7 @@ import { auth, firestore } from '../lib/firebase';
 import { upsertProfesional } from '../dataconnect-generated';
 import { borrarPresencia } from '../lib/presencia';
 import { olvidarEsteNavegador } from '../lib/notificaciones';
+import { sesionVencida, inicioReciente, registrarActividad, olvidarActividad } from '../lib/inactividad';
 
 const AuthContext = createContext(null);
 
@@ -32,6 +33,16 @@ export function AuthProvider({ children }) {
             return;
           }
         } catch {}
+
+        // Sesión sin uso por más tiempo del permitido (7 días el panel, 30 los alumnos).
+        if (!inicioReciente(firebaseUser) && sesionVencida()) {
+          olvidarActividad();
+          await olvidarEsteNavegador(firebaseUser.uid).catch(() => {});
+          await borrarPresencia(firebaseUser.uid).catch(() => {});
+          await signOut(auth);
+          return;
+        }
+        registrarActividad(true);
 
         if (firebaseUser.emailVerified) {
           if (stale()) return;
@@ -71,8 +82,29 @@ export function AuthProvider({ children }) {
     // Este navegador deja de recibir los avisos de esta cuenta.
     await olvidarEsteNavegador(auth.currentUser?.uid).catch(() => {});
     await borrarPresencia(auth.currentUser?.uid).catch(() => {});
+    olvidarActividad();
     await signOut(auth);
   }
+
+  // Actividad: cualquier click o tecla la registra (como mucho una vez por minuto).
+  // Al volver a una pestaña que quedó abierta, se revisa si la sesión venció.
+  useEffect(() => {
+    if (!user?.uid) return;
+    const actividad = () => registrarActividad();
+    const alVolver = () => {
+      if (document.visibilityState !== 'visible') return;
+      if (sesionVencida()) logout();
+      else registrarActividad();
+    };
+    window.addEventListener('pointerdown', actividad, { passive: true });
+    window.addEventListener('keydown', actividad, { passive: true });
+    document.addEventListener('visibilitychange', alVolver);
+    return () => {
+      window.removeEventListener('pointerdown', actividad);
+      window.removeEventListener('keydown', actividad);
+      document.removeEventListener('visibilitychange', alVolver);
+    };
+  }, [user?.uid]);
 
   return (
     <AuthContext.Provider value={{ user, loading: user === undefined, logout, blocked }}>

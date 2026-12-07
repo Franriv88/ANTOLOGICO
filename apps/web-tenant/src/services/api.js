@@ -21,6 +21,7 @@ import {
   upsertProfesional,
   listReservasByEspacio,
   cancelarReserva,
+  cancelarMiReserva,
   getPublicEspacio,
   getPublicEspacios,
   listPublicWorkshopsByEspacio,
@@ -50,6 +51,7 @@ export const reservas = {
       id:          r.id,
       workshopId:  r.workshop.id,
       nombre:      r.participante || r.usuario.nombre,
+      participanteApellido: r.participanteApellido ?? null,
       titular:     r.usuario.nombre,
       email:       r.usuario.email,
       usuarioUid:  r.usuario.uid,
@@ -63,9 +65,10 @@ export const reservas = {
   },
   // Solo reservas en efectivo: las de Mercado Pago las crea el servidor al aprobarse el pago.
   // nombre = participante de esta reserva; titular = quien reserva (perfil).
-  create: async (workshopId, { nombre, titular, email, telefono }) => {
+  create: async (workshopId, { nombre, apellido, titular, email, telefono }) => {
     const result = await createReservaConUsuario({
       nombre,
+      apellido: apellido || null,
       titular: titular || nombre,
       email,
       workshopId,
@@ -106,6 +109,11 @@ export const reservas = {
   },
   cancel: async (id, workshopId) => {
     const result = await cancelarReserva({ id, workshopId });
+    if (result.errors?.length) throw new Error(result.errors.map(e => e.message).join(' | '));
+  },
+  // El alumno cancela su propia reserva (Mis reservas).
+  cancelMia: async (id, workshopId) => {
+    const result = await cancelarMiReserva({ id, workshopId });
     if (result.errors?.length) throw new Error(result.errors.map(e => e.message).join(' | '));
   },
 };

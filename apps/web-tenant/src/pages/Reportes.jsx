@@ -200,7 +200,7 @@ function OcupacionBar({ pct }) {
 }
 
 function TipoChip({ tipo }) {
-  const map = { WORKSHOP: 'Workshop', TALLER: 'Taller', CLASE: 'Clase', CURSO: 'Curso' };
+  const map = { WORKSHOP: 'Workshop', TALLER: 'Taller', CLASE: 'Clase', CURSO: 'Curso', EXPERIENCIA: 'Experiencia' };
   return (
     <span className="px-1.5 py-0.5 bg-surface-200 rounded text-[10px] font-medium text-ink-muted uppercase tracking-wide">
       {map[tipo] ?? tipo}

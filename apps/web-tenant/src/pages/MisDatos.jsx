@@ -74,6 +74,7 @@ export default function MisDatos() {
     return u ? { user: u, profile: {} } : undefined;
   });
   const [nombre,   setNombre]   = useState('');
+  const [apellido, setApellido] = useState('');
   const [telefono, setTelefono] = useState('');
   const [saving,   setSaving]   = useState(false);
   const [saved,    setSaved]    = useState(false);
@@ -91,6 +92,7 @@ export default function MisDatos() {
 
   function loadProfile({ profile }) {
     setNombre(profile?.nombre ?? '');
+    setApellido(profile?.apellido ?? '');
     setTelefono(profile?.telefono ?? '');
   }
 
@@ -98,7 +100,7 @@ export default function MisDatos() {
     e.preventDefault();
     setSaving(true); setError(''); setSaved(false);
     try {
-      await updateUserProfile(currentUser.user.uid, { nombre: nombre.trim(), telefono: telefono.trim() });
+      await updateUserProfile(currentUser.user.uid, { nombre: nombre.trim(), apellido: apellido.trim(), telefono: telefono.trim() });
       setSaved(true);
       setTimeout(() => setSaved(false), 2500);
     } catch (err) {
@@ -144,6 +146,17 @@ export default function MisDatos() {
                   required
                   className={INPUT}
                   placeholder="Tu nombre"
+                />
+              </div>
+              <div>
+                <label className={LABEL}>Apellido</label>
+                <input
+                  type="text"
+                  value={apellido}
+                  onChange={e => setApellido(e.target.value)}
+                  className={INPUT}
+                  placeholder="Tu apellido"
+                  autoComplete="family-name"
                 />
               </div>
               <div>

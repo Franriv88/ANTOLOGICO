@@ -11,6 +11,14 @@ import { AntologicoSpinner } from '../components/Icons';
 import { SocialIconsRow } from '../components/SocialIcons';
 import * as api from '../services/api';
 import { listarSeguidos, seguir, dejarDeSeguir } from '../lib/seguidos';
+import { encuentros } from '../lib/talleres';
+
+const TIPO_LABEL = { WORKSHOP: 'Workshop', TALLER: 'Taller', CLASE: 'Clase', CURSO: 'Curso', EXPERIENCIA: 'Experiencia' };
+const tituloDescripcion = (tipo) => (tipo === 'EXPERIENCIA' ? '¿De qué se trata?' : '¿Qué aprenderás?');
+const horaDe = (d) => d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+const diaLargo = (d) => d.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })
+  .replace(/^\w/, c => c.toUpperCase());
+const diaCorto = (d) => d.toLocaleDateString('es-AR', { weekday: 'short', day: 'numeric', month: 'numeric' });
 
 function contrastText(hex) {
   if (!hex?.startsWith('#') || hex.length < 7) return '#ffffff';
@@ -38,7 +46,7 @@ function stripHtml(html) {
     .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#?\w+;/g, '').trim();
 }
 
-function DescripcionButton({ descripcion, brand }) {
+function DescripcionButton({ descripcion, brand, tipo }) {
   const [expanded, setExpanded] = useState(false);
   const pulseAnim = useRef(new Animated.Value(0)).current;
   const plain = stripHtml(descripcion);
@@ -68,7 +76,7 @@ function DescripcionButton({ descripcion, brand }) {
   if (expanded) {
     return (
       <View style={styles.descExpandedBox}>
-        <Text style={[styles.descExpandedTitle, { color: brand.primary }]}>¿Qué aprenderás?</Text>
+        <Text style={[styles.descExpandedTitle, { color: brand.primary }]}>{tituloDescripcion(tipo)}</Text>
         <Text style={[styles.descExpandedText, { color: brand.textCard }]}>{plain}</Text>
         <TouchableOpacity onPress={() => setExpanded(false)} activeOpacity={0.7}>
           <Text style={[styles.descCollapseLink, { color: brand.textCard, textDecorationLine: 'underline' }]}>Ver menos</Text>
@@ -84,7 +92,7 @@ function DescripcionButton({ descripcion, brand }) {
         activeOpacity={0.7}
         onPress={() => setExpanded(true)}
       >
-        <Text style={[styles.descBtnText, { color: brand.primary }]}>¿Qué aprenderás?</Text>
+        <Text style={[styles.descBtnText, { color: brand.primary }]}>{tituloDescripcion(tipo)}</Text>
         <Text style={[styles.descBtnArrow, { color: brand.primary }]}>▾</Text>
       </TouchableOpacity>
     </Animated.View>
@@ -130,6 +138,7 @@ function WorkshopCard({ item, brand, onPress, hasReservation }) {
   const borderColor = cardOnLight ? '#D2C4A8' : 'rgba(255,255,255,0.15)';
 
   const buttonLabel = hasReservation ? 'Reservar más' : 'Reservar';
+  const fechas = encuentros(item);
 
   return (
     <View
@@ -171,20 +180,34 @@ function WorkshopCard({ item, brand, onPress, hasReservation }) {
             <SlotBadge disponibles={item.cuposDisponibles ?? 0} totales={item.cuposTotales ?? 0} />
           </View>
         )}
+        {TIPO_LABEL[item.tipo] ? (
+          <Text style={[styles.wsTipo, { color: inkMuted }]}>{TIPO_LABEL[item.tipo].toUpperCase()}</Text>
+        ) : null}
         <Text style={[styles.wsName, { color: brand.primary }]} numberOfLines={2}>{item.nombre}</Text>
-        {item.fecha && (
+        {fechas.length === 1 && (
           <Text style={[styles.wsDate, { color: inkMuted }]}>
-            {new Date(item.fecha).toLocaleDateString('es-AR', {
-              weekday: 'long', day: 'numeric', month: 'long',
-            }).replace(/^\w/, c => c.toUpperCase())}
-            {item.horaInicio ? ` · ${item.horaInicio}` : ''}
+            {diaLargo(fechas[0])} · {horaDe(fechas[0])} hs
           </Text>
         )}
+        {fechas.length > 1 && (
+          <View style={styles.wsDates}>
+            <Text style={[styles.wsDatesTitle, { color: inkMuted }]}>
+              {fechas.length} encuentros · {horaDe(fechas[0])} hs
+            </Text>
+            <View style={styles.wsDateChips}>
+              {fechas.map(d => (
+                <View key={d.getTime()} style={[styles.wsDateChip, { borderColor }]}>
+                  <Text style={[styles.wsDateChipText, { color: inkMain }]}>{diaCorto(d)}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        )}
 
-        <ExperienceBadge requiereExperiencia={item.requiereExperiencia ?? false} />
+        <ExperienceBadge requiereExperiencia={item.experienciaPrevia === true} />
 
         {item.descripcion ? (
-          <DescripcionButton descripcion={item.descripcion} brand={brand} />
+          <DescripcionButton descripcion={item.descripcion} brand={brand} tipo={item.tipo} />
         ) : null}
 
         {isAgotado ? (
@@ -563,6 +586,12 @@ const styles = StyleSheet.create({
   reservedBadgeText: { color: '#fff', fontSize: 12, fontWeight: '600' },
   wsName: { fontSize: 17, fontWeight: '600', marginBottom: 4 },
   wsDate: { fontSize: 13, marginBottom: spacing.sm },
+  wsTipo: { fontSize: 11, fontWeight: '600', letterSpacing: 0.6, marginBottom: 2 },
+  wsDates: { marginBottom: spacing.sm },
+  wsDatesTitle: { fontSize: 13, marginBottom: 6 },
+  wsDateChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  wsDateChip: { borderWidth: 1, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 },
+  wsDateChipText: { fontSize: 12 },
   wsFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 },
   wsCupos: { fontSize: 12 },
   wsBookBtn: {

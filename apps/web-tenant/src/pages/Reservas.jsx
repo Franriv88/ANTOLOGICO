@@ -6,6 +6,9 @@ import useRealtimeQuery from '../hooks/useRealtimeQuery';
 import { listReservasByEspacioRef, listMyWorkshopsRef } from '../dataconnect-generated';
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '../lib/firebase';
+import { usePlanCapability } from '../hooks/usePlanes';
+import { reservasACsv, descargarCsv } from '../lib/exportCsv';
+import { agruparReservas } from '../lib/agruparReservas';
 
 function formatDate(iso) {
   if (!iso) return { date: '—', time: null };
@@ -30,7 +33,19 @@ function StatCard({ label, value, accent }) {
   );
 }
 
-function StateBadge({ estado, canceladaPor }) {
+function StateBadge({ estado, canceladaPor, metodoPago }) {
+  if (estado === 'PENDIENTE' && metodoPago === 'LINK')
+    return (
+      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-[#B98527]/10 text-[#B98527] whitespace-nowrap">
+        Por aprobar
+      </span>
+    );
+  if (estado === 'PENDIENTE')
+    return (
+      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-[#B98527]/10 text-[#B98527]">
+        Pendiente
+      </span>
+    );
   if (estado === 'CONFIRMADA')
     return (
       <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-[#10B981]/10 text-[#10B981]">
@@ -105,7 +120,31 @@ function PagoMenu({ label, badgeClass, loading, actionLabel, actionIcon, onActio
   );
 }
 
-function PagoBadge({ metodoPago, estadoPago, canToggle, onMarkPaid, onMarkPending, loading }) {
+const IconoClip = () => (
+  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+);
+
+function PagoBadge({ metodoPago, estadoPago, estado, canToggle, onMarkPaid, onMarkPending, onVerComprobante, loading }) {
+  // Link de pago: el alumno adjuntó un comprobante; se revisa y se aprueba desde el modal.
+  if (metodoPago === 'LINK') {
+    const porAprobar = estado === 'PENDIENTE';
+    const cls = porAprobar
+      ? 'bg-[#B98527]/10 text-[#B98527] border-[#B98527]/30 hover:bg-[#B98527]/20'
+      : estadoPago === 'PAGADO'
+        ? 'bg-[#10B981]/10 text-[#10B981] border-[#10B981]/20 hover:bg-[#10B981]/20'
+        : 'bg-surface-200 text-ink-muted border-border hover:bg-surface-200/70';
+    return (
+      <button
+        type="button"
+        onClick={onVerComprobante}
+        title="Ver el comprobante que adjuntó el alumno"
+        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border transition-colors whitespace-nowrap ${cls}`}
+      >
+        <IconoClip />
+        {porAprobar ? 'Revisar comprobante' : estadoPago === 'PAGADO' ? 'Link · Pagado' : 'Link de pago'}
+      </button>
+    );
+  }
   if (metodoPago === 'MERCADO_PAGO') {
     return (
       <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-600 whitespace-nowrap">
@@ -269,32 +308,153 @@ function BlockModal({ email, isBloqueado, onConfirm, onClose }) {
   );
 }
 
-function CancelModal({ reserva, workshopNombre, onConfirm, onClose }) {
+function CancelModal({ reserva, filas, workshopNombre, onConfirm, onClose }) {
+  const [enviando, setEnviando] = useState(false);
+  const varias = filas.length > 1;
+  async function confirmar() {
+    setEnviando(true);
+    try { await onConfirm(); } finally { setEnviando(false); }
+  }
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <div className="absolute inset-0 bg-black/50" onClick={onClose} />
       <div className="relative bg-surface-100 border border-border rounded-2xl p-6 w-full max-w-sm shadow-xl">
-        <h3 className="font-display text-lg text-ink mb-1">¿Cancelar reserva?</h3>
+        <h3 className="font-display text-lg text-ink mb-1">{varias ? '¿Cancelar la reserva completa?' : '¿Cancelar reserva?'}</h3>
         <p className="text-sm text-ink-muted mb-1">
           <span className="font-medium text-ink">{reserva.nombre}</span> — {workshopNombre}
         </p>
+        {varias && (
+          <p className="text-xs text-ink-muted mb-1">Participantes: {filas.map(f => f.nombre).join(', ')}</p>
+        )}
         <p className="text-sm text-ink-muted mb-6">
-          Esta acción cancelará la inscripción y restaurará el cupo en el taller.
+          {varias
+            ? `Se cancelan los ${filas.length} cupos de esta reserva y vuelven a estar disponibles en el taller.`
+            : 'Esta acción cancelará la inscripción y restaurará el cupo en el taller.'}
         </p>
         <div className="flex gap-3">
           <button
             onClick={onClose}
-            className="flex-1 px-4 py-2 border border-border rounded-lg text-sm text-ink hover:bg-surface-200 transition-colors"
+            disabled={enviando}
+            className="flex-1 px-4 py-2 border border-border rounded-lg text-sm text-ink hover:bg-surface-200 transition-colors disabled:opacity-40"
           >
             Volver
           </button>
           <button
-            onClick={onConfirm}
-            className="flex-1 px-4 py-2 bg-danger rounded-lg text-sm font-medium text-white hover:opacity-90 transition-opacity"
+            onClick={confirmar}
+            disabled={enviando}
+            className="flex-1 px-4 py-2 bg-danger rounded-lg text-sm font-medium text-white hover:opacity-90 transition-opacity disabled:opacity-50"
           >
-            Cancelar reserva
+            {enviando ? 'Cancelando…' : varias ? `Cancelar ${filas.length} cupos` : 'Cancelar reserva'}
           </button>
         </div>
+      </div>
+    </div>
+  );
+}
+
+function esPdf(url) {
+  try { return decodeURIComponent(String(url).split('?')[0]).toLowerCase().endsWith('.pdf'); } catch { return false; }
+}
+
+// Comprobante de una reserva con link de pago. Aprobar confirma todas las
+// reservas del mismo comprobante; rechazar las cancela y libera los cupos.
+function ComprobanteModal({ reserva, grupo, workshopNombre, onResolver, onClose }) {
+  const [confirmarRechazo, setConfirmarRechazo] = useState(false);
+  const [enviando, setEnviando] = useState(null);
+  const [error, setError] = useState('');
+  const [imgCaida, setImgCaida] = useState(false);
+  const porAprobar = reserva.estado === 'PENDIENTE';
+  const url = reserva.comprobanteUrl;
+  const pdf = url && esPdf(url);
+
+  async function resolver(accion) {
+    setEnviando(accion);
+    setError('');
+    try {
+      await onResolver(reserva, accion);
+    } catch (err) {
+      setError(err?.message || 'No se pudo completar la acción. Intentá de nuevo.');
+      setEnviando(null);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-black/50" onClick={enviando ? undefined : onClose} />
+      <div className="relative bg-surface-100 border border-border rounded-2xl w-full max-w-lg shadow-xl max-h-[92vh] flex flex-col">
+        <div className="px-6 pt-5 pb-3 border-b border-border flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h3 className="font-display text-lg text-ink">Comprobante de pago</h3>
+            <p className="text-xs text-ink-muted truncate">{workshopNombre} · {reserva.linkPagoNombre || 'Link de pago'}</p>
+          </div>
+          <button type="button" onClick={onClose} disabled={!!enviando} className="text-ink-muted hover:text-ink p-1 disabled:opacity-40" aria-label="Cerrar">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+
+        <div className="px-6 py-4 overflow-y-auto">
+          {!url ? (
+            <p className="text-sm text-ink-muted">Esta reserva no tiene comprobante adjunto.</p>
+          ) : pdf ? (
+            <div className="rounded-xl border border-border bg-surface-0 p-4 flex items-center gap-3">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="text-ink-muted shrink-0"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium text-ink">Comprobante en PDF</p>
+                <p className="text-xs text-ink-muted">Se abre en una pestaña nueva. Se guarda 6 meses.</p>
+              </div>
+              <a href={url} target="_blank" rel="noopener noreferrer" className="px-3 py-1.5 rounded-lg border border-border text-xs font-medium text-ink hover:bg-surface-200 whitespace-nowrap">Abrir PDF</a>
+            </div>
+          ) : imgCaida ? (
+            <p className="text-sm text-ink-muted">
+              El comprobante ya no está disponible: los comprobantes se guardan 6 meses y después se eliminan automáticamente.
+            </p>
+          ) : (
+            <a href={url} target="_blank" rel="noopener noreferrer" title="Abrir en tamaño completo" className="block">
+              <img src={url} alt="Comprobante de pago" onError={() => setImgCaida(true)} className="w-full max-h-[52vh] object-contain rounded-xl border border-border bg-surface-0" />
+            </a>
+          )}
+
+          <div className="mt-4 text-xs text-ink-muted space-y-0.5">
+            <p><span className="text-ink font-medium">Reservó:</span> {reserva.titular || reserva.nombre} · {reserva.email}</p>
+            {reserva.telefono && <p><span className="text-ink font-medium">Teléfono:</span> <span className="font-mono">{reserva.telefono}</span></p>}
+            <p>
+              <span className="text-ink font-medium">{grupo.length > 1 ? `${grupo.length} cupos:` : 'Participante:'}</span>{' '}
+              {grupo.map(g => g.nombre).join(', ')}
+            </p>
+            <p>
+              <span className="text-ink font-medium">Estado:</span>{' '}
+              {porAprobar ? 'Por aprobar' : reserva.estado === 'CANCELADA' ? 'Cancelada' : 'Pago aprobado'}
+            </p>
+          </div>
+
+          {error && <p className="mt-3 text-xs text-danger bg-danger/5 border border-danger/20 rounded-lg px-3 py-2">{error}</p>}
+
+          {porAprobar && confirmarRechazo && (
+            <div className="mt-4 p-3 rounded-xl border border-danger/30 bg-danger/5">
+              <p className="text-sm font-medium text-ink mb-1">¿Rechazar el pago?</p>
+              <p className="text-xs text-ink-muted mb-3">
+                Se {grupo.length > 1 ? `cancelan las ${grupo.length} reservas` : 'cancela la reserva'} de este comprobante y se libera{grupo.length > 1 ? 'n los cupos' : ' el cupo'}. Al alumno le llega un aviso.
+              </p>
+              <div className="flex gap-2">
+                <button type="button" onClick={() => setConfirmarRechazo(false)} disabled={!!enviando} className="flex-1 px-3 py-2 border border-border rounded-lg text-xs text-ink hover:bg-surface-200 disabled:opacity-40">Volver</button>
+                <button type="button" onClick={() => resolver('rechazar')} disabled={!!enviando} className="flex-1 px-3 py-2 bg-danger rounded-lg text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50">
+                  {enviando === 'rechazar' ? 'Rechazando…' : 'Rechazar pago'}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {porAprobar && !confirmarRechazo && (
+          <div className="px-6 py-4 border-t border-border flex gap-3">
+            <button type="button" onClick={() => setConfirmarRechazo(true)} disabled={!!enviando} className="flex-1 px-4 py-2 border border-danger/40 text-danger rounded-xl text-sm font-medium hover:bg-danger/5 disabled:opacity-40">
+              Rechazar
+            </button>
+            <button type="button" onClick={() => resolver('aprobar')} disabled={!!enviando} className="flex-1 px-4 py-2 bg-[#10B981] text-white rounded-xl text-sm font-semibold hover:opacity-90 disabled:opacity-50">
+              {enviando === 'aprobar' ? 'Aprobando…' : grupo.length > 1 ? `Aprobar pago (${grupo.length} cupos)` : 'Aprobar pago'}
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -315,8 +475,10 @@ export default function Reservas() {
   const [blockTarget,    setBlockTarget]   = useState(null);
   const [blockingEmail,  setBlockingEmail] = useState(null);
   const [bloqueados,     setBloqueados]    = useState([]);
+  const [comprobanteDe,  setComprobanteDe] = useState(null);
 
   const espacioId = activeEspacio?.id;
+  const puedeExportar = usePlanCapability(activeEspacio, 'exportarCsv');
   const wsQuery = useRealtimeQuery(listMyWorkshopsRef, { espacioId }, !!espacioId);
   const rvQuery = useRealtimeQuery(listReservasByEspacioRef, { espacioId }, !!espacioId);
 
@@ -346,6 +508,8 @@ export default function Reservas() {
   // Los perfiles no son públicos: el servidor devuelve solo las fotos de quienes
   // reservaron en este espacio. Se vuelve a pedir solo si aparece un alumno nuevo.
   const [fotos, setFotos] = useState({});
+  // Nombre y apellido por separado del perfil de cada alumno (para el CSV).
+  const [perfiles, setPerfiles] = useState({});
   useEffect(() => {
     if (!espacioId) return;
     const faltan = [...new Set(reservas.map(r => r.usuarioUid).filter(Boolean))].filter(uid => !(uid in fotos));
@@ -355,6 +519,7 @@ export default function Reservas() {
       .then(({ data }) => {
         if (cancelled) return;
         const recibidas = data?.fotos ?? {};
+        setPerfiles(prev => ({ ...prev, ...(data?.nombres ?? {}) }));
         setFotos(prev => ({ ...prev, ...Object.fromEntries(faltan.map(uid => [uid, ''])), ...recibidas }));
       })
       .catch(() => { if (!cancelled) setFotos(prev => ({ ...prev, ...Object.fromEntries(faltan.map(uid => [uid, ''])) })); });
@@ -371,23 +536,29 @@ export default function Reservas() {
     [workshops],
   );
 
+  // Una reserva = todas las filas (participantes) que hizo el alumno de una vez.
+  const grupos = useMemo(() => agruparReservas(reservas), [reservas]);
+
   const filtered = useMemo(() => {
-    let list = reservas;
-    if (filterWs) list = list.filter(r => r.workshopId === filterWs);
-    if (filterEstado) list = list.filter(r => r.estado === filterEstado);
+    let list = grupos;
+    if (filterWs) list = list.filter(g => g.primera.workshopId === filterWs);
+    if (filterEstado) list = list.filter(g => g.estado === filterEstado);
     if (filterPago) {
-      list = list.filter(r => {
-        if (filterPago === 'MERCADO_PAGO') return r.metodoPago === 'MERCADO_PAGO';
-        if (filterPago === 'EFECTIVO_PAGADO') return r.metodoPago !== 'MERCADO_PAGO' && r.estadoPago === 'PAGADO';
-        if (filterPago === 'EFECTIVO_PENDIENTE') return r.metodoPago !== 'MERCADO_PAGO' && r.estadoPago !== 'PAGADO';
+      list = list.filter(g => {
+        const efectivo = g.metodoPago !== 'MERCADO_PAGO' && g.metodoPago !== 'LINK';
+        if (filterPago === 'MERCADO_PAGO') return g.metodoPago === 'MERCADO_PAGO';
+        if (filterPago === 'LINK_POR_APROBAR') return g.metodoPago === 'LINK' && g.estado === 'PENDIENTE';
+        if (filterPago === 'LINK') return g.metodoPago === 'LINK';
+        if (filterPago === 'EFECTIVO_PAGADO') return efectivo && g.estadoPago === 'PAGADO';
+        if (filterPago === 'EFECTIVO_PENDIENTE') return efectivo && g.estadoPago !== 'PAGADO';
         return true;
       });
     }
     if (filterFecha) {
       const now = new Date();
       const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      list = list.filter(r => {
-        const d = new Date(r.fechaReserva);
+      list = list.filter(g => {
+        const d = new Date(g.fechaReserva);
         if (filterFecha === 'hoy') return d >= startOfDay;
         if (filterFecha === '7dias') return d >= new Date(startOfDay - 7 * 86400000);
         if (filterFecha === '30dias') return d >= new Date(startOfDay - 30 * 86400000);
@@ -398,53 +569,79 @@ export default function Reservas() {
     }
     if (search) {
       const q = search.toLowerCase();
-      list = list.filter(r =>
-        r.nombre?.toLowerCase().includes(q) || r.email?.toLowerCase().includes(q),
-      );
+      list = list.filter(g => g.filas.some(r =>
+        r.nombre?.toLowerCase().includes(q) || r.titular?.toLowerCase().includes(q) || r.email?.toLowerCase().includes(q),
+      ));
     }
     return [...list].sort((a, b) => new Date(b.fechaReserva) - new Date(a.fechaReserva));
-  }, [reservas, filterWs, filterEstado, filterPago, filterFecha, search]);
+  }, [grupos, filterWs, filterEstado, filterPago, filterFecha, search]);
 
   const activeFilterCount = [filterWs, filterEstado, filterPago, filterFecha].filter(Boolean).length;
 
+  // Contadores por reserva (no por participante).
   const stats = useMemo(() => ({
-    total:       reservas.length,
-    confirmadas: reservas.filter(r => r.estado === 'CONFIRMADA').length,
-    canceladas:  reservas.filter(r => r.estado === 'CANCELADA').length,
-    efectivoPendiente: reservas.filter(
-      r => r.estado !== 'CANCELADA' && r.metodoPago !== 'MERCADO_PAGO' && r.estadoPago !== 'PAGADO'
+    total:       grupos.length,
+    confirmadas: grupos.filter(g => g.estado === 'CONFIRMADA').length,
+    canceladas:  grupos.filter(g => g.estado === 'CANCELADA').length,
+    efectivoPendiente: grupos.filter(
+      g => g.estado !== 'CANCELADA' && g.metodoPago !== 'MERCADO_PAGO' && g.metodoPago !== 'LINK' && g.estadoPago !== 'PAGADO'
     ).length,
-  }), [reservas]);
+    linkPorAprobar: grupos.filter(g => g.metodoPago === 'LINK' && g.estado === 'PENDIENTE').length,
+  }), [grupos]);
 
-  async function handleMarkPaid(id) {
-    setMarkingPaid(id);
+  function exportar() {
+    if (!puedeExportar || filtered.length === 0) return;
+    const hoy = new Date().toISOString().slice(0, 10);
+    const slug = (activeEspacio?.slug || activeEspacio?.nombre || 'espacio')
+      .normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase();
+    // El CSV sigue con una fila por participante.
+    descargarCsv(reservasACsv(filtered.flatMap(g => g.filas), wsMap, perfiles), `reservas-${slug}-${hoy}.csv`);
+  }
+
+  // Marcar pago: se aplica a todos los cupos activos de la reserva.
+  async function handleMarkPaid(g) {
+    setMarkingPaid(g.key);
     try {
-      await api.reservas.markPaid(id);
+      const ids = g.activas.filter(r => r.estadoPago !== 'PAGADO').map(r => r.id);
+      for (const id of ids) await api.reservas.markPaid(id);
       setReservas(prev =>
-        prev.map(r => r.id === id ? { ...r, estadoPago: 'PAGADO', estado: 'CONFIRMADA' } : r),
+        prev.map(r => ids.includes(r.id) ? { ...r, estadoPago: 'PAGADO', estado: 'CONFIRMADA' } : r),
       );
     } finally {
       setMarkingPaid(null);
     }
   }
 
-  async function handleMarkUnpaid(id) {
-    setMarkingPaid(id);
+  async function handleMarkUnpaid(g) {
+    setMarkingPaid(g.key);
     try {
-      await api.reservas.markUnpaid(id);
+      const ids = g.activas.filter(r => r.estadoPago === 'PAGADO').map(r => r.id);
+      for (const id of ids) await api.reservas.markUnpaid(id);
       setReservas(prev =>
-        prev.map(r => r.id === id ? { ...r, estadoPago: 'PENDIENTE', estado: 'PENDIENTE' } : r),
+        prev.map(r => ids.includes(r.id) ? { ...r, estadoPago: 'PENDIENTE', estado: 'PENDIENTE' } : r),
       );
     } finally {
       setMarkingPaid(null);
     }
   }
 
+  async function handleResolverLink(reserva, accion) {
+    const { data } = await httpsCallable(functions, 'resolverPagoLink')({ reservaId: reserva.id, accion });
+    const grupo = reserva.pagoExternoId;
+    setReservas(prev => prev.map(r => (grupo ? r.pagoExternoId === grupo : r.id === reserva.id) && r.estado === 'PENDIENTE'
+      ? (accion === 'aprobar' ? { ...r, estado: 'CONFIRMADA', estadoPago: 'PAGADO' } : { ...r, estado: 'CANCELADA', canceladaPor: 'TENANT' })
+      : r));
+    setComprobanteDe(null);
+    return data;
+  }
+
+  // Cancela la reserva completa (todos sus cupos activos) o un solo participante.
   async function handleCancel() {
     if (!cancelTarget) return;
-    await api.reservas.cancel(cancelTarget.id, cancelTarget.workshopId);
+    const ids = cancelTarget.filas.map(f => f.id);
+    for (const id of ids) await api.reservas.cancel(id, cancelTarget.workshopId);
     setReservas(prev =>
-      prev.map(r => r.id === cancelTarget.id ? { ...r, estado: 'CANCELADA' } : r),
+      prev.map(r => ids.includes(r.id) ? { ...r, estado: 'CANCELADA', canceladaPor: 'TENANT' } : r),
     );
     setCancelTarget(null);
   }
@@ -473,7 +670,11 @@ export default function Reservas() {
     }
   }
 
-  const cancelReserva = cancelTarget ? reservas.find(r => r.id === cancelTarget.id) : null;
+  const cancelReserva = cancelTarget ? { nombre: cancelTarget.nombre } : null;
+  const comprobanteReserva = comprobanteDe ? reservas.find(r => r.id === comprobanteDe) : null;
+  const comprobanteGrupo = comprobanteReserva
+    ? reservas.filter(r => comprobanteReserva.pagoExternoId ? r.pagoExternoId === comprobanteReserva.pagoExternoId : r.id === comprobanteReserva.id)
+    : [];
   const cancelWsNombre = cancelTarget ? (wsMap[cancelTarget.workshopId]?.nombre ?? '—') : '';
 
   if (loading) {
@@ -492,6 +693,26 @@ export default function Reservas() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <h1 className="font-display text-2xl text-ink">Reservas</h1>
+        <button
+          type="button"
+          onClick={exportar}
+          disabled={!puedeExportar || filtered.length === 0}
+          title={puedeExportar === false
+            ? 'Tu plan no incluye la exportación. Podés cambiar de plan en Configuración.'
+            : filtered.length === 0 ? 'No hay reservas para exportar' : 'Descargar las reservas que se ven en la tabla, en formato CSV'}
+          className="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg border border-border text-ink bg-surface-0 hover:bg-surface-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          Exportar CSV
+          {puedeExportar === false && (
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect x="5" y="11" width="14" height="9" rx="2" stroke="currentColor" strokeWidth="1.8" />
+              <path d="M8 11V8a4 4 0 018 0v3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            </svg>
+          )}
+        </button>
       </div>
 
       {/* Stats */}
@@ -501,6 +722,24 @@ export default function Reservas() {
         <StatCard label="Canceladas"         value={stats.canceladas}         accent="red"    />
         <StatCard label="Efectivo pendiente" value={stats.efectivoPendiente}  accent={stats.efectivoPendiente > 0 ? 'amber' : undefined} />
       </div>
+
+      {stats.linkPorAprobar > 0 && (
+        <div className="mb-5 flex items-center gap-3 px-4 py-3 rounded-xl border border-[#B98527]/30 bg-[#B98527]/5">
+          <span className="text-[#B98527] shrink-0"><IconoClip /></span>
+          <p className="text-sm text-ink flex-1">
+            {stats.linkPorAprobar === 1
+              ? 'Tenés 1 reserva con link de pago por aprobar. Revisá el comprobante y aprobá o rechazá el pago.'
+              : `Tenés ${stats.linkPorAprobar} reservas con link de pago por aprobar. Revisá los comprobantes y aprobá o rechazá cada pago.`}
+          </p>
+          <button
+            type="button"
+            onClick={() => setFilterPago('LINK_POR_APROBAR')}
+            className="text-xs font-semibold text-[#B98527] hover:underline whitespace-nowrap"
+          >
+            Ver solo esas
+          </button>
+        </div>
+      )}
 
       {/* Search + active filters */}
       <div className="flex items-center gap-3 mb-5">
@@ -569,6 +808,7 @@ export default function Reservas() {
                     onSelect={setFilterEstado}
                     options={[
                       { value: 'CONFIRMADA', label: 'Confirmada', badge: <span className="w-2 h-2 rounded-full bg-[#10B981] inline-block" /> },
+                      { value: 'PENDIENTE', label: 'Pendiente / por aprobar', badge: <span className="w-2 h-2 rounded-full bg-[#B98527] inline-block" /> },
                       { value: 'CANCELADA', label: 'Cancelada', badge: <span className="w-2 h-2 rounded-full bg-danger inline-block" /> },
                     ]}
                   />
@@ -580,6 +820,8 @@ export default function Reservas() {
                     onSelect={setFilterPago}
                     options={[
                       { value: 'MERCADO_PAGO', label: 'Mercado Pago', badge: <span className="w-2 h-2 rounded-full bg-blue-500 inline-block" /> },
+                      { value: 'LINK_POR_APROBAR', label: 'Link · Por aprobar', badge: <span className="w-2 h-2 rounded-full bg-[#B98527] inline-block" /> },
+                      { value: 'LINK', label: 'Link de pago · Todos', badge: <span className="w-2 h-2 rounded-full bg-ink-muted inline-block" /> },
                       { value: 'EFECTIVO_PAGADO', label: 'Efectivo · Pagado', badge: <span className="w-2 h-2 rounded-full bg-[#10B981] inline-block" /> },
                       { value: 'EFECTIVO_PENDIENTE', label: 'Efectivo · Pendiente', badge: <span className="w-2 h-2 rounded-full bg-[#B98527] inline-block" /> },
                     ]}
@@ -589,13 +831,20 @@ export default function Reservas() {
               </tr>
             </thead>
             <tbody className="divide-y divide-border/50">
-              {filtered.map((r) => {
+              {filtered.map((g) => {
+                const r = g.primera;
                 const ws = wsMap[r.workshopId];
-                const code = (r.grupoId || r.id).slice(-8).toUpperCase();
+                const code = (g.metodoPago === 'LINK' || g.metodoPago === 'MERCADO_PAGO') && r.pagoExternoId
+                  ? String(r.pagoExternoId).replace(/^lk_/, '').slice(-8).toUpperCase()
+                  : r.id.slice(-8).toUpperCase();
+                const varios = g.cupos > 1;
+                // Quién reservó: el titular de la cuenta (o el único participante).
+                const titular = varios ? (r.titular || r.nombre) : r.nombre;
+                const mostrarFoto = fotos[r.usuarioUid] && (varios || !(r.titular && r.titular !== r.nombre));
                 return (
                   <tr
-                    key={r.id}
-                    className="hover:bg-surface-200/40 transition-colors group"
+                    key={g.key}
+                    className="hover:bg-surface-200/40 transition-colors group align-top"
                   >
                     <td className="pl-5 pr-3 py-3.5">
                       <span className="font-mono text-xs text-primary/80 bg-primary/5 border border-primary/10 rounded-md px-2 py-1">
@@ -604,7 +853,7 @@ export default function Reservas() {
                     </td>
                     <td className="px-3 py-3.5">
                       <div className="flex items-start gap-2">
-                        {fotos[r.usuarioUid] && !(r.titular && r.titular !== r.nombre) ? (
+                        {mostrarFoto ? (
                           <img
                             src={fotos[r.usuarioUid]}
                             alt=""
@@ -613,17 +862,49 @@ export default function Reservas() {
                           />
                         ) : (
                           <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0 mt-0.5">
-                            <span className="text-xs font-semibold text-primary">{(r.nombre || '?')[0].toUpperCase()}</span>
+                            <span className="text-xs font-semibold text-primary">{(titular || '?')[0].toUpperCase()}</span>
                           </div>
                         )}
                         <div className="min-w-0">
-                          <p className="font-medium text-ink text-[13px] leading-tight truncate">{r.nombre}</p>
-                          {r.titular && r.titular !== r.nombre && (
+                          <p className="font-medium text-ink text-[13px] leading-tight truncate">
+                            {titular}
+                            {varios && (
+                              <span className="ml-1.5 align-middle font-mono text-[10px] font-medium text-primary bg-primary/10 rounded px-1.5 py-0.5">
+                                {g.cupos} cupos
+                              </span>
+                            )}
+                          </p>
+                          {!varios && r.titular && r.titular !== r.nombre && (
                             <p className="text-[11px] text-ink-muted truncate">Reservó: {r.titular}</p>
                           )}
                           <p className="text-[11px] text-ink-muted truncate">{r.email}</p>
                           {r.telefono && (
                             <p className="text-[11px] text-ink-muted font-mono">{r.telefono}</p>
+                          )}
+                          {varios && (
+                            <ul className="mt-1.5 space-y-0.5">
+                              {g.filas.map(f => {
+                                const cancelada = f.estado === 'CANCELADA';
+                                return (
+                                  <li key={f.id} className="flex items-center gap-1.5 text-[12px]">
+                                    <span className="w-1 h-1 rounded-full bg-ink-muted/60 shrink-0" />
+                                    <span className={cancelada ? 'line-through text-ink-muted' : 'text-ink'}>{f.nombre}</span>
+                                    {cancelada && <span className="text-[10px] text-danger">cancelado</span>}
+                                    {!cancelada && g.cuposActivos > 1 && (
+                                      <button
+                                        type="button"
+                                        onClick={() => setCancelTarget({ filas: [f], nombre: f.nombre, workshopId: r.workshopId })}
+                                        title={`Cancelar solo a ${f.nombre}`}
+                                        aria-label={`Cancelar solo a ${f.nombre}`}
+                                        className="opacity-0 group-hover:opacity-100 focus:opacity-100 text-ink-muted hover:text-danger transition-opacity p-0.5"
+                                      >
+                                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                                      </button>
+                                    )}
+                                  </li>
+                                );
+                              })}
+                            </ul>
                           )}
                         </div>
                         {bloqueados.includes(r.email?.toLowerCase()) && (
@@ -640,7 +921,7 @@ export default function Reservas() {
                       )}
                     </td>
                     <td className="px-3 py-3.5 whitespace-nowrap">
-                      {(() => { const { date, time } = formatDate(r.fechaReserva); return (
+                      {(() => { const { date, time } = formatDate(g.fechaReserva); return (
                         <>
                           <p className="text-[13px] text-ink">{date}</p>
                           {time && <p className="text-[11px] text-ink-muted">{time}</p>}
@@ -648,23 +929,25 @@ export default function Reservas() {
                       ); })()}
                     </td>
                     <td className="px-3 py-3.5">
-                      <StateBadge estado={r.estado} canceladaPor={r.canceladaPor} />
+                      <StateBadge estado={g.estado} canceladaPor={g.canceladaPor} metodoPago={g.metodoPago} />
                     </td>
                     <td className="px-3 py-3.5">
                       <PagoBadge
-                        metodoPago={r.metodoPago}
-                        estadoPago={r.estadoPago}
-                        canToggle={r.estado !== 'CANCELADA' && r.metodoPago !== 'MERCADO_PAGO'}
-                        onMarkPaid={() => handleMarkPaid(r.id)}
-                        onMarkPending={() => handleMarkUnpaid(r.id)}
-                        loading={markingPaid === r.id}
+                        metodoPago={g.metodoPago}
+                        estadoPago={g.estadoPago}
+                        estado={g.estado}
+                        canToggle={g.estado !== 'CANCELADA' && g.metodoPago !== 'MERCADO_PAGO' && g.metodoPago !== 'LINK'}
+                        onVerComprobante={() => setComprobanteDe(r.id)}
+                        onMarkPaid={() => handleMarkPaid(g)}
+                        onMarkPending={() => handleMarkUnpaid(g)}
+                        loading={markingPaid === g.key}
                       />
                     </td>
                     <td className="pl-1 pr-4 py-3.5">
                       <div className="flex items-center justify-end gap-1.5 opacity-70 group-hover:opacity-100 transition-opacity">
-                        {r.estado !== 'CANCELADA' && (
+                        {g.estado !== 'CANCELADA' && (
                           <button
-                            onClick={() => setCancelTarget({ id: r.id, nombre: r.nombre, workshopId: r.workshopId })}
+                            onClick={() => setCancelTarget({ filas: g.activas, nombre: titular, workshopId: r.workshopId })}
                             className="flex items-center gap-1 text-xs text-ink-muted hover:text-danger hover:bg-danger/5 transition-colors px-2.5 py-1.5 rounded-lg whitespace-nowrap"
                           >
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
@@ -705,9 +988,21 @@ export default function Reservas() {
       {cancelTarget && cancelReserva && (
         <CancelModal
           reserva={cancelReserva}
+          filas={cancelTarget.filas}
           workshopNombre={cancelWsNombre}
           onConfirm={handleCancel}
           onClose={() => setCancelTarget(null)}
+        />
+      )}
+
+      {/* Comprobante de link de pago */}
+      {comprobanteReserva && (
+        <ComprobanteModal
+          reserva={comprobanteReserva}
+          grupo={comprobanteGrupo}
+          workshopNombre={wsMap[comprobanteReserva.workshopId]?.nombre ?? '—'}
+          onResolver={handleResolverLink}
+          onClose={() => setComprobanteDe(null)}
         />
       )}
 

@@ -39,6 +39,8 @@ You can also follow the instructions from the [Data Connect documentation](https
   - [*ListPublicWorkshops*](#listpublicworkshops)
   - [*AdminGetWorkshopParaPago*](#admingetworkshopparapago)
   - [*AdminGetUsuario*](#admingetusuario)
+  - [*AdminGetReservaLink*](#admingetreservalink)
+  - [*AdminListReservasDeGrupo*](#adminlistreservasdegrupo)
   - [*AdminListReservasByPago*](#adminlistreservasbypago)
   - [*AdminGetEspacioOwner*](#admingetespacioowner)
   - [*AdminGetEspacioSuscripcion*](#admingetespaciosuscripcion)
@@ -73,6 +75,9 @@ You can also follow the instructions from the [Data Connect documentation](https
   - [*AdminRecalcularFechasFin*](#adminrecalcularfechasfin)
   - [*CreateReservaConUsuario*](#createreservaconusuario)
   - [*ConfirmarReservasMp*](#confirmarreservasmp)
+  - [*CrearReservasLink*](#crearreservaslink)
+  - [*AprobarReservasLink*](#aprobarreservaslink)
+  - [*RechazarReservasLink*](#rechazarreservaslink)
   - [*CancelarReservasPorPagoMp*](#cancelarreservasporpagomp)
   - [*AdminInsertUsuario*](#admininsertusuario)
   - [*MarkReservaPaid*](#markreservapaid)
@@ -210,9 +215,12 @@ export interface ListReservasByEspacioData {
     estadoPago?: EstadoPago | null;
     fechaReserva: TimestampString;
     comprobanteUrl?: string | null;
+    linkPagoNombre?: string | null;
     pagoExternoId?: string | null;
     createdAt: TimestampString;
     participante?: string | null;
+    participanteApellido?: string | null;
+    telefono?: string | null;
     usuario: {
       uid: string;
       nombre: string;
@@ -221,6 +229,7 @@ export interface ListReservasByEspacioData {
     workshop: {
       id: UUIDString;
       nombre: string;
+      tipo?: TipoWorkshop | null;
       fecha: TimestampString;
       cuposTotales: number;
       cuposDisponibles: number;
@@ -1596,6 +1605,7 @@ export interface ListMyReservasData {
     workshop: {
       id: UUIDString;
       nombre: string;
+      tipo?: TipoWorkshop | null;
       fecha: TimestampString;
       cuposTotales: number;
       cuposDisponibles: number;
@@ -1604,6 +1614,9 @@ export interface ListMyReservasData {
       headerValue?: string | null;
       headerImagePosition?: unknown | null;
       direccionId?: string | null;
+      scheduleData?: unknown | null;
+      duracionHoras?: number | null;
+      duracionMinutos?: number | null;
       espacio: {
         id: UUIDString;
         nombre: string;
@@ -1613,10 +1626,14 @@ export interface ListMyReservasData {
         logoPosition?: unknown | null;
         brandColors?: unknown | null;
         brandFont?: string | null;
+        direcciones?: unknown | null;
         rubro?: {
           id: UUIDString;
           nombre: string;
         } & Rubro_Key;
+        plan?: {
+          nombre: string;
+        };
       } & Espacio_Key;
     } & Workshop_Key;
   } & Reserva_Key)[];
@@ -2340,6 +2357,199 @@ export default function AdminGetUsuarioComponent() {
   // If the Query is successful, you can access the data returned using the `UseQueryResult.data` field.
   if (query.isSuccess) {
     console.log(query.data.usuario);
+  }
+  return <div>Query execution {query.isSuccess ? 'successful' : 'failed'}!</div>;
+}
+```
+
+## AdminGetReservaLink
+You can execute the `AdminGetReservaLink` Query using the following Query hook function, which is defined in [dataconnect-generated/react/index.d.ts](./index.d.ts):
+
+```javascript
+useAdminGetReservaLink(dc: DataConnect, vars: AdminGetReservaLinkVariables, options?: useDataConnectQueryOptions<AdminGetReservaLinkData>): UseDataConnectQueryResult<AdminGetReservaLinkData, AdminGetReservaLinkVariables>;
+```
+You can also pass in a `DataConnect` instance to the Query hook function.
+```javascript
+useAdminGetReservaLink(vars: AdminGetReservaLinkVariables, options?: useDataConnectQueryOptions<AdminGetReservaLinkData>): UseDataConnectQueryResult<AdminGetReservaLinkData, AdminGetReservaLinkVariables>;
+```
+
+### Variables
+The `AdminGetReservaLink` Query requires an argument of type `AdminGetReservaLinkVariables`, which is defined in [dataconnect-generated/index.d.ts](../index.d.ts). It has the following fields:
+
+```javascript
+export interface AdminGetReservaLinkVariables {
+  id: UUIDString;
+}
+```
+### Return Type
+Recall that calling the `AdminGetReservaLink` Query hook function returns a `UseQueryResult` object. This object holds the state of your Query, including whether the Query is loading, has completed, or has succeeded/failed, and any data returned by the Query, among other things.
+
+To check the status of a Query, use the `UseQueryResult.status` field. You can also check for pending / success / error status using the `UseQueryResult.isPending`, `UseQueryResult.isSuccess`, and `UseQueryResult.isError` fields.
+
+To access the data returned by a Query, use the `UseQueryResult.data` field. The data for the `AdminGetReservaLink` Query is of type `AdminGetReservaLinkData`, which is defined in [dataconnect-generated/index.d.ts](../index.d.ts). It has the following fields:
+```javascript
+export interface AdminGetReservaLinkData {
+  reserva?: {
+    id: UUIDString;
+    estado: EstadoReserva;
+    metodoPago?: MetodoPago | null;
+    pagoExternoId?: string | null;
+    comprobanteUrl?: string | null;
+    linkPagoNombre?: string | null;
+    workshop: {
+      id: UUIDString;
+      nombre: string;
+      fecha: TimestampString;
+      espacio: {
+        id: UUIDString;
+        nombre: string;
+        profesional: {
+          uid: string;
+        } & Profesional_Key;
+      } & Espacio_Key;
+    } & Workshop_Key;
+  } & Reserva_Key;
+}
+```
+
+To learn more about the `UseQueryResult` object, see the [TanStack React Query documentation](https://tanstack.com/query/v5/docs/framework/react/reference/useQuery).
+
+### Using `AdminGetReservaLink`'s Query hook function
+
+```javascript
+import { getDataConnect } from 'firebase/data-connect';
+import { connectorConfig, AdminGetReservaLinkVariables } from '@antologico/dataconnect';
+import { useAdminGetReservaLink } from '@antologico/dataconnect/react'
+
+export default function AdminGetReservaLinkComponent() {
+  // The `useAdminGetReservaLink` Query hook requires an argument of type `AdminGetReservaLinkVariables`:
+  const adminGetReservaLinkVars: AdminGetReservaLinkVariables = {
+    id: ..., 
+  };
+
+  // You don't have to do anything to "execute" the Query.
+  // Call the Query hook function to get a `UseQueryResult` object which holds the state of your Query.
+  const query = useAdminGetReservaLink(adminGetReservaLinkVars);
+  // Variables can be defined inline as well.
+  const query = useAdminGetReservaLink({ id: ..., });
+
+  // You can also pass in a `DataConnect` instance to the Query hook function.
+  const dataConnect = getDataConnect(connectorConfig);
+  const query = useAdminGetReservaLink(dataConnect, adminGetReservaLinkVars);
+
+  // You can also pass in a `useDataConnectQueryOptions` object to the Query hook function.
+  const options = { staleTime: 5 * 1000 };
+  const query = useAdminGetReservaLink(adminGetReservaLinkVars, options);
+
+  // You can also pass both a `DataConnect` instance and a `useDataConnectQueryOptions` object.
+  const dataConnect = getDataConnect(connectorConfig);
+  const options = { staleTime: 5 * 1000 };
+  const query = useAdminGetReservaLink(dataConnect, adminGetReservaLinkVars, options);
+
+  // Then, you can render your component dynamically based on the status of the Query.
+  if (query.isPending) {
+    return <div>Loading...</div>;
+  }
+
+  if (query.isError) {
+    return <div>Error: {query.error.message}</div>;
+  }
+
+  // If the Query is successful, you can access the data returned using the `UseQueryResult.data` field.
+  if (query.isSuccess) {
+    console.log(query.data.reserva);
+  }
+  return <div>Query execution {query.isSuccess ? 'successful' : 'failed'}!</div>;
+}
+```
+
+## AdminListReservasDeGrupo
+You can execute the `AdminListReservasDeGrupo` Query using the following Query hook function, which is defined in [dataconnect-generated/react/index.d.ts](./index.d.ts):
+
+```javascript
+useAdminListReservasDeGrupo(dc: DataConnect, vars: AdminListReservasDeGrupoVariables, options?: useDataConnectQueryOptions<AdminListReservasDeGrupoData>): UseDataConnectQueryResult<AdminListReservasDeGrupoData, AdminListReservasDeGrupoVariables>;
+```
+You can also pass in a `DataConnect` instance to the Query hook function.
+```javascript
+useAdminListReservasDeGrupo(vars: AdminListReservasDeGrupoVariables, options?: useDataConnectQueryOptions<AdminListReservasDeGrupoData>): UseDataConnectQueryResult<AdminListReservasDeGrupoData, AdminListReservasDeGrupoVariables>;
+```
+
+### Variables
+The `AdminListReservasDeGrupo` Query requires an argument of type `AdminListReservasDeGrupoVariables`, which is defined in [dataconnect-generated/index.d.ts](../index.d.ts). It has the following fields:
+
+```javascript
+export interface AdminListReservasDeGrupoVariables {
+  grupo: string;
+}
+```
+### Return Type
+Recall that calling the `AdminListReservasDeGrupo` Query hook function returns a `UseQueryResult` object. This object holds the state of your Query, including whether the Query is loading, has completed, or has succeeded/failed, and any data returned by the Query, among other things.
+
+To check the status of a Query, use the `UseQueryResult.status` field. You can also check for pending / success / error status using the `UseQueryResult.isPending`, `UseQueryResult.isSuccess`, and `UseQueryResult.isError` fields.
+
+To access the data returned by a Query, use the `UseQueryResult.data` field. The data for the `AdminListReservasDeGrupo` Query is of type `AdminListReservasDeGrupoData`, which is defined in [dataconnect-generated/index.d.ts](../index.d.ts). It has the following fields:
+```javascript
+export interface AdminListReservasDeGrupoData {
+  reservas: ({
+    id: UUIDString;
+    estado: EstadoReserva;
+    participante?: string | null;
+    participanteApellido?: string | null;
+    usuario: {
+      uid: string;
+      nombre: string;
+      email: string;
+    } & Usuario_Key;
+  } & Reserva_Key)[];
+}
+```
+
+To learn more about the `UseQueryResult` object, see the [TanStack React Query documentation](https://tanstack.com/query/v5/docs/framework/react/reference/useQuery).
+
+### Using `AdminListReservasDeGrupo`'s Query hook function
+
+```javascript
+import { getDataConnect } from 'firebase/data-connect';
+import { connectorConfig, AdminListReservasDeGrupoVariables } from '@antologico/dataconnect';
+import { useAdminListReservasDeGrupo } from '@antologico/dataconnect/react'
+
+export default function AdminListReservasDeGrupoComponent() {
+  // The `useAdminListReservasDeGrupo` Query hook requires an argument of type `AdminListReservasDeGrupoVariables`:
+  const adminListReservasDeGrupoVars: AdminListReservasDeGrupoVariables = {
+    grupo: ..., 
+  };
+
+  // You don't have to do anything to "execute" the Query.
+  // Call the Query hook function to get a `UseQueryResult` object which holds the state of your Query.
+  const query = useAdminListReservasDeGrupo(adminListReservasDeGrupoVars);
+  // Variables can be defined inline as well.
+  const query = useAdminListReservasDeGrupo({ grupo: ..., });
+
+  // You can also pass in a `DataConnect` instance to the Query hook function.
+  const dataConnect = getDataConnect(connectorConfig);
+  const query = useAdminListReservasDeGrupo(dataConnect, adminListReservasDeGrupoVars);
+
+  // You can also pass in a `useDataConnectQueryOptions` object to the Query hook function.
+  const options = { staleTime: 5 * 1000 };
+  const query = useAdminListReservasDeGrupo(adminListReservasDeGrupoVars, options);
+
+  // You can also pass both a `DataConnect` instance and a `useDataConnectQueryOptions` object.
+  const dataConnect = getDataConnect(connectorConfig);
+  const options = { staleTime: 5 * 1000 };
+  const query = useAdminListReservasDeGrupo(dataConnect, adminListReservasDeGrupoVars, options);
+
+  // Then, you can render your component dynamically based on the status of the Query.
+  if (query.isPending) {
+    return <div>Loading...</div>;
+  }
+
+  if (query.isError) {
+    return <div>Error: {query.error.message}</div>;
+  }
+
+  // If the Query is successful, you can access the data returned using the `UseQueryResult.data` field.
+  if (query.isSuccess) {
+    console.log(query.data.reservas);
   }
   return <div>Query execution {query.isSuccess ? 'successful' : 'failed'}!</div>;
 }
@@ -5428,6 +5638,7 @@ export interface CreateReservaConUsuarioVariables {
   pagoExternoId?: string | null;
   cantidad?: number | null;
   titular?: string | null;
+  apellido?: string | null;
 }
 ```
 ### Return Type
@@ -5489,10 +5700,11 @@ export default function CreateReservaConUsuarioComponent() {
     pagoExternoId: ..., // optional
     cantidad: ..., // optional
     titular: ..., // optional
+    apellido: ..., // optional
   };
   mutation.mutate(createReservaConUsuarioVars);
   // Variables can be defined inline as well.
-  mutation.mutate({ nombre: ..., email: ..., workshopId: ..., telefono: ..., estado: ..., metodoPago: ..., estadoPago: ..., pagoExternoId: ..., cantidad: ..., titular: ..., });
+  mutation.mutate({ nombre: ..., email: ..., workshopId: ..., telefono: ..., estado: ..., metodoPago: ..., estadoPago: ..., pagoExternoId: ..., cantidad: ..., titular: ..., apellido: ..., });
 
   // You can also pass in a `useDataConnectMutationOptions` object to `UseMutationResult.mutate()`.
   const options = {
@@ -5540,6 +5752,7 @@ export interface ConfirmarReservasMpVariables {
   pagoExternoId: string;
   telefono?: string | null;
   nombres?: string | null;
+  apellidos?: string | null;
 }
 ```
 ### Return Type
@@ -5595,10 +5808,11 @@ export default function ConfirmarReservasMpComponent() {
     pagoExternoId: ..., 
     telefono: ..., // optional
     nombres: ..., // optional
+    apellidos: ..., // optional
   };
   mutation.mutate(confirmarReservasMpVars);
   // Variables can be defined inline as well.
-  mutation.mutate({ workshopId: ..., cantidad: ..., usuarioUid: ..., pagoExternoId: ..., telefono: ..., nombres: ..., });
+  mutation.mutate({ workshopId: ..., cantidad: ..., usuarioUid: ..., pagoExternoId: ..., telefono: ..., nombres: ..., apellidos: ..., });
 
   // You can also pass in a `useDataConnectMutationOptions` object to `UseMutationResult.mutate()`.
   const options = {
@@ -5618,6 +5832,306 @@ export default function ConfirmarReservasMpComponent() {
   // If the Mutation is successful, you can access the data returned using the `UseMutationResult.data` field.
   if (mutation.isSuccess) {
     console.log(mutation.data.insertadas);
+  }
+  return <div>Mutation execution {mutation.isSuccess ? 'successful' : 'failed'}!</div>;
+}
+```
+
+## CrearReservasLink
+You can execute the `CrearReservasLink` Mutation using the `UseMutationResult` object returned by the following Mutation hook function (which is defined in [dataconnect-generated/react/index.d.ts](./index.d.ts)):
+```javascript
+useCrearReservasLink(options?: useDataConnectMutationOptions<CrearReservasLinkData, FirebaseError, CrearReservasLinkVariables>): UseDataConnectMutationResult<CrearReservasLinkData, CrearReservasLinkVariables>;
+```
+You can also pass in a `DataConnect` instance to the Mutation hook function.
+```javascript
+useCrearReservasLink(dc: DataConnect, options?: useDataConnectMutationOptions<CrearReservasLinkData, FirebaseError, CrearReservasLinkVariables>): UseDataConnectMutationResult<CrearReservasLinkData, CrearReservasLinkVariables>;
+```
+
+### Variables
+The `CrearReservasLink` Mutation requires an argument of type `CrearReservasLinkVariables`, which is defined in [dataconnect-generated/index.d.ts](../index.d.ts). It has the following fields:
+
+```javascript
+export interface CrearReservasLinkVariables {
+  workshopId: UUIDString;
+  cantidad: number;
+  usuarioUid: string;
+  grupo: string;
+  telefono?: string | null;
+  nombres?: string | null;
+  apellidos?: string | null;
+  comprobanteUrl: string;
+  linkNombre?: string | null;
+}
+```
+### Return Type
+Recall that calling the `CrearReservasLink` Mutation hook function returns a `UseMutationResult` object. This object holds the state of your Mutation, including whether the Mutation is loading, has completed, or has succeeded/failed, among other things.
+
+To check the status of a Mutation, use the `UseMutationResult.status` field. You can also check for pending / success / error status using the `UseMutationResult.isPending`, `UseMutationResult.isSuccess`, and `UseMutationResult.isError` fields.
+
+To execute the Mutation, call `UseMutationResult.mutate()`. This function executes the Mutation, but does not return the data from the Mutation.
+
+To access the data returned by a Mutation, use the `UseMutationResult.data` field. The data for the `CrearReservasLink` Mutation is of type `CrearReservasLinkData`, which is defined in [dataconnect-generated/index.d.ts](../index.d.ts). It has the following fields:
+```javascript
+export interface CrearReservasLinkData {
+  insertadas?: number | null;
+}
+```
+
+To learn more about the `UseMutationResult` object, see the [TanStack React Query documentation](https://tanstack.com/query/v5/docs/framework/react/reference/useMutation).
+
+### Using `CrearReservasLink`'s Mutation hook function
+
+```javascript
+import { getDataConnect } from 'firebase/data-connect';
+import { connectorConfig, CrearReservasLinkVariables } from '@antologico/dataconnect';
+import { useCrearReservasLink } from '@antologico/dataconnect/react'
+
+export default function CrearReservasLinkComponent() {
+  // Call the Mutation hook function to get a `UseMutationResult` object which holds the state of your Mutation.
+  const mutation = useCrearReservasLink();
+
+  // You can also pass in a `DataConnect` instance to the Mutation hook function.
+  const dataConnect = getDataConnect(connectorConfig);
+  const mutation = useCrearReservasLink(dataConnect);
+
+  // You can also pass in a `useDataConnectMutationOptions` object to the Mutation hook function.
+  const options = {
+    onSuccess: () => { console.log('Mutation succeeded!'); }
+  };
+  const mutation = useCrearReservasLink(options);
+
+  // You can also pass both a `DataConnect` instance and a `useDataConnectMutationOptions` object.
+  const dataConnect = getDataConnect(connectorConfig);
+  const options = {
+    onSuccess: () => { console.log('Mutation succeeded!'); }
+  };
+  const mutation = useCrearReservasLink(dataConnect, options);
+
+  // After calling the Mutation hook function, you must call `UseMutationResult.mutate()` to execute the Mutation.
+  // The `useCrearReservasLink` Mutation requires an argument of type `CrearReservasLinkVariables`:
+  const crearReservasLinkVars: CrearReservasLinkVariables = {
+    workshopId: ..., 
+    cantidad: ..., 
+    usuarioUid: ..., 
+    grupo: ..., 
+    telefono: ..., // optional
+    nombres: ..., // optional
+    apellidos: ..., // optional
+    comprobanteUrl: ..., 
+    linkNombre: ..., // optional
+  };
+  mutation.mutate(crearReservasLinkVars);
+  // Variables can be defined inline as well.
+  mutation.mutate({ workshopId: ..., cantidad: ..., usuarioUid: ..., grupo: ..., telefono: ..., nombres: ..., apellidos: ..., comprobanteUrl: ..., linkNombre: ..., });
+
+  // You can also pass in a `useDataConnectMutationOptions` object to `UseMutationResult.mutate()`.
+  const options = {
+    onSuccess: () => { console.log('Mutation succeeded!'); }
+  };
+  mutation.mutate(crearReservasLinkVars, options);
+
+  // Then, you can render your component dynamically based on the status of the Mutation.
+  if (mutation.isPending) {
+    return <div>Loading...</div>;
+  }
+
+  if (mutation.isError) {
+    return <div>Error: {mutation.error.message}</div>;
+  }
+
+  // If the Mutation is successful, you can access the data returned using the `UseMutationResult.data` field.
+  if (mutation.isSuccess) {
+    console.log(mutation.data.insertadas);
+  }
+  return <div>Mutation execution {mutation.isSuccess ? 'successful' : 'failed'}!</div>;
+}
+```
+
+## AprobarReservasLink
+You can execute the `AprobarReservasLink` Mutation using the `UseMutationResult` object returned by the following Mutation hook function (which is defined in [dataconnect-generated/react/index.d.ts](./index.d.ts)):
+```javascript
+useAprobarReservasLink(options?: useDataConnectMutationOptions<AprobarReservasLinkData, FirebaseError, AprobarReservasLinkVariables>): UseDataConnectMutationResult<AprobarReservasLinkData, AprobarReservasLinkVariables>;
+```
+You can also pass in a `DataConnect` instance to the Mutation hook function.
+```javascript
+useAprobarReservasLink(dc: DataConnect, options?: useDataConnectMutationOptions<AprobarReservasLinkData, FirebaseError, AprobarReservasLinkVariables>): UseDataConnectMutationResult<AprobarReservasLinkData, AprobarReservasLinkVariables>;
+```
+
+### Variables
+The `AprobarReservasLink` Mutation requires an argument of type `AprobarReservasLinkVariables`, which is defined in [dataconnect-generated/index.d.ts](../index.d.ts). It has the following fields:
+
+```javascript
+export interface AprobarReservasLinkVariables {
+  grupo: string;
+}
+```
+### Return Type
+Recall that calling the `AprobarReservasLink` Mutation hook function returns a `UseMutationResult` object. This object holds the state of your Mutation, including whether the Mutation is loading, has completed, or has succeeded/failed, among other things.
+
+To check the status of a Mutation, use the `UseMutationResult.status` field. You can also check for pending / success / error status using the `UseMutationResult.isPending`, `UseMutationResult.isSuccess`, and `UseMutationResult.isError` fields.
+
+To execute the Mutation, call `UseMutationResult.mutate()`. This function executes the Mutation, but does not return the data from the Mutation.
+
+To access the data returned by a Mutation, use the `UseMutationResult.data` field. The data for the `AprobarReservasLink` Mutation is of type `AprobarReservasLinkData`, which is defined in [dataconnect-generated/index.d.ts](../index.d.ts). It has the following fields:
+```javascript
+export interface AprobarReservasLinkData {
+  aprobadas?: number | null;
+}
+```
+
+To learn more about the `UseMutationResult` object, see the [TanStack React Query documentation](https://tanstack.com/query/v5/docs/framework/react/reference/useMutation).
+
+### Using `AprobarReservasLink`'s Mutation hook function
+
+```javascript
+import { getDataConnect } from 'firebase/data-connect';
+import { connectorConfig, AprobarReservasLinkVariables } from '@antologico/dataconnect';
+import { useAprobarReservasLink } from '@antologico/dataconnect/react'
+
+export default function AprobarReservasLinkComponent() {
+  // Call the Mutation hook function to get a `UseMutationResult` object which holds the state of your Mutation.
+  const mutation = useAprobarReservasLink();
+
+  // You can also pass in a `DataConnect` instance to the Mutation hook function.
+  const dataConnect = getDataConnect(connectorConfig);
+  const mutation = useAprobarReservasLink(dataConnect);
+
+  // You can also pass in a `useDataConnectMutationOptions` object to the Mutation hook function.
+  const options = {
+    onSuccess: () => { console.log('Mutation succeeded!'); }
+  };
+  const mutation = useAprobarReservasLink(options);
+
+  // You can also pass both a `DataConnect` instance and a `useDataConnectMutationOptions` object.
+  const dataConnect = getDataConnect(connectorConfig);
+  const options = {
+    onSuccess: () => { console.log('Mutation succeeded!'); }
+  };
+  const mutation = useAprobarReservasLink(dataConnect, options);
+
+  // After calling the Mutation hook function, you must call `UseMutationResult.mutate()` to execute the Mutation.
+  // The `useAprobarReservasLink` Mutation requires an argument of type `AprobarReservasLinkVariables`:
+  const aprobarReservasLinkVars: AprobarReservasLinkVariables = {
+    grupo: ..., 
+  };
+  mutation.mutate(aprobarReservasLinkVars);
+  // Variables can be defined inline as well.
+  mutation.mutate({ grupo: ..., });
+
+  // You can also pass in a `useDataConnectMutationOptions` object to `UseMutationResult.mutate()`.
+  const options = {
+    onSuccess: () => { console.log('Mutation succeeded!'); }
+  };
+  mutation.mutate(aprobarReservasLinkVars, options);
+
+  // Then, you can render your component dynamically based on the status of the Mutation.
+  if (mutation.isPending) {
+    return <div>Loading...</div>;
+  }
+
+  if (mutation.isError) {
+    return <div>Error: {mutation.error.message}</div>;
+  }
+
+  // If the Mutation is successful, you can access the data returned using the `UseMutationResult.data` field.
+  if (mutation.isSuccess) {
+    console.log(mutation.data.aprobadas);
+  }
+  return <div>Mutation execution {mutation.isSuccess ? 'successful' : 'failed'}!</div>;
+}
+```
+
+## RechazarReservasLink
+You can execute the `RechazarReservasLink` Mutation using the `UseMutationResult` object returned by the following Mutation hook function (which is defined in [dataconnect-generated/react/index.d.ts](./index.d.ts)):
+```javascript
+useRechazarReservasLink(options?: useDataConnectMutationOptions<RechazarReservasLinkData, FirebaseError, RechazarReservasLinkVariables>): UseDataConnectMutationResult<RechazarReservasLinkData, RechazarReservasLinkVariables>;
+```
+You can also pass in a `DataConnect` instance to the Mutation hook function.
+```javascript
+useRechazarReservasLink(dc: DataConnect, options?: useDataConnectMutationOptions<RechazarReservasLinkData, FirebaseError, RechazarReservasLinkVariables>): UseDataConnectMutationResult<RechazarReservasLinkData, RechazarReservasLinkVariables>;
+```
+
+### Variables
+The `RechazarReservasLink` Mutation requires an argument of type `RechazarReservasLinkVariables`, which is defined in [dataconnect-generated/index.d.ts](../index.d.ts). It has the following fields:
+
+```javascript
+export interface RechazarReservasLinkVariables {
+  grupo: string;
+  workshopId: UUIDString;
+}
+```
+### Return Type
+Recall that calling the `RechazarReservasLink` Mutation hook function returns a `UseMutationResult` object. This object holds the state of your Mutation, including whether the Mutation is loading, has completed, or has succeeded/failed, among other things.
+
+To check the status of a Mutation, use the `UseMutationResult.status` field. You can also check for pending / success / error status using the `UseMutationResult.isPending`, `UseMutationResult.isSuccess`, and `UseMutationResult.isError` fields.
+
+To execute the Mutation, call `UseMutationResult.mutate()`. This function executes the Mutation, but does not return the data from the Mutation.
+
+To access the data returned by a Mutation, use the `UseMutationResult.data` field. The data for the `RechazarReservasLink` Mutation is of type `RechazarReservasLinkData`, which is defined in [dataconnect-generated/index.d.ts](../index.d.ts). It has the following fields:
+```javascript
+export interface RechazarReservasLinkData {
+  cupos?: number | null;
+}
+```
+
+To learn more about the `UseMutationResult` object, see the [TanStack React Query documentation](https://tanstack.com/query/v5/docs/framework/react/reference/useMutation).
+
+### Using `RechazarReservasLink`'s Mutation hook function
+
+```javascript
+import { getDataConnect } from 'firebase/data-connect';
+import { connectorConfig, RechazarReservasLinkVariables } from '@antologico/dataconnect';
+import { useRechazarReservasLink } from '@antologico/dataconnect/react'
+
+export default function RechazarReservasLinkComponent() {
+  // Call the Mutation hook function to get a `UseMutationResult` object which holds the state of your Mutation.
+  const mutation = useRechazarReservasLink();
+
+  // You can also pass in a `DataConnect` instance to the Mutation hook function.
+  const dataConnect = getDataConnect(connectorConfig);
+  const mutation = useRechazarReservasLink(dataConnect);
+
+  // You can also pass in a `useDataConnectMutationOptions` object to the Mutation hook function.
+  const options = {
+    onSuccess: () => { console.log('Mutation succeeded!'); }
+  };
+  const mutation = useRechazarReservasLink(options);
+
+  // You can also pass both a `DataConnect` instance and a `useDataConnectMutationOptions` object.
+  const dataConnect = getDataConnect(connectorConfig);
+  const options = {
+    onSuccess: () => { console.log('Mutation succeeded!'); }
+  };
+  const mutation = useRechazarReservasLink(dataConnect, options);
+
+  // After calling the Mutation hook function, you must call `UseMutationResult.mutate()` to execute the Mutation.
+  // The `useRechazarReservasLink` Mutation requires an argument of type `RechazarReservasLinkVariables`:
+  const rechazarReservasLinkVars: RechazarReservasLinkVariables = {
+    grupo: ..., 
+    workshopId: ..., 
+  };
+  mutation.mutate(rechazarReservasLinkVars);
+  // Variables can be defined inline as well.
+  mutation.mutate({ grupo: ..., workshopId: ..., });
+
+  // You can also pass in a `useDataConnectMutationOptions` object to `UseMutationResult.mutate()`.
+  const options = {
+    onSuccess: () => { console.log('Mutation succeeded!'); }
+  };
+  mutation.mutate(rechazarReservasLinkVars, options);
+
+  // Then, you can render your component dynamically based on the status of the Mutation.
+  if (mutation.isPending) {
+    return <div>Loading...</div>;
+  }
+
+  if (mutation.isError) {
+    return <div>Error: {mutation.error.message}</div>;
+  }
+
+  // If the Mutation is successful, you can access the data returned using the `UseMutationResult.data` field.
+  if (mutation.isSuccess) {
+    console.log(mutation.data.cupos);
   }
   return <div>Mutation execution {mutation.isSuccess ? 'successful' : 'failed'}!</div>;
 }
@@ -5753,7 +6267,7 @@ To execute the Mutation, call `UseMutationResult.mutate()`. This function execut
 To access the data returned by a Mutation, use the `UseMutationResult.data` field. The data for the `AdminInsertUsuario` Mutation is of type `AdminInsertUsuarioData`, which is defined in [dataconnect-generated/index.d.ts](../index.d.ts). It has the following fields:
 ```javascript
 export interface AdminInsertUsuarioData {
-  usuario_insert: Usuario_Key;
+  _execute?: number | null;
 }
 ```
 
@@ -5815,7 +6329,7 @@ export default function AdminInsertUsuarioComponent() {
 
   // If the Mutation is successful, you can access the data returned using the `UseMutationResult.data` field.
   if (mutation.isSuccess) {
-    console.log(mutation.data.usuario_insert);
+    console.log(mutation.data._execute);
   }
   return <div>Mutation execution {mutation.isSuccess ? 'successful' : 'failed'}!</div>;
 }

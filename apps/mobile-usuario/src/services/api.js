@@ -51,9 +51,9 @@ export const workshops = {
 export const reservas = {
   // Solo efectivo: las reservas pagadas con Mercado Pago las crea el servidor.
   // nombre = participante de esta reserva; titular = quien reserva (perfil).
-  create: async ({ workshopId, nombre, titular, email, telefono }) => {
+  create: async ({ workshopId, nombre, apellido, titular, email, telefono }) => {
     const dc = getDC();
-    const { data } = await createReservaConUsuario(dc, { workshopId, nombre, titular: titular || nombre, email, telefono: telefono || null });
+    const { data } = await createReservaConUsuario(dc, { workshopId, nombre, apellido: apellido || null, titular: titular || nombre, email, telefono: telefono || null });
     return data;
   },
   listMine: async () => {
@@ -75,6 +75,11 @@ function callable(name) {
 export const pagos = {
   crear: async (payload) => (await callable('crearPagoTaller')(payload)).data,
   estado: async (ref) => (await callable('estadoPagoTaller')({ ref })).data,
+  // Reserva con link de pago: adjunta el comprobante y queda pendiente de aprobación.
+  reservarConLink: async (payload) => {
+    const { httpsCallable } = require('firebase/functions');
+    return (await httpsCallable(getFunctions(), 'reservarConLink', { timeout: 120000 })(payload)).data;
+  },
 };
 
 export const planes = {

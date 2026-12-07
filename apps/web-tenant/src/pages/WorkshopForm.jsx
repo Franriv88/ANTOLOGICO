@@ -83,12 +83,13 @@ const MESES     = ['Enero','Febrero','Marzo','Abril','Mayo','Junio',
 // Converts JS getDay() (0=Sun) → Monday-first index (0=Mon)
 const jsDayToIdx = (d) => (d + 6) % 7;
 
-const IS_MULTI = (t) => t === 'TALLER' || t === 'CURSO';
+const IS_MULTI = (t) => t === 'TALLER' || t === 'CURSO' || t === 'EXPERIENCIA';
 
 const TIPO_DESC = {
   WORKSHOP: 'Encuentro intensivo de un día. Los participantes aprenden una habilidad práctica de forma inmersiva.',
   TALLER:   'Varios encuentros progresivos. Práctica profunda y seguimiento a lo largo del tiempo.',
   CLASE:    'Encuentro individual o parte de un ciclo. Sin necesidad de seguimiento grupal.',
+  EXPERIENCIA: 'Encuentro pago para compartir, no para enseñar: cenas privadas, juegos, clubes de lectura.',
   CURSO:    'Formación estructurada en varios encuentros con programa, objetivos y evaluación.',
 };
 
@@ -885,7 +886,7 @@ export default function WorkshopForm() {
               <div data-field="tipo">
                 <label className={LABEL_CLS}>Tipo de encuentro *</label>
                 <div className="grid grid-cols-2 xl:grid-cols-4 gap-2">
-                  {TIPOS.map(t => {
+                  {(form.tipo === 'CURSO' ? [...TIPOS, 'CURSO'] : TIPOS).map(t => {
                     const cfg = TIPO_CONFIG[t];
                     const active = form.tipo === t;
                     return (
@@ -979,14 +980,14 @@ export default function WorkshopForm() {
                   <DescEditor
                     content={form.descripcion}
                     onChange={html => set('descripcion', html)}
-                    placeholder="Describí el taller: qué van a aprender, materiales, etc."
+                    placeholder={form.tipo === 'EXPERIENCIA' ? 'Contá de qué se trata: qué van a compartir, qué incluye, cómo es el encuentro.' : 'Describí el taller: qué van a aprender, materiales, etc.'}
                   />
                 ) : (
                   <textarea
                     value={form.descripcion}
                     onChange={e => set('descripcion', e.target.value)}
                     rows={4}
-                    placeholder="Describí el taller: qué van a aprender, materiales, etc."
+                    placeholder={form.tipo === 'EXPERIENCIA' ? 'Contá de qué se trata: qué van a compartir, qué incluye, cómo es el encuentro.' : 'Describí el taller: qué van a aprender, materiales, etc.'}
                     className={INPUT_CLS + ' resize-none'}
                   />
                 )}

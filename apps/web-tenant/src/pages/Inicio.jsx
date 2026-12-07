@@ -125,6 +125,7 @@ function AuthSheet({ mode, onClose, onSuccess }) {
   const [password,   setPassword]   = useState('');
   const [confirmPwd, setConfirmPwd] = useState('');
   const [nombre,     setNombre]     = useState('');
+  const [apellido,   setApellido]   = useState('');
   const [telefono,   setTelefono]   = useState('');
   const [loading,    setLoading]    = useState(false);
   const [error,      setError]      = useState('');
@@ -157,9 +158,10 @@ function AuthSheet({ mode, onClose, onSuccess }) {
         onSuccess(await loginEmail(email, password));
       } else {
         if (!nombre.trim()) { setError('El nombre es requerido'); setLoading(false); return; }
+        if (!apellido.trim()) { setError('El apellido es requerido'); setLoading(false); return; }
         if (password !== confirmPwd) { setError('Las contraseñas no coinciden'); setLoading(false); return; }
         if (terminos && !aceptoTerminos) { setError('Tenés que aceptar los términos y condiciones'); setLoading(false); return; }
-        onSuccess(await register(email, password, nombre.trim(), telefono.trim(), terminos?.version));
+        onSuccess(await register(email, password, nombre.trim(), telefono.trim(), terminos?.version, apellido.trim()));
       }
       animateClose();
     } catch (e) { setError(authErrorMsg(e.code)); setLoading(false); }
@@ -240,7 +242,10 @@ function AuthSheet({ mode, onClose, onSuccess }) {
               <form onSubmit={handleSubmit} className="flex flex-col gap-3">
                 {mode === 'register' && (
                   <>
-                    <div><label className={LABEL}>Nombre completo *</label><input type="text" value={nombre} onChange={e => setNombre(e.target.value)} placeholder="Tu nombre" className={INPUT} /></div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div><label className={LABEL}>Nombre *</label><input type="text" value={nombre} onChange={e => setNombre(e.target.value)} placeholder="Tu nombre" autoComplete="given-name" className={INPUT} /></div>
+                      <div><label className={LABEL}>Apellido *</label><input type="text" value={apellido} onChange={e => setApellido(e.target.value)} placeholder="Tu apellido" autoComplete="family-name" className={INPUT} /></div>
+                    </div>
                     <div><label className={LABEL}>Teléfono</label><input type="tel" value={telefono} onChange={e => setTelefono(e.target.value)} placeholder="+54 9 11 1234-5678" className={INPUT} /></div>
                   </>
                 )}

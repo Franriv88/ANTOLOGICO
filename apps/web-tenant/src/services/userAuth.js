@@ -20,8 +20,15 @@ import { trackRegistro, trackLogin } from '../lib/analytics.js';
 
 const C_USUARIOS = 'demo_usuarios';
 import { aceptarTerminos } from '../lib/terminos';
+import { olvidarActividad } from '../lib/inactividad.js';
 const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
+
+// El perfil guarda el nombre y el apellido por separado (nombre = nombre de pila,
+// que puede ser compuesto). Los perfiles viejos tienen todo en `nombre`.
+export function nombreCompleto(profile, fallback = '') {
+  return [profile?.nombre, profile?.apellido].filter(Boolean).join(' ').trim() || fallback;
+}
 
 async function saveProfile(uid, data) {
   await setDoc(doc(firestore, C_USUARIOS, uid), data, { merge: true });
@@ -37,7 +44,7 @@ export async function fetchProfile(uid) {
 export async function loginGoogle() {
   const credential = await signInWithPopup(auth, googleProvider);
   const isNewUser = getAdditionalUserInfo(credential)?.isNewUser ?? false;
-  const result = await ensureProfile(credential.user);
+  const result = await ensureProfile(credential.user, getAdditionalUserInfo(credential)?.profile);
   if (isNewUser) trackRegistro({ method: 'google' });
   else trackLogin({ method: 'google' });
   return { ...result, isNewUser };
@@ -48,12 +55,16 @@ export async function checkRedirectResult() {
   return null;
 }
 
-async function ensureProfile(user) {
+// google: perfil de Google (given_name / family_name), para separar nombre y apellido.
+async function ensureProfile(user, google) {
   const existing = await fetchProfile(user.uid);
   const now = new Date().toISOString();
+  const pila = google?.given_name || '';
+  const apellido = google?.family_name || '';
   if (!existing.nombre) {
     await saveProfile(user.uid, {
-      nombre:      user.displayName || '',
+      nombre:      (pila && apellido ? pila : user.displayName) || '',
+      apellido:    pila && apellido ? apellido : '',
       email:       user.email || '',
       telefono:    '',
       authMethod:  'google',
@@ -65,6 +76,11 @@ async function ensureProfile(user) {
     const patch = { lastLoginAt: now };
     if (!existing.createdAt) patch.createdAt = now;
     if (!existing.authMethod) patch.authMethod = 'google';
+    // Perfil viejo con el nombre de Google entero: se separa en nombre y apellido.
+    if (!existing.apellido && pila && apellido && existing.nombre === `${pila} ${apellido}`) {
+      patch.nombre = pila;
+      patch.apellido = apellido;
+    }
     await saveProfile(user.uid, patch);
   }
   return { user, profile: await fetchProfile(user.uid) };
@@ -82,12 +98,13 @@ export async function loginEmail(email, password) {
   return { user, profile: await fetchProfile(user.uid) };
 }
 
-export async function register(email, password, nombre, telefono, terminosVersion) {
+export async function register(email, password, nombre, telefono, terminosVersion, apellido = '') {
   const { user } = await createUserWithEmailAndPassword(auth, email, password);
-  await updateProfile(user, { displayName: nombre });
+  await updateProfile(user, { displayName: [nombre, apellido].filter(Boolean).join(' ') });
   const now = new Date().toISOString();
   const profile = {
     nombre,
+    apellido,
     email,
     telefono,
     authMethod:  'email',
@@ -106,11 +123,14 @@ export async function register(email, password, nombre, telefono, terminosVersio
 
 // Después de vincular Google y contraseña en la misma cuenta (lib/accountLink):
 // completa el perfil con lo que haya escrito en el registro y registra el ingreso.
-export async function completeLinkedLogin(user, { nombre, telefono, terminosVersion } = {}) {
+export async function completeLinkedLogin(user, { nombre, apellido, telefono, terminosVersion } = {}) {
   const existing = await fetchProfile(user.uid);
   const now = new Date().toISOString();
   const patch = { lastLoginAt: now };
-  if (!existing.nombre) patch.nombre = nombre || user.displayName || '';
+  if (!existing.nombre) {
+    patch.nombre = nombre || user.displayName || '';
+    if (nombre && apellido) patch.apellido = apellido;
+  }
   if (!existing.email) patch.email = user.email || '';
   if (!existing.telefono && telefono) patch.telefono = telefono;
   if (!existing.createdAt) patch.createdAt = now;
@@ -127,6 +147,7 @@ export async function sendPasswordReset(email) {
 }
 
 export async function logout() {
+  olvidarActividad();
   await fbSignOut(auth);
 }
 

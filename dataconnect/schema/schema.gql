@@ -6,11 +6,13 @@ enum EstadoProfesional { ACTIVO SUSPENDIDO INACTIVO }
 enum EstadoEspacio     { ACTIVO SUSPENDIDO INACTIVO }
 enum EstadoDominio     { PENDIENTE ACTIVO ERROR }
 enum EstadoWorkshop    { BORRADOR PUBLICADO CANCELADO FINALIZADO }
-enum TipoWorkshop      { WORKSHOP TALLER CLASE CURSO }
+# CURSO ya no se ofrece al crear (lo reemplaza EXPERIENCIA); los existentes se conservan.
+enum TipoWorkshop      { WORKSHOP TALLER CLASE CURSO EXPERIENCIA }
 enum HeaderType        { COLOR IMAGE }
 enum EstadoUsuario     { ACTIVO SUSPENDIDO }
 enum EstadoReserva     { PENDIENTE CONFIRMADA CANCELADA }
-enum MetodoPago        { EFECTIVO MERCADO_PAGO }
+# LINK: link de pago del espacio; el alumno adjunta el comprobante y el tenant aprueba a mano.
+enum MetodoPago        { EFECTIVO MERCADO_PAGO LINK }
 enum EstadoPago        { PENDIENTE PAGADO }
 # Las 24 jurisdicciones de Argentina (mapa del Súper Admin).
 enum Provincia {
@@ -166,7 +168,10 @@ type Reserva @table(name: "reservas", singular: "reserva", plural: "reservas") {
   telefono:       String     @col(dataType: "varchar(50)")
   cantidad:       Int        @default(value: 1)
   participante:   String     @col(dataType: "varchar(200)")  # nombre de quien asiste (reservas de varias personas); null en reservas previas
+  participanteApellido: String @col(dataType: "varchar(120)")  # apellido de quien asiste, por separado (el participante lo incluye al final); null en reservas previas
   comprobanteUrl: String     @col(dataType: "varchar(500)")
+  # Nombre del link de pago que eligió el alumno (solo metodoPago LINK).
+  linkPagoNombre: String     @col(dataType: "varchar(120)")
   pagoExternoId:  String     @col(dataType: "varchar(255)")
   canceladaPor:   String     @col(dataType: "varchar(20)")   # TENANT | PARTICIPANTE (null en cancelaciones previas)
   createdAt:      Timestamp! @default(expr: "request.time")

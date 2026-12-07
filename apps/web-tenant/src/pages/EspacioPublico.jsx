@@ -16,7 +16,9 @@ import { listPublicWorkshopsByEspacioRef } from '../dataconnect-generated';
 import { useTerminos } from '../lib/terminos';
 import { TerminosCheckbox, TerminosGate } from '../components/Terminos';
 import { sanitizeHtml, htmlToText } from '../lib/sanitize';
-import { yaRealizado } from '../lib/talleres';
+import { yaRealizado, encuentros } from '../lib/talleres';
+import { TIPO_CONFIG, tituloDescripcion } from '../lib/tipoWorkshop';
+import { prepararComprobante, ACCEPT_COMPROBANTE, MAX_COMPROBANTE_MB } from '../lib/comprobante';
 
 const MP_WORKER_URL = 'https://antologico-mp.franriv2388.workers.dev';
 // SlotBadge no se usa aquí — reemplazado por PublicSlotBadge con fondo sólido
@@ -49,6 +51,10 @@ function formatHora(iso) {
   return new Date(iso).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
 }
 
+function formatDiaCorto(d) {
+  return d.toLocaleDateString('es-AR', { weekday: 'short', day: 'numeric', month: 'numeric' });
+}
+
 function formatPrecio(n) {
   return new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(n);
 }
@@ -79,6 +85,7 @@ function AuthModal({ brand, onClose, onSuccess }) {
   const [aceptoTerminos, setAceptoTerminos] = useState(false);
   const [tab,        setTab]        = useState('login');
   const [nombre,     setNombre]     = useState('');
+  const [apellido,   setApellido]   = useState('');
   const [email,      setEmail]      = useState('');
   const [telefono,   setTelefono]   = useState('');
   const [password,   setPassword]   = useState('');
@@ -117,7 +124,7 @@ function AuthModal({ brand, onClose, onSuccess }) {
     setLoading('form');
     try {
       onSuccess(await completeLinkedLogin(user, mode === 'add-password'
-        ? { nombre: nombre.trim(), telefono: telefono.trim(), terminosVersion: terminos?.version }
+        ? { nombre: nombre.trim(), apellido: apellido.trim(), telefono: telefono.trim(), terminosVersion: terminos?.version }
         : {}));
     } catch (e) { setError(authErrorMsg(e.code)); setLoading(false); }
   }
@@ -130,8 +137,9 @@ function AuthModal({ brand, onClose, onSuccess }) {
         onSuccess(await loginEmail(email, password));
       } else {
         if (!nombre.trim()) { setError('El nombre es requerido'); setLoading(false); return; }
+        if (!apellido.trim()) { setError('El apellido es requerido'); setLoading(false); return; }
         if (terminos && !aceptoTerminos) { setError('Tenés que aceptar los términos y condiciones'); setLoading(false); return; }
-        const result = await register(email, password, nombre.trim(), telefono.trim(), terminos?.version);
+        const result = await register(email, password, nombre.trim(), telefono.trim(), terminos?.version, apellido.trim());
         // Muestra pantalla de verificación antes de continuar
         setPendingAuth(result);
         setVerifyEmail(email.trim());
@@ -286,9 +294,15 @@ function AuthModal({ brand, onClose, onSuccess }) {
           <form onSubmit={handleSubmit} className="flex flex-col gap-3 pb-2">
             {tab === 'register' && (
               <>
-                <div>
-                  <label className={LABEL}>Nombre completo *</label>
-                  <input type="text" value={nombre} onChange={e => setNombre(e.target.value)} placeholder="Tu nombre" autoFocus className={INPUT} />
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className={LABEL}>Nombre *</label>
+                    <input type="text" value={nombre} onChange={e => setNombre(e.target.value)} placeholder="Tu nombre" autoFocus autoComplete="given-name" className={INPUT} />
+                  </div>
+                  <div>
+                    <label className={LABEL}>Apellido *</label>
+                    <input type="text" value={apellido} onChange={e => setApellido(e.target.value)} placeholder="Tu apellido" autoComplete="family-name" className={INPUT} />
+                  </div>
                 </div>
                 <div>
                   <label className={LABEL}>Teléfono</label>
@@ -341,11 +355,24 @@ function AuthModal({ brand, onClose, onSuccess }) {
   );
 }
 
+// Nombre y apellido para precargar la reserva. Los perfiles anteriores al registro
+// con apellido tienen el nombre completo en un solo campo: se separa en el primer
+// espacio y la persona lo corrige si hace falta.
+function nombreYApellidoDe(profile, fallback) {
+  if (profile?.apellido) return { nombre: profile.nombre || '', apellido: profile.apellido };
+  const partes = String(profile?.nombre || fallback || '').trim().split(/\s+/).filter(Boolean);
+  return { nombre: partes[0] || '', apellido: partes.slice(1).join(' ') };
+}
+
 // ── BookingModal ──────────────────────────────────────────────────────────────
 
-function BookingModal({ workshop, brand, prefill, tenantId, cobros, cobrosLinks, tyc, onConfirm, onClose }) {
+function BookingModal({ workshop, brand, prefill, tenantId, cobros, cobrosLinks, tyc, onConfirm, onLinkEnviado, onClose }) {
   const [cantidad,  setCantidad]  = useState(1);
-  const [nombres,   setNombres]   = useState([prefill?.nombre ?? '']);
+  const [sinMasCupos, setSinMasCupos] = useState(false);
+  // Un participante por cupo, con nombre y apellido por separado (el primero es quien reserva).
+  const [participantes, setParticipantes] = useState([{ nombre: prefill?.nombre ?? '', apellido: prefill?.apellido ?? '' }]);
+  const nombres   = participantes.map(p => `${p.nombre.trim()} ${p.apellido.trim()}`.trim());
+  const apellidos = participantes.map(p => p.apellido.trim());
   const [email,    setEmail]    = useState(prefill?.email    ?? '');
   const [telefono, setTelefono] = useState(prefill?.telefono ?? '');
   const [loading,  setLoading]  = useState(false);
@@ -353,6 +380,10 @@ function BookingModal({ workshop, brand, prefill, tenantId, cobros, cobrosLinks,
   const [tenantMpReady,   setTenantMpReady]   = useState(false);
   const [tycAccepted,     setTycAccepted]     = useState(!tyc);
   const [showTyc,         setShowTyc]         = useState(false);
+  // Reserva con link de pago: el link elegido y el comprobante adjunto.
+  const [linkSel,         setLinkSel]         = useState(null);
+  const [comprobante,     setComprobante]     = useState(null);
+  const [procesandoArchivo, setProcesandoArchivo] = useState(false);
 
   useEffect(() => {
     fetch(`${MP_WORKER_URL}/tenant-mp-config?tenantId=${tenantId}`)
@@ -367,32 +398,40 @@ function BookingModal({ workshop, brand, prefill, tenantId, cobros, cobrosLinks,
   useEffect(() => {
     if (cuposLive > 0 && cantidad > cuposLive) {
       setCantidad(cuposLive);
-      setNombres(prev => prev.slice(0, cuposLive));
+      setParticipantes(prev => prev.slice(0, cuposLive));
     }
   }, [cuposLive, cantidad]);
 
   const INPUT = 'w-full px-3 py-2 bg-white border border-[#D2C4A8] rounded-lg text-sm text-[#2B241A] focus:outline-none focus:ring-2 focus:ring-offset-1';
   const LABEL = 'block text-xs font-medium text-[#6B5F4C] mb-1';
 
+  // Tope en el propio formulario: con el máximo alcanzado, "+" avisa que no
+  // quedan más cupos y los campos de participantes quedan en ese máximo.
   function adjustCantidad(delta) {
-    const next = Math.max(1, Math.min(workshop.cuposDisponibles, cantidad + delta));
+    const max = Math.max(1, workshop.cuposDisponibles ?? 1);
+    if (delta > 0 && cantidad >= max) { setSinMasCupos(true); return; }
+    setSinMasCupos(false);
+    const next = Math.max(1, Math.min(max, cantidad + delta));
     setCantidad(next);
-    setNombres(prev => {
+    setParticipantes(prev => {
       const arr = [...prev];
-      while (arr.length < next) arr.push('');
+      while (arr.length < next) arr.push({ nombre: '', apellido: '' });
       return arr.slice(0, next);
     });
   }
 
-  function updateNombre(i, val) {
-    setNombres(prev => { const a = [...prev]; a[i] = val; return a; });
+  function updateParticipante(i, campo, val) {
+    setParticipantes(prev => { const a = [...prev]; a[i] = { ...a[i], [campo]: val }; return a; });
     setError('');
   }
 
   function validateForm() {
     if (agotado) { setError('Este taller se agotó.'); return false; }
     if (cantidad > cuposLive) { setError(`Solo quedan ${cuposLive} cupo${cuposLive === 1 ? '' : 's'}.`); return false; }
-    if (nombres.some(n => !n.trim())) { setError(cantidad > 1 ? 'Todos los nombres son requeridos' : 'El nombre es requerido'); return false; }
+    if (participantes.some(p => !p.nombre.trim() || !p.apellido.trim())) {
+      setError(cantidad > 1 ? 'Completá el nombre y el apellido de cada participante' : 'El nombre y el apellido son requeridos');
+      return false;
+    }
     if (!email.trim() || !email.includes('@')) { setError('Email inválido'); return false; }
     if (!telefono.trim()) { setError('El teléfono es requerido'); return false; }
     if (tyc && !tycAccepted) { setError('Debés aceptar los términos y condiciones'); return false; }
@@ -408,16 +447,26 @@ function BookingModal({ workshop, brand, prefill, tenantId, cobros, cobrosLinks,
     setError('');
     try {
       const grupoId = crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
-      const reservas = await Promise.all(
-        nombres.map(n => reservasApi.create(workshop.id, {
-          nombre:   n.trim(),
-          titular:  nombres[0].trim(),
-          email:    email.trim(),
-          telefono: telefono.trim(),
-          metodoPago: 'EFECTIVO',
-          grupoId,
-        }))
-      );
+      // Una por una: si otra persona toma el último cupo en el medio, se sabe
+      // exactamente cuántos cupos quedaron reservados.
+      const reservas = [];
+      try {
+        for (let i = 0; i < nombres.length; i++) {
+          reservas.push(await reservasApi.create(workshop.id, {
+            nombre:   nombres[i],
+            apellido: apellidos[i],
+            titular:  nombres[0],
+            email:    email.trim(),
+            telefono: telefono.trim(),
+            metodoPago: 'EFECTIVO',
+            grupoId,
+          }));
+        }
+      } catch (err) {
+        if (reservas.length === 0) throw err;
+        setError(`Se reservaron ${reservas.length} de ${nombres.length} cupos (${nombres.slice(0, reservas.length).join(', ')}): otra persona tomó los últimos lugares mientras reservabas. Podés ver o cancelar la reserva en Mis reservas.`);
+        return;
+      }
       onConfirm(reservas);
     } catch (err) {
       setError(err.message);
@@ -434,7 +483,8 @@ function BookingModal({ workshop, brand, prefill, tenantId, cobros, cobrosLinks,
       const { data } = await httpsCallable(functions, 'crearPagoTaller')({
         workshopId: workshop.id,
         cantidad,
-        nombres:    nombres.map(n => n.trim()),
+        nombres,
+        apellidos,
         email:      email.trim(),
         telefono:   telefono.trim(),
         plataforma: 'web',
@@ -445,6 +495,56 @@ function BookingModal({ workshop, brand, prefill, tenantId, cobros, cobrosLinks,
     } catch (err) {
       const generic = 'Error al crear el enlace de pago. Intentá de nuevo.';
       setError(err?.code === 'functions/internal' ? generic : (err?.message || generic));
+      setLoading(false);
+    }
+  }
+
+  function elegirLink(link) {
+    if (!validateForm()) return;
+    setLinkSel(link);
+    setComprobante(null);
+    setError('');
+  }
+
+  async function handleArchivo(file) {
+    if (!file) return;
+    setProcesandoArchivo(true);
+    setError('');
+    try {
+      setComprobante(await prepararComprobante(file));
+    } catch (err) {
+      setComprobante(null);
+      setError(err.message);
+    } finally {
+      setProcesandoArchivo(false);
+    }
+  }
+
+  async function handleEnviarLink() {
+    if (!validateForm()) return;
+    if (!comprobante) { setError('Adjuntá la captura o el comprobante del pago para reservar.'); return; }
+    setLoading('LINK');
+    setError('');
+    try {
+      const { data } = await httpsCallable(functions, 'reservarConLink', { timeout: 120000 })({
+        workshopId: workshop.id,
+        linkId:     linkSel.id,
+        cantidad,
+        nombres,
+        apellidos,
+        email:      email.trim(),
+        telefono:   telefono.trim(),
+        comprobante: { base64: comprobante.base64, nombre: comprobante.nombre },
+      });
+      onLinkEnviado({
+        grupo: data?.grupo || '',
+        linkNombre: linkSel.nombre,
+        reservas: nombres.map((n, i) => ({ id: `${data?.grupo || 'lk'}-${i}`, nombre: n, email: email.trim(), telefono: telefono.trim(), grupoId: data?.grupo })),
+      });
+    } catch (err) {
+      const generic = 'No se pudo enviar la reserva. Intentá de nuevo.';
+      setError(err?.code === 'functions/internal' ? generic : (err?.message || generic));
+    } finally {
       setLoading(false);
     }
   }
@@ -477,31 +577,52 @@ function BookingModal({ workshop, brand, prefill, tenantId, cobros, cobrosLinks,
           </p>
 
           <form onSubmit={e => e.preventDefault()} className="flex flex-col gap-3">
-              {workshop.cuposDisponibles > 1 && (
+              {workshop.cuposDisponibles >= 1 && (
                 <div>
                   <label className={LABEL}>Cantidad de cupos</label>
                   <div className="flex items-center gap-3">
                     <button type="button" onClick={() => adjustCantidad(-1)} disabled={cantidad <= 1}
                       className="w-8 h-8 rounded-full border border-[#D2C4A8] flex items-center justify-center text-[#2B241A] hover:bg-[#F2EDE3] disabled:opacity-30 transition-colors text-lg font-bold select-none">−</button>
                     <span className="font-mono text-sm font-semibold text-[#2B241A] min-w-[2ch] text-center">{cantidad}</span>
-                    <button type="button" onClick={() => adjustCantidad(1)} disabled={cantidad >= workshop.cuposDisponibles}
-                      className="w-8 h-8 rounded-full border border-[#D2C4A8] flex items-center justify-center text-[#2B241A] hover:bg-[#F2EDE3] disabled:opacity-30 transition-colors text-lg font-bold select-none">+</button>
+                    <button type="button" onClick={() => adjustCantidad(1)} aria-disabled={cantidad >= workshop.cuposDisponibles}
+                      className={`w-8 h-8 rounded-full border border-[#D2C4A8] flex items-center justify-center text-[#2B241A] hover:bg-[#F2EDE3] transition-colors text-lg font-bold select-none ${cantidad >= workshop.cuposDisponibles ? 'opacity-30' : ''}`}>+</button>
                     <span className="text-xs text-[#6B5F4C]">cupo{cantidad !== 1 ? 's' : ''}</span>
                   </div>
+                  {sinMasCupos && (
+                    <p role="status" className="mt-1.5 text-xs font-medium text-[#B4432F]">No quedan más cupos disponibles.</p>
+                  )}
                 </div>
               )}
-              {nombres.map((n, i) => (
+              {participantes.map((p, i) => (
                 <div key={i}>
-                  <label className={LABEL}>{cantidad > 1 ? `Participante ${i + 1} *` : 'Nombre completo *'}</label>
-                  <input
-                    type="text"
-                    value={n}
-                    onChange={e => updateNombre(i, e.target.value)}
-                    placeholder={i === 0 ? 'Tu nombre' : 'Nombre del participante'}
-                    autoFocus={i === 0}
-                    className={INPUT}
-                    style={{ '--tw-ring-color': brand.primary }}
-                  />
+                  {cantidad > 1 && <p className={LABEL}>Participante {i + 1}</p>}
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className={LABEL}>Nombre *</label>
+                      <input
+                        type="text"
+                        value={p.nombre}
+                        onChange={e => updateParticipante(i, 'nombre', e.target.value)}
+                        placeholder={i === 0 ? 'Tu nombre' : 'Nombre'}
+                        autoComplete={i === 0 ? 'given-name' : 'off'}
+                        autoFocus={i === 0}
+                        className={INPUT}
+                        style={{ '--tw-ring-color': brand.primary }}
+                      />
+                    </div>
+                    <div>
+                      <label className={LABEL}>Apellido *</label>
+                      <input
+                        type="text"
+                        value={p.apellido}
+                        onChange={e => updateParticipante(i, 'apellido', e.target.value)}
+                        placeholder={i === 0 ? 'Tu apellido' : 'Apellido'}
+                        autoComplete={i === 0 ? 'family-name' : 'off'}
+                        className={INPUT}
+                        style={{ '--tw-ring-color': brand.primary }}
+                      />
+                    </div>
+                  </div>
                 </div>
               ))}
               <div>
@@ -579,6 +700,76 @@ function BookingModal({ workshop, brand, prefill, tenantId, cobros, cobrosLinks,
                 // cobrosLinks comes from the espacio.cobros.links loaded by the page
                 const links = cobrosLinks ?? [];
 
+                if (linkSel && !agotado) {
+                  const href = /^https?:\/\//i.test(linkSel.url) ? linkSel.url : `https://${linkSel.url}`;
+                  return (
+                    <div className="flex flex-col gap-2.5 mt-1">
+                      <div className="p-3 rounded-xl border border-[#E5C9A0] bg-[#FBF3E6] text-xs text-[#5C4A2E] leading-relaxed">
+                        <p className="font-semibold text-[#2B241A] mb-1">Pagar con {linkSel.nombre}</p>
+                        <ol className="list-decimal pl-4 space-y-0.5">
+                          <li>Abrí el link y hacé el pago.</li>
+                          <li>Adjuntá la captura de pantalla del pago aprobado o el comprobante (imagen o PDF).</li>
+                          <li>Enviá la reserva. Queda <b>pendiente</b> hasta que el organizador revise el comprobante y apruebe el pago.</li>
+                        </ol>
+                        <p className="mt-1.5">Sin el comprobante no se puede reservar con link de pago.</p>
+                      </div>
+                      <a
+                        href={href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="w-full py-2.5 rounded-xl text-sm font-semibold border border-[#D2C4A8] text-[#2B241A] hover:bg-[#F2EDE3] transition-colors flex items-center justify-center gap-2"
+                      >
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>
+                        </svg>
+                        Abrir link de pago
+                      </a>
+                      <label
+                        className="w-full rounded-xl border-2 border-dashed border-[#D2C4A8] bg-white px-3 py-3 text-center cursor-pointer hover:bg-[#F7F2EA] transition-colors"
+                        onDragOver={e => e.preventDefault()}
+                        onDrop={e => { e.preventDefault(); handleArchivo(e.dataTransfer.files?.[0]); }}
+                      >
+                        <input type="file" accept={ACCEPT_COMPROBANTE} className="hidden" onChange={e => { handleArchivo(e.target.files?.[0]); e.target.value = ''; }} />
+                        {procesandoArchivo ? (
+                          <span className="text-xs text-[#6B5F4C]">Procesando archivo…</span>
+                        ) : comprobante ? (
+                          <span className="flex items-center gap-2.5 text-left">
+                            {comprobante.preview
+                              ? <img src={comprobante.preview} alt="Comprobante" className="w-12 h-12 rounded-md object-cover border border-[#E5DDD0] flex-shrink-0" />
+                              : (
+                                <span className="w-12 h-12 rounded-md border border-[#E5DDD0] bg-[#F2EDE3] flex items-center justify-center flex-shrink-0">
+                                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6B5F4C" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                                </span>
+                              )}
+                            <span className="min-w-0">
+                              <span className="block text-xs font-semibold text-[#2B241A] truncate">{comprobante.nombre}</span>
+                              <span className="block text-[11px] text-[#6B5F4C]">Tocá para cambiar el archivo</span>
+                            </span>
+                          </span>
+                        ) : (
+                          <span className="flex flex-col items-center gap-1">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6B5F4C" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                            <span className="text-xs font-semibold text-[#2B241A]">Adjuntar comprobante *</span>
+                            <span className="text-[11px] text-[#6B5F4C]">Captura o PDF · hasta {MAX_COMPROBANTE_MB} MB</span>
+                          </span>
+                        )}
+                      </label>
+                      <button
+                        type="button"
+                        onClick={handleEnviarLink}
+                        disabled={!!loading || procesandoArchivo || !comprobante}
+                        className="w-full py-2.5 rounded-xl text-sm font-semibold transition-opacity disabled:opacity-50"
+                        style={{ backgroundColor: brand.button, color: contrastText(brand.button) }}
+                      >
+                        {loading === 'LINK' ? 'Enviando…' : 'Enviar reserva con comprobante'}
+                      </button>
+                      <button type="button" onClick={() => { setLinkSel(null); setComprobante(null); setError(''); }} className="text-xs text-[#6B5F4C] hover:text-[#2B241A] underline">
+                        Elegir otro medio de pago
+                      </button>
+                    </div>
+                  );
+                }
+
                 if (agotado) {
                   return (
                     <div className="mt-1 py-2.5 rounded-xl text-sm font-semibold text-center bg-[#F2EDE3] border border-[#D2C4A8] text-[#6B5F4C]">
@@ -629,21 +820,26 @@ function BookingModal({ workshop, brand, prefill, tenantId, cobros, cobrosLinks,
                       const link = links.find(l => l.id === rawId);
                       if (!link) return null;
                       return (
-                        <a
+                        <button
+                          type="button"
                           key={linkId}
-                          href={/^https?:\/\//i.test(link.url) ? link.url : `https://${link.url}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="w-full py-2.5 rounded-xl text-sm font-semibold border border-[#D2C4A8] text-[#2B241A] hover:bg-[#F2EDE3] transition-colors flex items-center justify-center gap-2"
+                          onClick={() => elegirLink(link)}
+                          disabled={!!loading}
+                          className="w-full py-2.5 rounded-xl text-sm font-semibold border border-[#D2C4A8] text-[#2B241A] hover:bg-[#F2EDE3] transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
                         >
                           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                             <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
                             <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
                           </svg>
                           {link.nombre}
-                        </a>
+                        </button>
                       );
                     })}
+                    {linkIds.some(id => links.some(l => `link-${l.id}` === id)) && (
+                      <p className="text-[11px] text-[#6B5F4C] text-center leading-snug">
+                        Con link de pago tenés que adjuntar la captura o el comprobante del pago. La reserva queda pendiente hasta que el organizador lo apruebe.
+                      </p>
+                    )}
                   </div>
                 );
               })()}
@@ -738,7 +934,7 @@ function PagoEstadoView({ estado, brand, onClose }) {
   );
 }
 
-function ConfirmationView({ reservas, workshop, brand, onBack }) {
+function ConfirmationView({ reservas, workshop, pendiente, brand, onBack }) {
   const first  = reservas[0];
   const isMulti = reservas.length > 1;
   return (
@@ -750,13 +946,28 @@ function ConfirmationView({ reservas, workshop, brand, onBack }) {
           className="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4"
           style={{ backgroundColor: brand.primary + '22' }}
         >
-          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke={brand.primary} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-            <polyline points="20 6 9 17 4 12"/>
-          </svg>
+          {pendiente ? (
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke={brand.primary} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/>
+            </svg>
+          ) : (
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke={brand.primary} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+          )}
         </div>
 
-        <h2 className="font-display text-xl text-[#1A1611] mb-1">{isMulti ? '¡Reservas confirmadas!' : '¡Reserva confirmada!'}</h2>
-        <p className="text-sm text-[#6B5F4C] mb-5">Te esperamos en el taller</p>
+        {pendiente ? (
+          <>
+            <h2 className="font-display text-xl text-[#1A1611] mb-1">Pago en revisión</h2>
+            <p className="text-sm text-[#6B5F4C] mb-5">Recibimos tu reserva y el comprobante de {pendiente.linkNombre}. El organizador tiene que aprobar el pago; te avisamos por email apenas lo haga. Tu cupo queda guardado mientras tanto.</p>
+          </>
+        ) : (
+          <>
+            <h2 className="font-display text-xl text-[#1A1611] mb-1">{isMulti ? '¡Reservas confirmadas!' : '¡Reserva confirmada!'}</h2>
+            <p className="text-sm text-[#6B5F4C] mb-5">Te esperamos en el taller</p>
+          </>
+        )}
 
         <div className="bg-[#F2EDE3] border border-[#D2C4A8] rounded-xl p-4 text-left mb-5">
           <p className="font-semibold text-sm text-[#1A1611] mb-1">{workshop.nombre}</p>
@@ -812,7 +1023,7 @@ function ConfirmationView({ reservas, workshop, brand, onBack }) {
 
 const stripHtml = htmlToText;
 
-function DescripcionPreview({ html, inkMuted, brand }) {
+function DescripcionPreview({ html, inkMuted, brand, tipo }) {
   const [expanded, setExpanded] = useState(false);
   const plainText = stripHtml(html);
   if (!plainText) return null;
@@ -833,11 +1044,11 @@ function DescripcionPreview({ html, inkMuted, brand }) {
           className="desc-pulse-btn inline-flex items-center gap-1.5 border rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors hover:bg-black/[0.03]"
           style={{ borderColor: brand.secondary + '40', color: brand.secondary }}
         >
-          ¿Qué aprenderás? <span className="text-[10px]">▾</span>
+          {tituloDescripcion(tipo)} <span className="text-[10px]">▾</span>
         </button>
       ) : (
         <div className="border rounded-lg p-3" style={{ borderColor: brand.secondary + '20' }}>
-          <p className="text-xs font-semibold mb-1.5" style={{ color: brand.secondary }}>¿Qué aprenderás?</p>
+          <p className="text-xs font-semibold mb-1.5" style={{ color: brand.secondary }}>{tituloDescripcion(tipo)}</p>
           <div
             className="prose-compact text-xs leading-relaxed"
             style={{ color: inkMuted }}
@@ -935,11 +1146,29 @@ function WorkshopCard({ w, brand, onReservar, bookedCount, direcciones }) {
           </div>
         )}
 
+        {TIPO_CONFIG[w.tipo] && (
+          <span className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: brand.secondary }}>
+            {TIPO_CONFIG[w.tipo].label}
+          </span>
+        )}
         <h3 className="font-bold text-base leading-snug" style={{ color: inkMain }}>{w.nombre}</h3>
-        <p className="text-xs font-mono capitalize" style={{ color: inkMuted }}>
-          {formatFecha(w.fecha)} · {formatHora(w.fecha)}
-        </p>
-        {w.descripcion && <DescripcionPreview html={w.descripcion} inkMuted={inkMuted} brand={brand} />}
+        {(() => {
+          const fechas = encuentros(w);
+          if (fechas.length <= 1) {
+            return (
+              <p className="text-xs font-mono capitalize" style={{ color: inkMuted }}>
+                {formatFecha(w.fecha)} · {formatHora(w.fecha)}
+              </p>
+            );
+          }
+          return (
+            <div className="text-xs font-mono" style={{ color: inkMuted }}>
+              <p>{fechas.length} encuentros · {formatHora(w.fecha)}</p>
+              <p className="capitalize leading-relaxed">{fechas.map(formatDiaCorto).join(' · ')}</p>
+            </div>
+          );
+        })()}
+        {w.descripcion && <DescripcionPreview html={w.descripcion} inkMuted={inkMuted} brand={brand} tipo={w.tipo} />}
         {w.experienciaPrevia === true && (
           <span className="inline-flex items-center gap-1 text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-300 rounded-full px-2.5 py-0.5 self-start">
             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
@@ -1151,7 +1380,8 @@ export default function EspacioPublico({ overrideEspacioId }) {
 
   async function handleCancelReserva(reservaId) {
     setCancelConfirm(null);
-    await reservasApi.cancel(reservaId);
+    const objetivo = userReservas.find(r => r.id === reservaId);
+    await reservasApi.cancelMia(reservaId, objetivo?.workshopId);
     setUserReservas(prev => prev.map(r => r.id === reservaId ? { ...r, estado: 'CANCELADA' } : r));
     setWorkshops(prev => {
       const res = userReservas.find(r => r.id === reservaId);
@@ -1212,6 +1442,20 @@ export default function EspacioPublico({ overrideEspacioId }) {
     httpsCallable(functions, 'notifyTenantNewBooking')({ espacioId }).catch(() => {});
   }
 
+  // Reserva con link de pago: ya quedó registrada como pendiente y el servidor
+  // avisó al tenant que tiene que aprobar el comprobante.
+  function handleLinkEnviado({ reservas, linkNombre }) {
+    const count = reservas.length;
+    setWorkshops(prev =>
+      prev.map(w => w.id === booking.id ? { ...w, cuposDisponibles: Math.max(0, w.cuposDisponibles - count) } : w)
+    );
+    setBookedCounts(prev => ({ ...prev, [booking.id]: (prev[booking.id] ?? 0) + count }));
+    if (currentUser) loadUserReservas(currentUser.user.email ?? currentUser.profile?.email ?? '');
+    trackReserva({ workshopId: booking.id, espacioId, monto: (booking.precio ?? 0) * count });
+    setConfirmed({ reservas, workshop: booking, pendiente: { linkNombre } });
+    setBooking(null);
+  }
+
   if (loading) {
     return <FullScreenLoader />;
   }
@@ -1253,8 +1497,9 @@ export default function EspacioPublico({ overrideEspacioId }) {
           cobros={espacio?.cobros}
           cobrosLinks={espacio?.cobros?.links ?? []}
           tyc={espacio.tycEnabled && espacio.terminosCondiciones ? espacio.terminosCondiciones : null}
-          prefill={currentUser ? { nombre: currentUser.profile?.nombre || currentUser.user?.displayName || '', email: currentUser.user?.email ?? '', telefono: currentUser.profile?.telefono ?? '' } : undefined}
+          prefill={currentUser ? { ...nombreYApellidoDe(currentUser.profile, currentUser.user?.displayName || ''), email: currentUser.user?.email ?? '', telefono: currentUser.profile?.telefono ?? '' } : undefined}
           onConfirm={handleConfirm}
+          onLinkEnviado={handleLinkEnviado}
           onClose={() => setBooking(null)}
         />
       )}
@@ -1262,6 +1507,7 @@ export default function EspacioPublico({ overrideEspacioId }) {
         <ConfirmationView
           reservas={confirmed.reservas}
           workshop={confirmed.workshop}
+          pendiente={confirmed.pendiente}
           brand={brand}
           onBack={() => setConfirmed(null)}
         />
@@ -1579,6 +1825,7 @@ const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto'
 function MisDatosModal({ currentUser, brand, onClose, onLogout, onSaved }) {
   const p = currentUser.profile || {};
   const [nombre, setNombre]     = useState(p.nombre || currentUser.user?.displayName || '');
+  const [apellido, setApellido] = useState(p.apellido || '');
   const [telefono, setTelefono] = useState(p.telefono || '');
   const [genero, setGenero]     = useState(p.genero || '');
   const [fechaNac, setFechaNac] = useState(p.fechaNac || '');
@@ -1621,6 +1868,7 @@ function MisDatosModal({ currentUser, brand, onClose, onLogout, onSaved }) {
     try {
       const data = {
         nombre: nombre.trim(),
+        apellido: apellido.trim(),
         telefono: telefono.trim(),
         genero: genero || 'prefiero-no-decirlo',
         fechaNac: fechaNac || null,
@@ -1668,10 +1916,16 @@ function MisDatosModal({ currentUser, brand, onClose, onLogout, onSaved }) {
             </div>
           </div>
 
-          {/* Nombre */}
-          <div>
-            <label className={labelCls}>Nombre</label>
-            <input type="text" value={nombre} onChange={e => setNombre(e.target.value)} placeholder="Tu nombre" className={inputCls} />
+          {/* Nombre y apellido */}
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className={labelCls}>Nombre</label>
+              <input type="text" value={nombre} onChange={e => setNombre(e.target.value)} placeholder="Tu nombre" autoComplete="given-name" className={inputCls} />
+            </div>
+            <div>
+              <label className={labelCls}>Apellido</label>
+              <input type="text" value={apellido} onChange={e => setApellido(e.target.value)} placeholder="Tu apellido" autoComplete="family-name" className={inputCls} />
+            </div>
           </div>
 
           {/* Teléfono */}

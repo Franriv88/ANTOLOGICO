@@ -1962,7 +1962,7 @@ function TabCobros({ espacio, refresh }) {
               </svg>
               <p className="text-sm font-semibold text-ink">Links de pago</p>
             </div>
-            <p className="text-xs text-ink-muted">Agregá links de pago de Mercado Pago, Cafecito, Uala u otros. Tus clientes son redirigidos al link al reservar.</p>
+            <p className="text-xs text-ink-muted">Agregá links de pago de Mercado Pago, Cafecito, Ualá u otros. Al reservar, el alumno abre el link, paga y adjunta la captura o el comprobante; la reserva queda por aprobar hasta que revises el comprobante en Reservas.</p>
             <p className="text-xs text-ink-muted/70 mt-1">Este nombre aparecerá como botón de compra, por lo que se sugiere ingresar un nombre descriptivo y breve. Ej: "2 Cuotas sin interés", "Transferencia", "Cafecito".</p>
           </div>
           <Toggle checked={linksDePago} onChange={setLinksDePago} />

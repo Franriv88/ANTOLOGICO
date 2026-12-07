@@ -4,11 +4,26 @@
   "installCommand": "npm install -g pnpm@9.15.4 && pnpm install",
   "routes": [
     {
+      "src": "/(version|app-version)\\.json",
+      "headers": {
+        "Access-Control-Allow-Origin": "*",
+        "Cache-Control": "no-store"
+      },
+      "continue": true
+    },
+    {
       "src": "/.well-known/assetlinks.json",
-      "headers": { "Content-Type": "application/json" },
+      "headers": {
+        "Content-Type": "application/json"
+      },
       "dest": "/.well-known/assetlinks.json"
     },
-    { "handle": "filesystem" },
-    { "src": "/(.*)", "dest": "/index.html" }
+    {
+      "handle": "filesystem"
+    },
+    {
+      "src": "/(.*)",
+      "dest": "/index.html"
+    }
   ]
 }

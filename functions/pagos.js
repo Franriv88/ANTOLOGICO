@@ -198,6 +198,7 @@ module.exports = function createPagos({ db, auth, sendEmail, resendKey, buildBoo
       pagoExternoId: paymentId,
       telefono:      b.telefono || null,
       nombres:       JSON.stringify(Array.isArray(b.nombres) ? b.nombres : []),
+      apellidos:     JSON.stringify(Array.isArray(b.apellidos) ? b.apellidos : []),
     });
     if ((data?.insertadas ?? 0) > 0) return { tipo: 'CONFIRMADA' };
 
@@ -381,6 +382,13 @@ module.exports = function createPagos({ db, auth, sendEmail, resendKey, buildBoo
     async (request) => {
       if (!request.auth) throw new HttpsError('unauthenticated', 'Iniciá sesión para reservar.');
       const { workshopId, cantidad, nombres, email, telefono, plataforma, returnUrl } = request.data || {};
+      // Apellidos por participante, en el mismo orden que nombres (cada nombre ya
+      // lo incluye al final). Opcional: las versiones anteriores de la app no lo envían.
+      const apellidosIn = request.data?.apellidos;
+      const apellidos = Array.isArray(apellidosIn) && apellidosIn.length === cantidad
+        && apellidosIn.every(a => typeof a === 'string' && a.length <= 120)
+        ? apellidosIn.map(a => a.trim())
+        : [];
 
       if (typeof workshopId !== 'string' || !workshopId) throw new HttpsError('invalid-argument', 'Taller inválido.');
       if (!Number.isInteger(cantidad) || cantidad < 1 || cantidad > MAX_CUPOS) {
@@ -416,7 +424,9 @@ module.exports = function createPagos({ db, auth, sendEmail, resendKey, buildBoo
       if (tallerTerminado(ws)) throw new HttpsError('failed-precondition', 'Este taller ya se realizó.');
       if (ws.cuposDisponibles <= 0) throw new HttpsError('failed-precondition', 'Este taller está agotado.');
       if (ws.cuposDisponibles < cantidad) {
-        throw new HttpsError('failed-precondition', `Solo quedan ${ws.cuposDisponibles} cupo${ws.cuposDisponibles === 1 ? '' : 's'}.`);
+        throw new HttpsError('failed-precondition', ws.cuposDisponibles === 1
+          ? 'Solo queda 1 cupo disponible. Bajá la cantidad e intentá de nuevo.'
+          : `Solo quedan ${ws.cuposDisponibles} cupos disponibles. Bajá la cantidad e intentá de nuevo.`);
       }
       const metodos = Array.isArray(ws.metodosPago) ? ws.metodosPago : [];
       if (!esp.cobros?.mercadoPago || (metodos.length > 0 && !metodos.includes('mercadopago'))) {
@@ -444,6 +454,7 @@ module.exports = function createPagos({ db, auth, sendEmail, resendKey, buildBoo
         email:          email.trim(),
         telefono:       telefono.trim(),
         nombres:        nombres.map(n => n.trim()),
+        apellidos,
         cantidad,
         precioUnitario: precio,
         monto,
@@ -585,3 +596,6 @@ module.exports = function createPagos({ db, auth, sendEmail, resendKey, buildBoo
 
   return { crearPagoTaller, estadoPagoTaller, mpConfirmarPago, barrerPagosMp, iniciarConexionMp, desconectarMp };
 };
+
+// Lo usa también pagosLink.js.
+module.exports.tallerTerminado = tallerTerminado;

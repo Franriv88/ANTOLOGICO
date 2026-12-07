@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import jsQR from 'jsqr';
 import { reservas as reservasApi, espacios as espaciosApi } from '../services/api';
@@ -9,6 +9,7 @@ import { useTerminos } from '../lib/terminos';
 import { TerminosCheckbox, TerminosGate } from '../components/Terminos';
 import MobileAppShell from '../components/MobileAppShell';
 import { AntologicoLoaderCream } from '../components/AntologicoLoaderCream';
+import { agruparReservas } from '../lib/agruparReservas';
 
 // ── Espacios seguidos (localStorage) ─────────────────────────────────────────
 const LS_KEY = 'ant_espacios_seguidos';
@@ -46,6 +47,7 @@ function AuthPanel({ onSuccess }) {
   const [email,    setEmail]    = useState('');
   const [password, setPassword] = useState('');
   const [nombre,   setNombre]   = useState('');
+  const [apellido, setApellido] = useState('');
   const [telefono, setTelefono] = useState('');
   const [loading,  setLoading]  = useState(false);
   const [error,    setError]    = useState('');
@@ -69,8 +71,9 @@ function AuthPanel({ onSuccess }) {
         onSuccess(await loginEmail(email, password));
       } else {
         if (!nombre.trim()) { setError('El nombre es requerido'); setLoading(false); return; }
+        if (!apellido.trim()) { setError('El apellido es requerido'); setLoading(false); return; }
         if (terminos && !aceptoTerminos) { setError('Tenés que aceptar los términos y condiciones'); setLoading(false); return; }
-        onSuccess(await register(email, password, nombre.trim(), telefono.trim(), terminos?.version));
+        onSuccess(await register(email, password, nombre.trim(), telefono.trim(), terminos?.version, apellido.trim()));
       }
     } catch (e) {
       if (tab === 'login' && (e.code === 'auth/user-not-found' || e.code === 'auth/invalid-credential')) {
@@ -147,9 +150,15 @@ function AuthPanel({ onSuccess }) {
       <form onSubmit={handleSubmit} className="flex flex-col gap-3">
         {tab === 'register' && (
           <>
-            <div>
-              <label className={LABEL}>Nombre completo *</label>
-              <input type="text" value={nombre} onChange={e => setNombre(e.target.value)} placeholder="Tu nombre" autoFocus className={INPUT} />
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className={LABEL}>Nombre *</label>
+                <input type="text" value={nombre} onChange={e => setNombre(e.target.value)} placeholder="Tu nombre" autoFocus autoComplete="given-name" className={INPUT} />
+              </div>
+              <div>
+                <label className={LABEL}>Apellido *</label>
+                <input type="text" value={apellido} onChange={e => setApellido(e.target.value)} placeholder="Tu apellido" autoComplete="family-name" className={INPUT} />
+              </div>
             </div>
             <div>
               <label className={LABEL}>Teléfono</label>
@@ -409,11 +418,16 @@ function QRScannerModal({ onClose, userId }) {
 
 // ── ReservaCard ───────────────────────────────────────────────────────────────
 
+// Una tarjeta por reserva: si el alumno reservó para varias personas, sus cupos
+// (una fila por participante) se muestran juntos y se cancelan juntos.
 function ReservaCard({ reserva, onCancel }) {
   const ws = reserva.workshop;
+  const cupos = reserva.cupos ?? 1;
+  const participantes = (reserva.filas ?? []).map(f => f.participante).filter(Boolean);
   const espacio = reserva.espacio;
   const isCancelada = reserva.estado === 'CANCELADA';
   const isVencida   = !isCancelada && isPast(ws?.fecha);
+  const enRevision  = reserva.estado === 'PENDIENTE' && reserva.metodoPago === 'LINK';
 
   const accentColor = espacio?.brandColors?.roles?.primary
     || (Array.isArray(espacio?.brandColors) ? espacio.brandColors[0] : null)
@@ -452,25 +466,72 @@ function ReservaCard({ reserva, onCancel }) {
         )}
 
         {/* Booking ID */}
-        <p className="text-xs font-mono text-[#9B9083]">#{reserva.id.slice(-8).toUpperCase()}</p>
+        <p className="text-xs font-mono text-[#9B9083]">
+          #{String(reserva.pagoExternoId || reserva.id).replace(/^lk_/, '').slice(-8).toUpperCase()}
+          {cupos > 1 && <span className="ml-2 font-sans font-semibold text-[#6B5F4C]">{cupos} cupos</span>}
+        </p>
+
+        {/* Participantes de la reserva */}
+        {participantes.length > 1 && (
+          <ul className="text-xs text-[#6B5F4C] flex flex-col gap-0.5">
+            {reserva.filas.map(f => f.participante && (
+              <li key={f.id} className={f.estado === 'CANCELADA' && !isCancelada ? 'line-through text-[#9B9083]' : ''}>{f.participante}</li>
+            ))}
+          </ul>
+        )}
 
         <div className="flex items-center justify-between gap-2 mt-1 pt-2 border-t border-[#EDE8DE]">
           {/* Status badge */}
+          {/* Link de pago: pendiente hasta que el tenant aprueba el comprobante. */}
           <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${
             isCancelada ? 'bg-[#F2EDE3] text-[#9B9083]' :
             isVencida   ? 'bg-[#EDE8DE] text-[#9B9083]' :
+            enRevision  ? 'bg-amber-100 text-amber-800' :
                           'bg-emerald-100 text-emerald-700'
           }`}>
-            {isCancelada ? 'Cancelada' : isVencida ? 'Finalizada' : 'Confirmada'}
+            {isCancelada ? 'Cancelada' : isVencida ? 'Finalizada' : enRevision ? 'Pago en revisión' : 'Confirmada'}
           </span>
 
           {!isCancelada && !isVencida && (
             <button
-              onClick={() => onCancel(reserva.id)}
+              onClick={() => onCancel(reserva)}
               className="text-xs text-[#9B9083] hover:text-red-500 transition-colors border border-[#D2C4A8] rounded-lg px-2.5 py-1 hover:border-red-300">
               Cancelar
             </button>
           )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function CancelarReservaModal({ reserva, enviando, error, onConfirm, onClose }) {
+  const n = reserva.cuposActivos ?? 1;
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40" onClick={onClose}>
+      <div className="w-full max-w-sm rounded-2xl bg-[#FAF8F4] border border-[#D2C4A8] p-5 shadow-xl" onClick={e => e.stopPropagation()}>
+        <h3 className="font-bold text-[#1A1611] text-base mb-2">
+          {n > 1 ? '¿Cancelar la reserva completa?' : '¿Cancelar la reserva?'}
+        </h3>
+        <p className="text-sm text-[#6B5F4C] mb-3">
+          {reserva.workshop?.nombre ?? 'Taller'}
+          {n > 1 && ` · se liberan ${n} cupos`}
+        </p>
+        {n > 1 && (
+          <ul className="text-xs text-[#6B5F4C] mb-3 flex flex-col gap-0.5">
+            {reserva.activas.map(f => f.participante && <li key={f.id}>{f.participante}</li>)}
+          </ul>
+        )}
+        {error && <p className="text-xs text-red-600 mb-3">{error}</p>}
+        <div className="flex justify-end gap-2">
+          <button onClick={onClose} disabled={enviando}
+            className="text-sm px-3 py-1.5 rounded-lg border border-[#D2C4A8] text-[#6B5F4C] hover:bg-[#F2EDE3] disabled:opacity-50">
+            Volver
+          </button>
+          <button onClick={onConfirm} disabled={enviando}
+            className="text-sm font-semibold px-3 py-1.5 rounded-lg bg-[#E85D4A] text-white hover:bg-[#d24f3d] disabled:opacity-50">
+            {enviando ? 'Cancelando…' : n > 1 ? `Cancelar ${n} cupos` : 'Cancelar reserva'}
+          </button>
         </div>
       </div>
     </div>
@@ -509,6 +570,9 @@ export default function MisReservas() {
       estado:      r.estado,
       fechaReserva: r.fechaReserva,
       pagoExternoId: r.pagoExternoId,
+      metodoPago:  r.metodoPago,
+      createdAt:   r.createdAt,
+      participante: r.participante ?? null,
       workshop:    r.workshop,
       espacio:     r.workshop.espacio ?? null,
     })));
@@ -529,9 +593,29 @@ export default function MisReservas() {
     });
   }, []);
 
-  async function handleCancel(reservaId) {
-    await reservasApi.cancel(reservaId);
-    setReservas(prev => prev.map(r => r.id === reservaId ? { ...r, estado: 'CANCELADA' } : r));
+  const [cancelTarget, setCancelTarget] = useState(null);
+  const [cancelando,   setCancelando]   = useState(false);
+  const [cancelError,  setCancelError]  = useState('');
+
+  // Cancela todos los cupos activos de la reserva.
+  async function confirmCancel() {
+    const g = cancelTarget;
+    if (!g) return;
+    setCancelando(true);
+    setCancelError('');
+    const hechas = [];
+    try {
+      for (const f of g.activas) {
+        await reservasApi.cancelMia(f.id, f.workshopId);
+        hechas.push(f.id);
+      }
+      setCancelTarget(null);
+    } catch (e) {
+      setCancelError(e?.message || 'No se pudo cancelar la reserva.');
+    } finally {
+      setCancelando(false);
+      if (hechas.length) setReservas(prev => prev.map(r => hechas.includes(r.id) ? { ...r, estado: 'CANCELADA' } : r));
+    }
   }
 
   async function handleLogout() {
@@ -541,9 +625,17 @@ export default function MisReservas() {
     navigate('/inicio', { replace: true });
   }
 
-  const filtered = filterEspacioId
-    ? reservas.filter(r => r.espacio?.id === filterEspacioId || r.workshop?.espacioId === filterEspacioId)
-    : reservas;
+  const filtered = useMemo(() => {
+    const propias = filterEspacioId
+      ? reservas.filter(r => r.espacio?.id === filterEspacioId || r.workshop?.espacioId === filterEspacioId)
+      : reservas;
+    return agruparReservas(propias, { uid: () => 'yo' }).map(g => ({
+      ...g,
+      workshop: g.primera.workshop,
+      espacio:  g.primera.espacio,
+      pagoExternoId: g.primera.pagoExternoId,
+    }));
+  }, [reservas, filterEspacioId]);
 
   // Sort: upcoming first, then past, then cancelled
   const sorted = [...filtered].sort((a, b) => {
@@ -574,13 +666,21 @@ export default function MisReservas() {
     >
       <TerminosGate tipo="usuarios" user={currentUser?.user} onLogout={handleLogout} />
       {showScanner && <QRScannerModal onClose={() => setShowScanner(false)} userId={currentUser?.user?.uid} />}
+      {cancelTarget && (
+        <CancelarReservaModal
+          reserva={cancelTarget}
+          enviando={cancelando}
+          error={cancelError}
+          onConfirm={confirmCancel}
+          onClose={() => { if (!cancelando) setCancelTarget(null); }}
+        />
+      )}
 
       <div className="max-w-lg mx-auto px-4 py-8 w-full">
         {/* Not authenticated */}
         {currentUser === null && (
           <AuthPanel onSuccess={({ user, profile }) => {
             setCurrentUser({ user, profile: profile ?? {} });
-            loadReservas(user.email ?? profile?.email ?? '');
             syncFollowedToFirestore(user.uid).catch(() => {});
           }} />
         )}
@@ -629,7 +729,7 @@ export default function MisReservas() {
               <section className="mb-8">
                 <h2 className="text-xs font-semibold text-[#9B9083] uppercase tracking-wide mb-3">Próximos</h2>
                 <div className="flex flex-col gap-3">
-                  {upcoming.map(r => <ReservaCard key={r.id} reserva={r} onCancel={handleCancel} />)}
+                  {upcoming.map(r => <ReservaCard key={r.key} reserva={r} onCancel={g => { setCancelError(''); setCancelTarget(g); }} />)}
                 </div>
               </section>
             )}
@@ -638,7 +738,7 @@ export default function MisReservas() {
               <section className="mb-8">
                 <h2 className="text-xs font-semibold text-[#9B9083] uppercase tracking-wide mb-3">Finalizados</h2>
                 <div className="flex flex-col gap-3">
-                  {past.map(r => <ReservaCard key={r.id} reserva={r} onCancel={handleCancel} />)}
+                  {past.map(r => <ReservaCard key={r.key} reserva={r} onCancel={g => { setCancelError(''); setCancelTarget(g); }} />)}
                 </div>
               </section>
             )}
@@ -647,7 +747,7 @@ export default function MisReservas() {
               <section className="mb-8">
                 <h2 className="text-xs font-semibold text-[#9B9083] uppercase tracking-wide mb-3">Canceladas</h2>
                 <div className="flex flex-col gap-3">
-                  {cancelled.map(r => <ReservaCard key={r.id} reserva={r} onCancel={handleCancel} />)}
+                  {cancelled.map(r => <ReservaCard key={r.key} reserva={r} onCancel={g => { setCancelError(''); setCancelTarget(g); }} />)}
                 </div>
               </section>
             )}

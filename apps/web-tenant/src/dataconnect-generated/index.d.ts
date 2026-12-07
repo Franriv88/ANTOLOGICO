@@ -52,6 +52,7 @@ export enum HeaderType {
 export enum MetodoPago {
   EFECTIVO = "EFECTIVO",
   MERCADO_PAGO = "MERCADO_PAGO",
+  LINK = "LINK",
 };
 
 export enum Provincia {
@@ -86,6 +87,7 @@ export enum TipoWorkshop {
   TALLER = "TALLER",
   CLASE = "CLASE",
   CURSO = "CURSO",
+  EXPERIENCIA = "EXPERIENCIA",
 };
 
 
@@ -232,6 +234,33 @@ export interface AdminGetEspacioSuscripcionVariables {
   id: UUIDString;
 }
 
+export interface AdminGetReservaLinkData {
+  reserva?: {
+    id: UUIDString;
+    estado: EstadoReserva;
+    metodoPago?: MetodoPago | null;
+    pagoExternoId?: string | null;
+    comprobanteUrl?: string | null;
+    linkPagoNombre?: string | null;
+    workshop: {
+      id: UUIDString;
+      nombre: string;
+      fecha: TimestampString;
+      espacio: {
+        id: UUIDString;
+        nombre: string;
+        profesional: {
+          uid: string;
+        } & Profesional_Key;
+      } & Espacio_Key;
+    } & Workshop_Key;
+  } & Reserva_Key;
+}
+
+export interface AdminGetReservaLinkVariables {
+  id: UUIDString;
+}
+
 export interface AdminGetUsuarioData {
   usuario?: {
     uid: string;
@@ -274,7 +303,7 @@ export interface AdminGetWorkshopParaPagoVariables {
 }
 
 export interface AdminInsertUsuarioData {
-  usuario_insert: Usuario_Key;
+  _execute?: number | null;
 }
 
 export interface AdminInsertUsuarioVariables {
@@ -406,6 +435,24 @@ export interface AdminListReservasByPagoVariables {
   pagoExternoId: string;
 }
 
+export interface AdminListReservasDeGrupoData {
+  reservas: ({
+    id: UUIDString;
+    estado: EstadoReserva;
+    participante?: string | null;
+    participanteApellido?: string | null;
+    usuario: {
+      uid: string;
+      nombre: string;
+      email: string;
+    } & Usuario_Key;
+  } & Reserva_Key)[];
+}
+
+export interface AdminListReservasDeGrupoVariables {
+  grupo: string;
+}
+
 export interface AdminRecalcularFechasFinData {
   actualizados?: number | null;
 }
@@ -430,6 +477,14 @@ export interface AdminUpsertProfesionalVariables {
   uid: string;
   nombre: string;
   email: string;
+}
+
+export interface AprobarReservasLinkData {
+  aprobadas?: number | null;
+}
+
+export interface AprobarReservasLinkVariables {
+  grupo: string;
 }
 
 export interface CancelarMiReservaData {
@@ -483,6 +538,23 @@ export interface ConfirmarReservasMpVariables {
   pagoExternoId: string;
   telefono?: string | null;
   nombres?: string | null;
+  apellidos?: string | null;
+}
+
+export interface CrearReservasLinkData {
+  insertadas?: number | null;
+}
+
+export interface CrearReservasLinkVariables {
+  workshopId: UUIDString;
+  cantidad: number;
+  usuarioUid: string;
+  grupo: string;
+  telefono?: string | null;
+  nombres?: string | null;
+  apellidos?: string | null;
+  comprobanteUrl: string;
+  linkNombre?: string | null;
 }
 
 export interface CreateEspacioData {
@@ -512,6 +584,7 @@ export interface CreateReservaConUsuarioVariables {
   pagoExternoId?: string | null;
   cantidad?: number | null;
   titular?: string | null;
+  apellido?: string | null;
 }
 
 export interface CreateWorkshopData {
@@ -829,6 +902,7 @@ export interface ListMyReservasData {
     workshop: {
       id: UUIDString;
       nombre: string;
+      tipo?: TipoWorkshop | null;
       fecha: TimestampString;
       cuposTotales: number;
       cuposDisponibles: number;
@@ -837,6 +911,9 @@ export interface ListMyReservasData {
       headerValue?: string | null;
       headerImagePosition?: unknown | null;
       direccionId?: string | null;
+      scheduleData?: unknown | null;
+      duracionHoras?: number | null;
+      duracionMinutos?: number | null;
       espacio: {
         id: UUIDString;
         nombre: string;
@@ -846,10 +923,14 @@ export interface ListMyReservasData {
         logoPosition?: unknown | null;
         brandColors?: unknown | null;
         brandFont?: string | null;
+        direcciones?: unknown | null;
         rubro?: {
           id: UUIDString;
           nombre: string;
         } & Rubro_Key;
+        plan?: {
+          nombre: string;
+        };
       } & Espacio_Key;
     } & Workshop_Key;
   } & Reserva_Key)[];
@@ -990,9 +1071,12 @@ export interface ListReservasByEspacioData {
     estadoPago?: EstadoPago | null;
     fechaReserva: TimestampString;
     comprobanteUrl?: string | null;
+    linkPagoNombre?: string | null;
     pagoExternoId?: string | null;
     createdAt: TimestampString;
     participante?: string | null;
+    participanteApellido?: string | null;
+    telefono?: string | null;
     usuario: {
       uid: string;
       nombre: string;
@@ -1001,6 +1085,7 @@ export interface ListReservasByEspacioData {
     workshop: {
       id: UUIDString;
       nombre: string;
+      tipo?: TipoWorkshop | null;
       fecha: TimestampString;
       cuposTotales: number;
       cuposDisponibles: number;
@@ -1077,6 +1162,15 @@ export interface Plan_Key {
 export interface Profesional_Key {
   uid: string;
   __typename?: 'Profesional_Key';
+}
+
+export interface RechazarReservasLinkData {
+  cupos?: number | null;
+}
+
+export interface RechazarReservasLinkVariables {
+  grupo: string;
+  workshopId: UUIDString;
 }
 
 export interface Reserva_Key {
@@ -1596,6 +1690,42 @@ export const confirmarReservasMpRef: ConfirmarReservasMpRef;
 export function confirmarReservasMp(vars: ConfirmarReservasMpVariables): MutationPromise<ConfirmarReservasMpData, ConfirmarReservasMpVariables>;
 export function confirmarReservasMp(dc: DataConnect, vars: ConfirmarReservasMpVariables): MutationPromise<ConfirmarReservasMpData, ConfirmarReservasMpVariables>;
 
+interface CrearReservasLinkRef {
+  /* Allow users to create refs without passing in DataConnect */
+  (vars: CrearReservasLinkVariables): MutationRef<CrearReservasLinkData, CrearReservasLinkVariables>;
+  /* Allow users to pass in custom DataConnect instances */
+  (dc: DataConnect, vars: CrearReservasLinkVariables): MutationRef<CrearReservasLinkData, CrearReservasLinkVariables>;
+  operationName: string;
+}
+export const crearReservasLinkRef: CrearReservasLinkRef;
+
+export function crearReservasLink(vars: CrearReservasLinkVariables): MutationPromise<CrearReservasLinkData, CrearReservasLinkVariables>;
+export function crearReservasLink(dc: DataConnect, vars: CrearReservasLinkVariables): MutationPromise<CrearReservasLinkData, CrearReservasLinkVariables>;
+
+interface AprobarReservasLinkRef {
+  /* Allow users to create refs without passing in DataConnect */
+  (vars: AprobarReservasLinkVariables): MutationRef<AprobarReservasLinkData, AprobarReservasLinkVariables>;
+  /* Allow users to pass in custom DataConnect instances */
+  (dc: DataConnect, vars: AprobarReservasLinkVariables): MutationRef<AprobarReservasLinkData, AprobarReservasLinkVariables>;
+  operationName: string;
+}
+export const aprobarReservasLinkRef: AprobarReservasLinkRef;
+
+export function aprobarReservasLink(vars: AprobarReservasLinkVariables): MutationPromise<AprobarReservasLinkData, AprobarReservasLinkVariables>;
+export function aprobarReservasLink(dc: DataConnect, vars: AprobarReservasLinkVariables): MutationPromise<AprobarReservasLinkData, AprobarReservasLinkVariables>;
+
+interface RechazarReservasLinkRef {
+  /* Allow users to create refs without passing in DataConnect */
+  (vars: RechazarReservasLinkVariables): MutationRef<RechazarReservasLinkData, RechazarReservasLinkVariables>;
+  /* Allow users to pass in custom DataConnect instances */
+  (dc: DataConnect, vars: RechazarReservasLinkVariables): MutationRef<RechazarReservasLinkData, RechazarReservasLinkVariables>;
+  operationName: string;
+}
+export const rechazarReservasLinkRef: RechazarReservasLinkRef;
+
+export function rechazarReservasLink(vars: RechazarReservasLinkVariables): MutationPromise<RechazarReservasLinkData, RechazarReservasLinkVariables>;
+export function rechazarReservasLink(dc: DataConnect, vars: RechazarReservasLinkVariables): MutationPromise<RechazarReservasLinkData, RechazarReservasLinkVariables>;
+
 interface CancelarReservasPorPagoMpRef {
   /* Allow users to create refs without passing in DataConnect */
   (vars: CancelarReservasPorPagoMpVariables): MutationRef<CancelarReservasPorPagoMpData, CancelarReservasPorPagoMpVariables>;
@@ -1991,6 +2121,30 @@ export const adminGetUsuarioRef: AdminGetUsuarioRef;
 
 export function adminGetUsuario(vars: AdminGetUsuarioVariables, options?: ExecuteQueryOptions): QueryPromise<AdminGetUsuarioData, AdminGetUsuarioVariables>;
 export function adminGetUsuario(dc: DataConnect, vars: AdminGetUsuarioVariables, options?: ExecuteQueryOptions): QueryPromise<AdminGetUsuarioData, AdminGetUsuarioVariables>;
+
+interface AdminGetReservaLinkRef {
+  /* Allow users to create refs without passing in DataConnect */
+  (vars: AdminGetReservaLinkVariables): QueryRef<AdminGetReservaLinkData, AdminGetReservaLinkVariables>;
+  /* Allow users to pass in custom DataConnect instances */
+  (dc: DataConnect, vars: AdminGetReservaLinkVariables): QueryRef<AdminGetReservaLinkData, AdminGetReservaLinkVariables>;
+  operationName: string;
+}
+export const adminGetReservaLinkRef: AdminGetReservaLinkRef;
+
+export function adminGetReservaLink(vars: AdminGetReservaLinkVariables, options?: ExecuteQueryOptions): QueryPromise<AdminGetReservaLinkData, AdminGetReservaLinkVariables>;
+export function adminGetReservaLink(dc: DataConnect, vars: AdminGetReservaLinkVariables, options?: ExecuteQueryOptions): QueryPromise<AdminGetReservaLinkData, AdminGetReservaLinkVariables>;
+
+interface AdminListReservasDeGrupoRef {
+  /* Allow users to create refs without passing in DataConnect */
+  (vars: AdminListReservasDeGrupoVariables): QueryRef<AdminListReservasDeGrupoData, AdminListReservasDeGrupoVariables>;
+  /* Allow users to pass in custom DataConnect instances */
+  (dc: DataConnect, vars: AdminListReservasDeGrupoVariables): QueryRef<AdminListReservasDeGrupoData, AdminListReservasDeGrupoVariables>;
+  operationName: string;
+}
+export const adminListReservasDeGrupoRef: AdminListReservasDeGrupoRef;
+
+export function adminListReservasDeGrupo(vars: AdminListReservasDeGrupoVariables, options?: ExecuteQueryOptions): QueryPromise<AdminListReservasDeGrupoData, AdminListReservasDeGrupoVariables>;
+export function adminListReservasDeGrupo(dc: DataConnect, vars: AdminListReservasDeGrupoVariables, options?: ExecuteQueryOptions): QueryPromise<AdminListReservasDeGrupoData, AdminListReservasDeGrupoVariables>;
 
 interface AdminListReservasByPagoRef {
   /* Allow users to create refs without passing in DataConnect */

@@ -57,6 +57,9 @@ export const PLAN_CAPABILITIES = [
   { key: 'dominioPersonalizado', label: 'Dominio personalizado',          desc: 'Puede configurar un dominio propio.' },
   { key: 'reportes',           label: 'Reportes avanzados',               desc: 'Acceso a estadísticas y métricas.' },
   { key: 'tipografiasPremium', label: 'Todas las tipografías',            desc: 'Desbloquea las tipografías premium de la página del espacio. Si está apagado, solo las básicas.' },
+  { key: 'recordatorio24h',    label: 'Recordatorio 24 h antes',          desc: 'Los alumnos reciben un aviso push y un email el día anterior a cada encuentro.' },
+  { key: 'agregarCalendario',  label: 'Agregar al calendario',            desc: 'Los alumnos pueden guardar su reserva en Google Calendar o en el calendario del celular.' },
+  { key: 'exportarCsv',        label: 'Exportar alumnos y reservas (CSV)', desc: 'Descarga un archivo CSV con los alumnos y sus reservas desde el panel.' },
 ];
 
 // Opciones que existieron y ya no aplican (un espacio por cuenta; auditoría sin implementar).

@@ -51,6 +51,7 @@ exports.HeaderType = HeaderType;
 const MetodoPago = {
   EFECTIVO: "EFECTIVO",
   MERCADO_PAGO: "MERCADO_PAGO",
+  LINK: "LINK",
 }
 exports.MetodoPago = MetodoPago;
 
@@ -87,6 +88,7 @@ const TipoWorkshop = {
   TALLER: "TALLER",
   CLASE: "CLASE",
   CURSO: "CURSO",
+  EXPERIENCIA: "EXPERIENCIA",
 }
 exports.TipoWorkshop = TipoWorkshop;
 
@@ -458,6 +460,48 @@ exports.confirmarReservasMpRef = confirmarReservasMpRef;
 exports.confirmarReservasMp = function confirmarReservasMp(dcOrVars, vars) {
   const { dc: dcInstance, vars: inputVars } = validateArgs(connectorConfig, dcOrVars, vars, true);
   return executeMutation(confirmarReservasMpRef(dcInstance, inputVars));
+}
+;
+
+const crearReservasLinkRef = (dcOrVars, vars) => {
+  const { dc: dcInstance, vars: inputVars} = validateArgs(connectorConfig, dcOrVars, vars, true);
+  dcInstance._useGeneratedSdk();
+  return mutationRef(dcInstance, 'CrearReservasLink', inputVars);
+}
+crearReservasLinkRef.operationName = 'CrearReservasLink';
+exports.crearReservasLinkRef = crearReservasLinkRef;
+
+exports.crearReservasLink = function crearReservasLink(dcOrVars, vars) {
+  const { dc: dcInstance, vars: inputVars } = validateArgs(connectorConfig, dcOrVars, vars, true);
+  return executeMutation(crearReservasLinkRef(dcInstance, inputVars));
+}
+;
+
+const aprobarReservasLinkRef = (dcOrVars, vars) => {
+  const { dc: dcInstance, vars: inputVars} = validateArgs(connectorConfig, dcOrVars, vars, true);
+  dcInstance._useGeneratedSdk();
+  return mutationRef(dcInstance, 'AprobarReservasLink', inputVars);
+}
+aprobarReservasLinkRef.operationName = 'AprobarReservasLink';
+exports.aprobarReservasLinkRef = aprobarReservasLinkRef;
+
+exports.aprobarReservasLink = function aprobarReservasLink(dcOrVars, vars) {
+  const { dc: dcInstance, vars: inputVars } = validateArgs(connectorConfig, dcOrVars, vars, true);
+  return executeMutation(aprobarReservasLinkRef(dcInstance, inputVars));
+}
+;
+
+const rechazarReservasLinkRef = (dcOrVars, vars) => {
+  const { dc: dcInstance, vars: inputVars} = validateArgs(connectorConfig, dcOrVars, vars, true);
+  dcInstance._useGeneratedSdk();
+  return mutationRef(dcInstance, 'RechazarReservasLink', inputVars);
+}
+rechazarReservasLinkRef.operationName = 'RechazarReservasLink';
+exports.rechazarReservasLinkRef = rechazarReservasLinkRef;
+
+exports.rechazarReservasLink = function rechazarReservasLink(dcOrVars, vars) {
+  const { dc: dcInstance, vars: inputVars } = validateArgs(connectorConfig, dcOrVars, vars, true);
+  return executeMutation(rechazarReservasLinkRef(dcInstance, inputVars));
 }
 ;
 
@@ -942,6 +986,36 @@ exports.adminGetUsuario = function adminGetUsuario(dcOrVars, varsOrOptions, opti
   
   const { dc: dcInstance, vars: inputVars, options: inputOpts } = validateArgsWithOptions(connectorConfig, dcOrVars, varsOrOptions, options, true, true);
   return executeQuery(adminGetUsuarioRef(dcInstance, inputVars), inputOpts && { fetchPolicy: inputOpts.fetchPolicy });
+}
+;
+
+const adminGetReservaLinkRef = (dcOrVars, vars) => {
+  const { dc: dcInstance, vars: inputVars} = validateArgs(connectorConfig, dcOrVars, vars, true);
+  dcInstance._useGeneratedSdk();
+  return queryRef(dcInstance, 'AdminGetReservaLink', inputVars);
+}
+adminGetReservaLinkRef.operationName = 'AdminGetReservaLink';
+exports.adminGetReservaLinkRef = adminGetReservaLinkRef;
+
+exports.adminGetReservaLink = function adminGetReservaLink(dcOrVars, varsOrOptions, options) {
+  
+  const { dc: dcInstance, vars: inputVars, options: inputOpts } = validateArgsWithOptions(connectorConfig, dcOrVars, varsOrOptions, options, true, true);
+  return executeQuery(adminGetReservaLinkRef(dcInstance, inputVars), inputOpts && { fetchPolicy: inputOpts.fetchPolicy });
+}
+;
+
+const adminListReservasDeGrupoRef = (dcOrVars, vars) => {
+  const { dc: dcInstance, vars: inputVars} = validateArgs(connectorConfig, dcOrVars, vars, true);
+  dcInstance._useGeneratedSdk();
+  return queryRef(dcInstance, 'AdminListReservasDeGrupo', inputVars);
+}
+adminListReservasDeGrupoRef.operationName = 'AdminListReservasDeGrupo';
+exports.adminListReservasDeGrupoRef = adminListReservasDeGrupoRef;
+
+exports.adminListReservasDeGrupo = function adminListReservasDeGrupo(dcOrVars, varsOrOptions, options) {
+  
+  const { dc: dcInstance, vars: inputVars, options: inputOpts } = validateArgsWithOptions(connectorConfig, dcOrVars, varsOrOptions, options, true, true);
+  return executeQuery(adminListReservasDeGrupoRef(dcInstance, inputVars), inputOpts && { fetchPolicy: inputOpts.fetchPolicy });
 }
 ;
 

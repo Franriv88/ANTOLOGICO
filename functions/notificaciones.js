@@ -24,7 +24,7 @@ const ANUNCIOS_DESDE = Date.parse('2026-12-03T20:15:00-03:00');
 const VENTANA_RESERVA_MS = 2 * 60 * 1000; // una reserva de varias personas = un aviso
 
 const TIPOS = {
-  mobile: ['nuevoTaller', 'reservaCancelada', 'tallerCancelado', 'pagoConfirmado'],
+  mobile: ['nuevoTaller', 'reservaCancelada', 'tallerCancelado', 'pagoConfirmado', 'recordatorio'],
   tenant: ['nuevaReserva', 'cancelacion', 'nuevoSeguidor'],
   sa:     ['nuevoTenant'],
 };

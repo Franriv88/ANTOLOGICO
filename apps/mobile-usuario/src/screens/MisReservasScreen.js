@@ -4,13 +4,29 @@ import {
   RefreshControl,
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
+import Svg, { Path, Rect } from 'react-native-svg';
 import CustomAlert from '../components/CustomAlert';
 import { colors, spacing, radius } from '../lib/theme';
 import { useAuth } from '../context/AuthContext';
 import { LogoAntologico } from '../components/LogoAntologico';
 import * as api from '../services/api';
+import { encuentros } from '../lib/talleres';
+import { agruparReservas } from '../lib/agruparReservas';
+import { espacioPermiteCalendario, agregarAlCelular, abrirGoogleCalendar } from '../lib/calendario';
 
-function StatusBadge({ estado }) {
+const TIPO_LABEL = { WORKSHOP: 'Workshop', TALLER: 'Taller', CLASE: 'Clase', CURSO: 'Curso', EXPERIENCIA: 'Experiencia' };
+const horaDe = (d) => d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false });
+const diaCorto = (d) => d.toLocaleDateString('es-AR', { weekday: 'short', day: 'numeric', month: 'short' });
+
+function StatusBadge({ estado, metodoPago }) {
+  // Link de pago: queda pendiente hasta que el organizador aprueba el comprobante.
+  if (estado === 'PENDIENTE' && metodoPago === 'LINK') {
+    return (
+      <View style={[styles.statusBadge, { backgroundColor: colors.amberBg }]}>
+        <Text style={[styles.statusText, { color: colors.amber }]}>Pago en revisión</Text>
+      </View>
+    );
+  }
   const map = {
     CONFIRMADA: { bg: colors.greenBg, color: colors.green,  label: 'Confirmada' },
     CANCELADA:  { bg: colors.redBg,   color: colors.red,    label: 'Cancelada'  },
@@ -30,8 +46,10 @@ export default function MisReservasScreen({ navigation }) {
   const [refreshing, setRefreshing] = useState(false);
   const [loading, setLoading]       = useState(true);
   const [alertConfig, setAlertConfig] = useState({ visible: false, title: '', message: '', buttons: [] });
-  function showAlert(title, message, buttons = [{ text: 'OK' }]) {
-    setAlertConfig({ visible: true, title, message, buttons });
+  // Espacios cuyo plan incluye "Agregar al calendario".
+  const [conCalendario, setConCalendario] = useState(() => new Set());
+  function showAlert(title, message, buttons = [{ text: 'OK' }], vertical = false) {
+    setAlertConfig({ visible: true, title, message, buttons, vertical });
   }
 
   const load = useCallback(async () => {
@@ -43,7 +61,26 @@ export default function MisReservasScreen({ navigation }) {
         const dateB = b.workshop?.fecha ? new Date(b.workshop.fecha) : new Date(0);
         return dateA - dateB;
       });
-      setReservas(data);
+      // Una tarjeta por reserva: los cupos de una misma reserva (una fila por
+      // participante) se muestran y se cancelan juntos.
+      const grupos = agruparReservas(data, { uid: () => 'yo' }).map(g => ({
+        ...g,
+        workshop: g.primera.workshop,
+        participante: g.primera.participante,
+      }));
+      grupos.sort((a, b) => {
+        const dateA = a.workshop?.fecha ? new Date(a.workshop.fecha) : new Date(0);
+        const dateB = b.workshop?.fecha ? new Date(b.workshop.fecha) : new Date(0);
+        return dateA - dateB;
+      });
+      setReservas(grupos);
+      const espacios = new Map();
+      for (const r of data) if (r.workshop?.espacio?.id) espacios.set(r.workshop.espacio.id, r.workshop.espacio);
+      const permitidos = new Set();
+      await Promise.all([...espacios.values()].map(async (e) => {
+        if (await espacioPermiteCalendario(e)) permitidos.add(e.id);
+      }));
+      setConCalendario(permitidos);
     } catch (err) {
       console.error('Error loading reservas:', err);
     } finally {
@@ -62,7 +99,9 @@ export default function MisReservasScreen({ navigation }) {
   function handleCancel(reserva) {
     showAlert(
       'Cancelar reserva',
-      `¿Seguro que querés cancelar tu reserva en "${reserva.workshop?.nombre}"?`,
+      reserva.cuposActivos > 1
+        ? `¿Seguro que querés cancelar tu reserva en "${reserva.workshop?.nombre}"? Se liberan los ${reserva.cuposActivos} cupos (${reserva.activas.map(f => f.participante).filter(Boolean).join(', ')}).`
+        : `¿Seguro que querés cancelar tu reserva en "${reserva.workshop?.nombre}"?`,
       [
         { text: 'No', style: 'cancel' },
         {
@@ -70,14 +109,37 @@ export default function MisReservasScreen({ navigation }) {
           style: 'destructive',
           onPress: async () => {
             try {
-              await api.reservas.cancel(reserva.id, reserva.workshop?.id);
-              load();
+              for (const f of reserva.activas) await api.reservas.cancel(f.id, f.workshop?.id);
             } catch (err) {
               showAlert('Error', err.message || 'No se pudo cancelar');
+            } finally {
+              load();
             }
           },
         },
       ],
+    );
+  }
+
+  async function agregar(fn, reserva) {
+    try {
+      const aviso = await fn(reserva);
+      if (aviso) showAlert('Calendario', aviso);
+    } catch (err) {
+      showAlert('Calendario', err.message || 'No se pudo agregar al calendario.');
+    }
+  }
+
+  function handleCalendario(reserva) {
+    showAlert(
+      'Agregar al calendario',
+      `Guardá los encuentros de "${reserva.workshop?.nombre}" para no olvidarte.`,
+      [
+        { text: 'Calendario del celular', onPress: () => agregar(agregarAlCelular, reserva) },
+        { text: 'Google Calendar', onPress: () => agregar(abrirGoogleCalendar, reserva) },
+        { text: 'Cerrar', style: 'cancel' },
+      ],
+      true,
     );
   }
 
@@ -101,27 +163,55 @@ export default function MisReservasScreen({ navigation }) {
     const ws = item.workshop;
     const esp = ws?.espacio || {};
     const isActive = item.estado !== 'CANCELADA';
+    const fechas = encuentros(ws);
+    const futura = fechas.length > 0 && fechas[fechas.length - 1].getTime() > Date.now();
+    const puedeCalendario = isActive && futura && conCalendario.has(esp.id);
 
     return (
       <View style={styles.card}>
         <View style={styles.cardTop}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.espacioName}>{esp.nombre || 'Espacio'}</Text>
+            <Text style={styles.espacioName}>
+              {esp.nombre || 'Espacio'}{TIPO_LABEL[ws?.tipo] ? ` · ${TIPO_LABEL[ws.tipo]}` : ''}
+            </Text>
             <Text style={styles.wsName} numberOfLines={1}>{ws?.nombre || '—'}</Text>
           </View>
-          <StatusBadge estado={item.estado} />
+          <StatusBadge estado={item.estado} metodoPago={item.metodoPago} />
         </View>
 
-        {ws?.fecha && (
-          <Text style={styles.wsDate}>
-            {new Date(ws.fecha).toLocaleDateString('es-AR', {
-              weekday: 'short', day: 'numeric', month: 'short',
-            })}
-            {ws.horaInicio ? ` · ${ws.horaInicio}` : ''}
-          </Text>
+        {fechas.length === 1 && (
+          <Text style={styles.wsDate}>{diaCorto(fechas[0])} · {horaDe(fechas[0])} hs</Text>
+        )}
+        {fechas.length > 1 && (
+          <View style={{ marginBottom: 6 }}>
+            <Text style={styles.wsDate}>{fechas.length} encuentros · {horaDe(fechas[0])} hs</Text>
+            <View style={styles.dateChips}>
+              {fechas.map((d) => (
+                <View key={d.getTime()} style={[styles.dateChip, d.getTime() < Date.now() && styles.dateChipPast]}>
+                  <Text style={styles.dateChipText}>{diaCorto(d)}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
         )}
 
-        {!!item.participante && (
+        {item.cupos > 1 ? (
+          <View style={{ marginBottom: 4 }}>
+            <View style={styles.metodoRow}>
+              <Text style={styles.metodoLabel}>Cupos:</Text>
+              <Text style={styles.metodoValue}>{item.cupos}</Text>
+            </View>
+            {item.filas.map(f => !!f.participante && (
+              <Text
+                key={f.id}
+                style={[styles.metodoValue, { marginLeft: 8, marginBottom: 2 }, f.estado === 'CANCELADA' && isActive && { textDecorationLine: 'line-through', color: colors.inkMuted ?? '#9B9083' }]}
+                numberOfLines={1}
+              >
+                {f.participante}
+              </Text>
+            ))}
+          </View>
+        ) : !!item.participante && (
           <View style={styles.metodoRow}>
             <Text style={styles.metodoLabel}>Participante:</Text>
             <Text style={styles.metodoValue} numberOfLines={1}>{item.participante}</Text>
@@ -132,9 +222,19 @@ export default function MisReservasScreen({ navigation }) {
           <View style={styles.metodoRow}>
             <Text style={styles.metodoLabel}>Pago:</Text>
             <Text style={styles.metodoValue}>
-              {item.metodoPago === 'MERCADO_PAGO' ? 'Mercado Pago' : 'Efectivo'}
+              {item.metodoPago === 'MERCADO_PAGO' ? 'Mercado Pago' : item.metodoPago === 'LINK' ? 'Link de pago' : 'Efectivo'}
             </Text>
           </View>
+        )}
+
+        {puedeCalendario && (
+          <TouchableOpacity style={styles.calBtn} onPress={() => handleCalendario(item)}>
+            <Svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke={colors.primary} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+              <Rect x={3} y={5} width={18} height={16} rx={2} />
+              <Path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5" />
+            </Svg>
+            <Text style={styles.calBtnText}>Agregar al calendario</Text>
+          </TouchableOpacity>
         )}
 
         {isActive && (
@@ -154,7 +254,7 @@ export default function MisReservasScreen({ navigation }) {
     <FlatList
       style={styles.container}
       data={reservas}
-      keyExtractor={item => item.id}
+      keyExtractor={item => item.key}
       renderItem={renderReserva}
       contentContainerStyle={styles.list}
       refreshControl={
@@ -179,6 +279,7 @@ export default function MisReservasScreen({ navigation }) {
       title={alertConfig.title}
       message={alertConfig.message}
       buttons={alertConfig.buttons}
+      vertical={alertConfig.vertical}
       onClose={() => setAlertConfig(c => ({ ...c, visible: false }))}
     />
     </>
@@ -210,6 +311,16 @@ const styles = StyleSheet.create({
   metodoValue: { fontSize: 12, fontWeight: '500', color: colors.ink },
   statusBadge: { borderRadius: radius.full, paddingHorizontal: 10, paddingVertical: 3 },
   statusText: { fontSize: 11, fontWeight: '600' },
+  dateChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  dateChip: { backgroundColor: colors.surface100, borderRadius: radius.full, paddingHorizontal: 9, paddingVertical: 3 },
+  dateChipPast: { opacity: 0.45 },
+  dateChipText: { fontSize: 11, color: colors.ink },
+  calBtn: {
+    flexDirection: 'row', gap: 6, justifyContent: 'center',
+    borderWidth: 1, borderColor: colors.primary, borderRadius: radius.md,
+    paddingVertical: 8, alignItems: 'center', marginTop: spacing.sm,
+  },
+  calBtnText: { color: colors.primary, fontSize: 13, fontWeight: '500' },
   cancelBtn: {
     borderWidth: 1, borderColor: colors.red, borderRadius: radius.md,
     paddingVertical: 8, alignItems: 'center', marginTop: spacing.sm,

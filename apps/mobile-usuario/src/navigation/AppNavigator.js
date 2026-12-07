@@ -1,7 +1,7 @@
 import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createDrawerNavigator, DrawerContentScrollView } from '@react-navigation/drawer';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Linking } from 'react-native';
 import CustomAlert from '../components/CustomAlert';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,6 +13,10 @@ import { colors, spacing, radius } from '../lib/theme';
 import { LogoAntologico, IconAntologico } from '../components/LogoAntologico';
 import { HomeIcon, CalendarIcon, UserIcon, LogoutIcon, QRIcon, AntologicoSpinner, BellIcon } from '../components/Icons';
 import { olvidarDispositivo } from '../lib/notificaciones';
+import { versionInstalada } from '../lib/version';
+import { olvidarActividad } from '../lib/inactividad';
+
+const CTA_URL = 'https://www.antologico.app/registro';
 
 import InicioScreen from '../screens/InicioScreen';
 import EspacioScreen from '../screens/EspacioScreen';
@@ -81,6 +85,7 @@ function CustomDrawerContent(props) {
           onPress: async () => {
             try {
               await olvidarDispositivo(getAuth().currentUser?.uid).catch(() => {});
+              await olvidarActividad();
               await GoogleSignin.signOut().catch(() => {});
               await signOut(getAuth());
             } catch {}
@@ -132,6 +137,17 @@ function CustomDrawerContent(props) {
       </View>
 
       <View style={styles.drawerFooter}>
+        {/* Antes era un aviso fijo al pie de Inicio, que tapaban los botones del celular */}
+        <TouchableOpacity
+          style={styles.drawerCta}
+          onPress={() => Linking.openURL(CTA_URL).catch(() => {})}
+          activeOpacity={0.8}
+          accessibilityRole="link"
+        >
+          <Text style={styles.drawerCtaTitle}>¿Querés tu propio espacio Antológico?</Text>
+          <Text style={styles.drawerCtaText}>Publicá tus talleres, gestioná reservas y cobrá online.</Text>
+          <Text style={styles.drawerCtaLink}>Creá tu cuenta profesional  →</Text>
+        </TouchableOpacity>
         <TouchableOpacity
           style={styles.drawerItem}
           onPress={handleLogout}
@@ -142,6 +158,7 @@ function CustomDrawerContent(props) {
           </View>
           <Text style={styles.drawerItemLabel}>Cerrar sesión</Text>
         </TouchableOpacity>
+        <Text style={styles.drawerVersion}>{versionInstalada()}</Text>
       </View>
       <CustomAlert
         visible={alertConfig.visible}
@@ -413,5 +430,35 @@ const styles = StyleSheet.create({
     borderTopColor: colors.border,
     paddingTop: spacing.sm,
     paddingBottom: spacing.md,
+  },
+  drawerCta: {
+    marginHorizontal: spacing.base,
+    marginBottom: spacing.sm,
+    padding: spacing.md,
+    backgroundColor: colors.surface100,
+    borderRadius: radius.lg,
+  },
+  drawerCtaTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: colors.ink,
+    marginBottom: 2,
+  },
+  drawerCtaText: {
+    fontSize: 12,
+    color: colors.inkMuted,
+    lineHeight: 17,
+    marginBottom: spacing.sm,
+  },
+  drawerCtaLink: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: colors.primary,
+  },
+  drawerVersion: {
+    fontSize: 12,
+    color: colors.inkLight,
+    textAlign: 'center',
+    marginTop: spacing.sm,
   },
 });

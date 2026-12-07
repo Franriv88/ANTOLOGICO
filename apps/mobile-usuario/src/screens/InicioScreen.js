@@ -1,8 +1,9 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
   View, Text, FlatList, TouchableOpacity, StyleSheet,
-  RefreshControl, Image, TextInput, ScrollView, Animated, Linking,
+  RefreshControl, Image, TextInput, ScrollView, useWindowDimensions,
 } from 'react-native';
+import Svg, { Rect } from 'react-native-svg';
 import { useFocusEffect } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { colors, spacing, radius } from '../lib/theme';
@@ -28,71 +29,21 @@ async function saveFollows(ids, uid) {
   try { await AsyncStorage.setItem(userFollowsKey(uid), JSON.stringify(ids)); } catch {}
 }
 
-const CTA_URL = 'https://www.antologico.app/registro';
-const CTA_COLLAPSE_DELAY = 5000;
+// Tamaño de las tarjetas de "Mis espacios": 3 por fila (normal) o 2 por fila
+// (grandes, más fáciles de leer y tocar). Se recuerda en el celular.
+const TAMANO_KEY = '@antologico_tarjetas_grandes';
+const GAP = spacing.md;
 
-function RetractableCTA() {
-  const [expanded, setExpanded] = useState(true);
-  const anim = useRef(new Animated.Value(1)).current;
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      Animated.timing(anim, {
-        toValue: 0,
-        duration: 400,
-        useNativeDriver: false,
-      }).start(() => setExpanded(false));
-    }, CTA_COLLAPSE_DELAY);
-    return () => clearTimeout(timer);
-  }, []);
-
-  function toggle() {
-    const next = !expanded;
-    setExpanded(next);
-    Animated.timing(anim, {
-      toValue: next ? 1 : 0,
-      duration: 300,
-      useNativeDriver: false,
-    }).start();
-  }
-
-  const contentHeight = anim.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0, 140],
-  });
-  const contentOpacity = anim.interpolate({
-    inputRange: [0, 0.5, 1],
-    outputRange: [0, 0, 1],
-  });
-
+function GridIcon({ cols, color }) {
+  const n = cols === 3 ? [0, 1, 2] : [0, 1];
+  const lado = cols === 3 ? 4 : 6.5;
+  const paso = cols === 3 ? 6 : 8.5;
   return (
-    <View style={styles.ctaWrapper}>
-      {/* Collapsed mini-bar (always visible) */}
-      <TouchableOpacity
-        style={styles.ctaCollapsedBar}
-        onPress={toggle}
-        activeOpacity={0.8}
-      >
-        <Text style={styles.ctaCollapsedText}>
-          {expanded ? '▾  ¿Querés tu propio espacio?' : '▴  ¿Querés tu propio espacio Antológico?'}
-        </Text>
-      </TouchableOpacity>
-
-      {/* Expandable content */}
-      <Animated.View style={{ height: contentHeight, opacity: contentOpacity, overflow: 'hidden' }}>
-        <View style={styles.ctaExpandedContent}>
-          <Text style={styles.ctaTitle}>¿Querés tu propio espacio Antológico?</Text>
-          <Text style={styles.ctaText}>Publicá tus talleres, gestioná reservas y cobrá online.</Text>
-          <TouchableOpacity
-            style={styles.ctaBtn}
-            activeOpacity={0.8}
-            onPress={() => Linking.openURL(CTA_URL)}
-          >
-            <Text style={styles.ctaBtnText}>Creá tu cuenta profesional  →</Text>
-          </TouchableOpacity>
-        </View>
-      </Animated.View>
-    </View>
+    <Svg width={18} height={18} viewBox="0 0 18 18">
+      {n.map(f => n.map(c => (
+        <Rect key={`${f}${c}`} x={1 + c * paso} y={1 + f * paso} width={lado} height={lado} rx={1} fill={color} />
+      )))}
+    </Svg>
   );
 }
 
@@ -102,6 +53,21 @@ export default function InicioScreen({ navigation }) {
   const [espacios, setEspacios]     = useState([]);
   const [refreshing, setRefreshing] = useState(false);
   const [search, setSearch]         = useState('');
+  const [grandes, setGrandes]       = useState(false);
+  const { width } = useWindowDimensions();
+
+  useEffect(() => {
+    AsyncStorage.getItem(TAMANO_KEY).then(v => setGrandes(v === '1')).catch(() => {});
+  }, []);
+  function cambiarTamano(g) {
+    setGrandes(g);
+    AsyncStorage.setItem(TAMANO_KEY, g ? '1' : '0').catch(() => {});
+  }
+
+  // Ancho exacto de cada tarjeta para que entren 3 (o 2) por fila.
+  const cols = grandes ? 2 : 3;
+  const anchoTarjeta = Math.floor((width - spacing.base * 2 - GAP * (cols - 1)) / cols);
+  const logo = grandes ? 84 : 56;
 
   const firstName = user?.displayName?.split(' ')[0] || 'Usuario';
 
@@ -176,49 +142,69 @@ export default function InicioScreen({ navigation }) {
             </View>
 
             {/* Spaces section */}
-            <Text style={styles.sectionTitle}>MIS ESPACIOS</Text>
-            <View style={styles.spacesGrid}>
-              {filtered.map(item => {
-                const rubroText = item.rubro?.nombre || item.rubroPersonalizado || '';
-                return (
+            <View style={styles.sectionRow}>
+              <Text style={styles.sectionTitle}>MIS ESPACIOS</Text>
+              <View style={styles.sizeToggle} accessibilityRole="radiogroup" accessibilityLabel="Tamaño de las tarjetas">
+                {[false, true].map(g => (
                   <TouchableOpacity
-                    key={item.id}
-                    style={styles.card}
+                    key={String(g)}
+                    style={[styles.sizeBtn, grandes === g && styles.sizeBtnActive]}
+                    onPress={() => cambiarTamano(g)}
                     activeOpacity={0.7}
-                    onPress={() => navigation.navigate('Espacio', { espacioId: item.id, nombre: item.nombre })}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: grandes === g }}
+                    accessibilityLabel={g ? 'Tarjetas grandes, dos por fila' : 'Tarjetas normales, tres por fila'}
+                    hitSlop={6}
                   >
-                    {item.logoUrl ? (
-                      <Image source={{ uri: item.logoUrl }} style={styles.cardLogo} />
-                    ) : (
-                      <View style={styles.cardInitialBox}>
-                        <Text style={styles.cardInitial}>{item.nombre?.[0]?.toUpperCase()}</Text>
-                      </View>
-                    )}
-                    <Text style={styles.cardName} numberOfLines={1}>{item.nombre}</Text>
-                    {rubroText ? (
-                      <Text style={styles.cardRubro} numberOfLines={1}>{rubroText}</Text>
-                    ) : null}
+                    <GridIcon cols={g ? 2 : 3} color={grandes === g ? colors.primary : colors.inkLight} />
                   </TouchableOpacity>
-                );
-              })}
-              {/* Add card */}
+                ))}
+              </View>
+            </View>
+            <View style={styles.spacesGrid}>
+              {/* Agregar: siempre primero, para no tener que bajar a buscarlo */}
               <TouchableOpacity
-                style={styles.addCard}
+                style={[styles.addCard, { width: anchoTarjeta }]}
                 activeOpacity={0.7}
                 onPress={() => navigation.navigate('QRScanner')}
+                accessibilityLabel="Agregar un espacio escaneando su código QR"
               >
-                <View style={styles.addIconBox}>
-                  <Text style={styles.addIcon}>+</Text>
+                <View style={[styles.addIconBox, { width: logo, height: logo, borderRadius: logo / 2 }]}>
+                  <Text style={[styles.addIcon, grandes && { fontSize: 34 }]}>+</Text>
                 </View>
-                <Text style={styles.addText}>Agregar</Text>
+                <Text style={[styles.addText, grandes && styles.textGrande]}>Agregar</Text>
               </TouchableOpacity>
+
+              {filtered.map(item => (
+                <TouchableOpacity
+                  key={item.id}
+                  style={[styles.card, { width: anchoTarjeta }]}
+                  activeOpacity={0.7}
+                  onPress={() => navigation.navigate('Espacio', { espacioId: item.id, nombre: item.nombre })}
+                  accessibilityLabel={item.nombre}
+                >
+                  {item.logoUrl ? (
+                    <Image source={{ uri: item.logoUrl }} style={[styles.cardLogo, { width: logo, height: logo, borderRadius: logo / 2 }]} />
+                  ) : (
+                    <View style={[styles.cardInitialBox, { width: logo, height: logo, borderRadius: logo / 2 }]}>
+                      <Text style={[styles.cardInitial, grandes && { fontSize: 32 }]}>{item.nombre?.[0]?.toUpperCase()}</Text>
+                    </View>
+                  )}
+                  {/* Hasta dos líneas; si una palabra no entra, la letra se achica un poco */}
+                  <Text
+                    style={[styles.cardName, grandes && styles.textGrande]}
+                    numberOfLines={2}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.75}
+                  >
+                    {item.nombre}
+                  </Text>
+                </TouchableOpacity>
+              ))}
             </View>
           </>
         )}
       </ScrollView>
-
-      {/* Retractable Bottom CTA — fixed at bottom */}
-      <RetractableCTA />
     </View>
   );
 }
@@ -256,23 +242,42 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.ink,
   },
+  sectionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.base,
+    marginBottom: spacing.md,
+  },
   sectionTitle: {
     fontSize: 13,
     fontWeight: '700',
     color: colors.primary,
     letterSpacing: 0.8,
-    paddingHorizontal: spacing.base,
-    marginBottom: spacing.md,
+  },
+  sizeToggle: {
+    flexDirection: 'row',
+    gap: 4,
+    backgroundColor: colors.surface100,
+    borderRadius: radius.md,
+    padding: 3,
+  },
+  sizeBtn: {
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    borderRadius: radius.sm,
+  },
+  sizeBtnActive: {
+    backgroundColor: colors.white,
   },
   spacesGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     paddingHorizontal: spacing.base,
-    gap: spacing.md,
+    gap: GAP,
+    paddingBottom: spacing.xl,
   },
   card: {
-    flexBasis: '30%',
-    flexGrow: 0,
     backgroundColor: colors.white,
     borderRadius: radius.lg,
     borderWidth: 1,
@@ -307,23 +312,21 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: colors.ink,
     textAlign: 'center',
+    lineHeight: 17,
   },
-  cardRubro: {
-    fontSize: 11,
-    color: colors.inkMuted,
-    marginTop: 2,
-    textAlign: 'center',
+  textGrande: {
+    fontSize: 17,
+    lineHeight: 22,
   },
   addCard: {
-    flexBasis: '30%',
-    flexGrow: 0,
     borderRadius: radius.lg,
     borderWidth: 2,
     borderColor: colors.ocre,
     borderStyle: 'dashed',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: spacing['2xl'],
+    paddingVertical: spacing.lg,
+    paddingHorizontal: spacing.sm,
   },
   addIconBox: {
     width: 44,
@@ -382,52 +385,6 @@ const styles = StyleSheet.create({
   scanBtnText: {
     color: colors.white,
     fontSize: 15,
-    fontWeight: '600',
-  },
-  ctaWrapper: {
-    marginHorizontal: spacing.base,
-    marginBottom: spacing.sm,
-    backgroundColor: colors.surface100,
-    borderRadius: radius.lg,
-    overflow: 'hidden',
-  },
-  ctaCollapsedBar: {
-    paddingVertical: 12,
-    paddingHorizontal: spacing.base,
-    alignItems: 'center',
-  },
-  ctaCollapsedText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: colors.primary,
-  },
-  ctaExpandedContent: {
-    paddingHorizontal: spacing.xl,
-    paddingBottom: spacing.xl,
-    alignItems: 'center',
-  },
-  ctaTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: colors.ink,
-    textAlign: 'center',
-    marginBottom: spacing.xs,
-  },
-  ctaText: {
-    fontSize: 13,
-    color: colors.inkMuted,
-    textAlign: 'center',
-    marginBottom: spacing.lg,
-  },
-  ctaBtn: {
-    backgroundColor: colors.primary,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.xl,
-    paddingVertical: 12,
-  },
-  ctaBtnText: {
-    color: colors.white,
-    fontSize: 14,
     fontWeight: '600',
   },
 });

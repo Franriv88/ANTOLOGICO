@@ -18,6 +18,7 @@ export const TIPOS_ALUMNO = [
   { key: 'reservaCancelada', label: 'Reservas canceladas',  hint: 'Cuando el espacio cancela una de tus reservas.' },
   { key: 'tallerCancelado',  label: 'Talleres cancelados',  hint: 'Cuando se cancela un taller en el que tenías lugar.' },
   { key: 'pagoConfirmado',   label: 'Pagos confirmados',    hint: 'Cuando Mercado Pago aprueba el pago de tu reserva.' },
+  { key: 'recordatorio',     label: 'Recordatorios',        hint: 'El día anterior a cada encuentro, si el espacio los tiene activados. También llegan por email.' },
 ];
 
 // Con la app abierta también se muestra el aviso; suena solo si el alumno no apagó el sonido.

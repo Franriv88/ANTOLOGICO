@@ -362,6 +362,8 @@ export const reservas = {
     return docToObj(updated);
   },
 
+  cancelMia: async (id) => reservas.cancel(id),
+
   listByEmail: async (email) => {
     await ensureSeeded();
     const q    = query(collection(firestore, C_RESERVAS), where('email', '==', email));

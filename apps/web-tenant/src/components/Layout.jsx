@@ -13,6 +13,7 @@ import { accesoVigente, trialInfo } from '../lib/suscripcion';
 import { TerminosGate } from './Terminos';
 import AvisosPush from './AvisosPush';
 import { iniciarPresencia } from '../lib/presencia';
+import { marcarPanel } from '../lib/inactividad';
 
 function TrialBanner({ espacio, trialDays }) {
   if (!espacio || espacio.isSuperAdmin) return null;
@@ -395,6 +396,11 @@ const NavIconPerfil = () => (
     <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
   </svg>
 );
+const NavIconAyuda = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+    <circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.9.7c0 1.7-2.4 2.1-2.4 3.8"/><path d="M12 17h.01"/>
+  </svg>
+);
 
 const NAV = [
   { to: '/workshops', label: 'Talleres',       icon: NavIconTalleres },
@@ -402,6 +408,7 @@ const NAV = [
   { to: '/reportes',  label: 'Reportes',       icon: NavIconReportes },
   { to: '/config',    label: 'Configuración',  icon: NavIconConfig },
   { to: '/perfil',    label: 'Mis datos',      icon: NavIconPerfil },
+  { to: '/ayuda',     label: 'Ayuda',          icon: NavIconAyuda },
 ];
 
 const IconLogout = () => (
@@ -452,6 +459,8 @@ export default function Layout({ children }) {
   const { user, logout } = useAuth();
   const { espacios, activeEspacio, setActive, refresh } = useEspacio();
   useEffect(() => iniciarPresencia(user?.uid, activeEspacio), [user?.uid, activeEspacio?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Mientras el panel está abierto, la actividad cuenta para el límite de 7 días del tenant.
+  useEffect(() => { marcarPanel(true); return () => marcarPanel(false); }, []);
   const trialDays = useTrialDays();
   const planesFs = usePlanes();
   const { isDark, toggle: toggleTheme } = useTheme();

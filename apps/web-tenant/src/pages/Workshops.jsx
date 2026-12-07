@@ -421,7 +421,7 @@ export default function Workshops() {
                           {r.estadoPago === 'PAGADO' ? 'Pagado' : 'Pendiente'}
                         </span>
                         <span className="text-ink-muted text-[10px]">
-                          {r.metodoPago === 'MERCADO_PAGO' ? 'MP' : 'Efvo'}
+                          {r.metodoPago === 'MERCADO_PAGO' ? 'MP' : r.metodoPago === 'LINK' ? 'Link' : 'Efvo'}
                         </span>
                       </div>
                     </div>
@@ -491,7 +491,7 @@ export default function Workshops() {
                           <span className={`px-1.5 py-0.5 rounded text-[10px] font-medium shrink-0 ${
                             r.metodoPago === 'MERCADO_PAGO' ? 'bg-blue-100 text-blue-800' : 'bg-amber-100 text-amber-800'
                           }`}>
-                            {r.metodoPago === 'MERCADO_PAGO' ? 'Mercado Pago' : 'Efectivo'}
+                            {r.metodoPago === 'MERCADO_PAGO' ? 'Mercado Pago' : r.metodoPago === 'LINK' ? 'Link de pago' : 'Efectivo'}
                           </span>
                         </div>
                       ))}

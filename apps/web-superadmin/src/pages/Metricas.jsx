@@ -179,6 +179,7 @@ export default function Metricas() {
         EFECTIVO: 'Efectivo',
         MERCADO_PAGO: 'Mercado Pago',
         TRANSFERENCIA: 'Transferencia',
+        LINK: 'Link de pago',
         'Sin especificar': 'Sin especificar',
       };
       const metodos = Object.entries(metodoMap)

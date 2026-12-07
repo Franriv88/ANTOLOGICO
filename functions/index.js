@@ -54,7 +54,7 @@ function generateCode() {
 }
 
 function buildBookingEmailHtml({ tenantName, clientName, workshopName, clientEmail, clientPhone, metodoPago, cantidad, fecha }) {
-  const metodoLabel = metodoPago === 'MERCADO_PAGO' ? 'Mercado Pago' : 'Efectivo';
+  const metodoLabel = metodoPago === 'MERCADO_PAGO' ? 'Mercado Pago' : metodoPago === 'LINK' ? 'Link de pago' : 'Efectivo';
   const cuposText = cantidad > 1 ? `${cantidad} cupos` : '1 cupo';
   return `
 <!DOCTYPE html>
@@ -612,12 +612,19 @@ exports.fotosAlumnos = onCall(
       { variables: { esp: espacioId } },
     );
     const uids = [...new Set((data?.reservas ?? []).map(r => r.usuarioUid).filter(Boolean))];
-    if (!uids.length) return { fotos: {} };
+    if (!uids.length) return { fotos: {}, nombres: {} };
 
-    const snaps = await db.getAll(...uids.map(uid => db.collection(C_PERFILES).doc(uid)), { fieldMask: ['photoURL'] });
+    // Foto y, para la exportación a CSV, nombre y apellido por separado (solo de
+    // quienes reservaron en este espacio; perfiles viejos sin apellido no van).
+    const snaps = await db.getAll(...uids.map(uid => db.collection(C_PERFILES).doc(uid)), { fieldMask: ['photoURL', 'nombre', 'apellido'] });
     const fotos = {};
-    snaps.forEach(s => { fotos[s.id] = (s.exists && typeof s.get('photoURL') === 'string') ? s.get('photoURL') : ''; });
-    return { fotos };
+    const nombres = {};
+    const texto = (s, campo) => (typeof s.get(campo) === 'string' ? s.get(campo).trim() : '');
+    snaps.forEach(s => {
+      fotos[s.id] = s.exists ? texto(s, 'photoURL') : '';
+      if (s.exists && texto(s, 'apellido')) nombres[s.id] = { nombre: texto(s, 'nombre'), apellido: texto(s, 'apellido') };
+    });
+    return { fotos, nombres };
   }
 );
 
@@ -851,12 +858,14 @@ exports.notifyTenantNewBooking = onCall(
 
 // ── Notificar a usuarios cuando un taller se cancela ──────────────────────
 function buildCancellationEmailHtml({ userName, workshopName, espacioName, workshopDate, metodoPago, estadoPago }) {
-  const metodoLabel = metodoPago === 'MERCADO_PAGO' ? 'Mercado Pago' : 'Efectivo';
+  const metodoLabel = metodoPago === 'MERCADO_PAGO' ? 'Mercado Pago' : metodoPago === 'LINK' ? 'Link de pago' : 'Efectivo';
   const pagoLabel = estadoPago === 'PAGADO' ? 'Pagado' : 'Pendiente';
   const refundNote = estadoPago === 'PAGADO'
     ? metodoPago === 'MERCADO_PAGO'
       ? 'Tu pago por Mercado Pago será reembolsado. Podés contactar al organizador si no lo recibís en los próximos días.'
-      : 'Contactá al organizador para coordinar la devolución de tu pago en efectivo.'
+      : metodoPago === 'LINK'
+        ? 'Contactá al organizador para coordinar la devolución de lo que pagaste con el link de pago.'
+        : 'Contactá al organizador para coordinar la devolución de tu pago en efectivo.'
     : '';
   return `
 <!DOCTYPE html>
@@ -1119,4 +1128,15 @@ Object.assign(exports, require('./suscripciones')({
 }));
 
 // Notificaciones push: se disparan con las mutaciones de SQL Connect.
-Object.assign(exports, require('./notificaciones')({ db, auth, dc }).exports);
+const notificaciones = require('./notificaciones')({ db, auth, dc });
+Object.assign(exports, notificaciones.exports);
+
+// Reservas con link de pago: el alumno adjunta el comprobante y el tenant lo aprueba a mano.
+Object.assign(exports, require('./pagosLink')({
+  auth, enviar: notificaciones._internos.enviar, sendEmail, resendKey, buildNoticeEmailHtml,
+}).exports);
+
+// Recordatorio 24 h antes de cada encuentro (push + email), según el plan del espacio.
+Object.assign(exports, require('./recordatorios')({
+  db, dc, enviar: notificaciones._internos.enviar, sendEmail, resendKey, buildNoticeEmailHtml,
+}).exports);

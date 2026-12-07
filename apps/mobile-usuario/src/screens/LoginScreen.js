@@ -26,6 +26,7 @@ import { colors, spacing, radius } from '../lib/theme';
 import { LogoAntologico } from '../components/LogoAntologico';
 import { TerminosCheckbox } from '../components/Terminos';
 import { obtenerTerminos, aceptarTerminos } from '../services/terminos';
+import { prepararNombres, actualizarPerfil } from '../services/perfil';
 
 const GOOGLE_WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID || '';
 
@@ -35,6 +36,7 @@ export default function LoginScreen() {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [nombre, setNombre]     = useState('');
+  const [apellido, setApellido] = useState('');
   const [telefono, setTelefono] = useState('');
   const [loading, setLoading]   = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
@@ -95,6 +97,7 @@ export default function LoginScreen() {
     await GoogleSignin.hasPlayServices();
     const response = await GoogleSignin.signIn();
     if (!isSuccessResponse(response) || !response.data?.idToken) return null;
+    prepararNombres(response.data.user?.givenName, response.data.user?.familyName);
     return GoogleAuthProvider.credential(response.data.idToken);
   }
 
@@ -139,8 +142,8 @@ export default function LoginScreen() {
     setLoading(true);
     try {
       if (mode === 'register') {
-        if (!nombre.trim()) {
-          showAlert('Completá tu nombre', 'El nombre es requerido para crear tu cuenta.');
+        if (!nombre.trim() || !apellido.trim()) {
+          showAlert('Completá tu nombre', 'El nombre y el apellido son requeridos para crear tu cuenta.');
           setLoading(false);
           return;
         }
@@ -154,8 +157,10 @@ export default function LoginScreen() {
           setLoading(false);
           return;
         }
+        prepararNombres(nombre, apellido);
         const { user } = await createUserWithEmailAndPassword(getAuth(), email.trim(), password);
-        await updateProfile(user, { displayName: nombre.trim() });
+        await updateProfile(user, { displayName: `${nombre.trim()} ${apellido.trim()}` });
+        actualizarPerfil(user.uid, { nombre: nombre.trim(), apellido: apellido.trim() }).catch(() => {});
         if (terminos) await aceptarTerminos(terminos.version).catch(() => {});
       } else {
         const { user } = await signInWithEmailAndPassword(getAuth(), email.trim(), password);
@@ -245,7 +250,7 @@ export default function LoginScreen() {
           {/* Form */}
           {!isLogin && (
             <>
-              <Text style={styles.label}>Nombre completo *</Text>
+              <Text style={styles.label}>Nombre *</Text>
               <TextInput
                 style={styles.input}
                 placeholder="Tu nombre"
@@ -253,6 +258,20 @@ export default function LoginScreen() {
                 value={nombre}
                 onChangeText={setNombre}
                 autoCapitalize="words"
+                autoComplete="given-name"
+                textContentType="givenName"
+              />
+
+              <Text style={styles.label}>Apellido *</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Tu apellido"
+                placeholderTextColor="rgba(255,255,255,0.5)"
+                value={apellido}
+                onChangeText={setApellido}
+                autoCapitalize="words"
+                autoComplete="family-name"
+                textContentType="familyName"
               />
 
               <Text style={styles.label}>Teléfono</Text>

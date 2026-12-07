@@ -2,7 +2,7 @@
   "expo": {
     "name": "Antológico",
     "slug": "antologico",
-    "version": "1.0.0",
+    "version": "2.7.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -41,6 +41,13 @@
         }
       ],
       "@react-native-google-signin/google-signin",
+      [
+        "expo-calendar",
+        {
+          "calendarPermission": "Necesitamos acceso al calendario para guardar los encuentros de tus reservas.",
+          "remindersPermission": "Necesitamos acceso a los recordatorios para avisarte antes de cada encuentro."
+        }
+      ],
       [
         "expo-notifications",
         {
