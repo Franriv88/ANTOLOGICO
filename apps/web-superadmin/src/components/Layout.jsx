@@ -1,10 +1,11 @@
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import Versiones from './Versiones';
 import { useAuth } from '../context/AuthContext';
 import { IconAntologico } from './LogoAntologico';
 import { useTheme } from '../hooks/useTheme';
 import AvisosPush from './AvisosPush';
 import { olvidarEsteNavegador } from '../lib/notificaciones';
+import useTenantsNuevos from '../hooks/useTenantsNuevos';
 
 const NavIconTenants = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
@@ -120,6 +121,8 @@ function ThemeToggleButton({ isDark, onClick, variant = 'default' }) {
 
 export default function Layout({ children }) {
   const { admin, logout } = useAuth();
+  const { pathname } = useLocation();
+  const tenantsNuevos = useTenantsNuevos(admin?.uid, pathname.startsWith('/tenants'));
   const { isDark, toggle } = useTheme();
 
   // Antes de salir, este navegador deja de recibir los avisos de esta cuenta.
@@ -166,7 +169,17 @@ export default function Layout({ children }) {
               })}
             >
               <span className="shrink-0 opacity-75"><Icon /></span>
-              {label}
+              <span className="flex-1 min-w-0">{label}</span>
+              {to === '/tenants' && tenantsNuevos > 0 && (
+                <span
+                  className="shrink-0 min-w-[18px] h-[18px] px-1.5 rounded-full text-[10px] font-semibold font-mono leading-none flex items-center justify-center"
+                  style={{ backgroundColor: '#E85D4A', color: '#FFFFFF' }}
+                  title={`${tenantsNuevos} tenant${tenantsNuevos !== 1 ? 's' : ''} nuevo${tenantsNuevos !== 1 ? 's' : ''}`}
+                  aria-label={`${tenantsNuevos} tenant${tenantsNuevos !== 1 ? 's' : ''} nuevo${tenantsNuevos !== 1 ? 's' : ''}`}
+                >
+                  {tenantsNuevos > 9 ? '9+' : tenantsNuevos}
+                </span>
+              )}
             </NavLink>
           ))}
         </nav>

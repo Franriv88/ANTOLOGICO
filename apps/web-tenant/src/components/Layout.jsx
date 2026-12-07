@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { NavLink, Link, useSearchParams } from 'react-router-dom';
+import { NavLink, Link, useSearchParams, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useEspacio } from '../context/EspacioContext';
 import { IconAntologico, LogoAntologico } from './LogoAntologico';
@@ -14,6 +14,7 @@ import { TerminosGate } from './Terminos';
 import AvisosPush from './AvisosPush';
 import { iniciarPresencia } from '../lib/presencia';
 import { marcarPanel } from '../lib/inactividad';
+import useReservasNuevas from '../hooks/useReservasNuevas';
 
 function TrialBanner({ espacio, trialDays }) {
   if (!espacio || espacio.isSuperAdmin) return null;
@@ -466,6 +467,8 @@ export default function Layout({ children }) {
   const { isDark, toggle: toggleTheme } = useTheme();
   const [searchParams, setSearchParams] = useSearchParams();
   const [showInstructivo, setShowInstructivo] = useState(false);
+  const { pathname } = useLocation();
+  const reservasNuevas = useReservasNuevas(user?.uid, activeEspacio?.id, pathname.startsWith('/reservas'));
 
   const trialExpired = !!activeEspacio && !accesoVigente(activeEspacio, trialDays);
   const [subCheck, setSubCheck] = useState(null);
@@ -607,7 +610,16 @@ export default function Layout({ children }) {
                   }
                 >
                   <span className="shrink-0 opacity-70"><Icon /></span>
-                  {label}
+                  <span className="flex-1 min-w-0">{label}</span>
+                  {to === '/reservas' && reservasNuevas > 0 && (
+                    <span
+                      className="shrink-0 min-w-[18px] h-[18px] px-1.5 rounded-full bg-primary text-white text-[10px] font-semibold font-mono leading-none flex items-center justify-center"
+                      title={`${reservasNuevas} reserva${reservasNuevas !== 1 ? 's' : ''} nueva${reservasNuevas !== 1 ? 's' : ''}`}
+                      aria-label={`${reservasNuevas} reserva${reservasNuevas !== 1 ? 's' : ''} nueva${reservasNuevas !== 1 ? 's' : ''}`}
+                    >
+                      {reservasNuevas > 9 ? '9+' : reservasNuevas}
+                    </span>
+                  )}
                 </NavLink>
               )
             )}
