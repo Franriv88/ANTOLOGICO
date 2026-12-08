@@ -4,7 +4,7 @@ compatibility_date = "2024-01-01"
 
 [vars]
 MP_APP_ID = "800142779798220"
-TENANT_APP_URL = "https://antologico-web-tenant.vercel.app"
+TENANT_APP_URL = "https://www.antologico.app"
 
 [[kv_namespaces]]
 binding = "MP_TENANTS"
