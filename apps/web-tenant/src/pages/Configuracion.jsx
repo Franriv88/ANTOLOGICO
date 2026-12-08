@@ -1574,8 +1574,8 @@ function TabIdentidad({ espacio, refresh }) {
           </section>
         </div>
 
-        {/* ── Right: preview — sticky, desktop only ───────────────────── */}
-        <div className="hidden xl:flex flex-col gap-3 sticky top-14 self-start">
+        {/* ── Right: preview — al costado (sticky) en pantallas grandes, debajo en tablets/notebooks chicas ── */}
+        <div className="flex flex-col gap-3 w-full max-w-[320px] xl:max-w-none xl:sticky xl:top-14 self-start">
           <p className="text-[11px] font-semibold text-ink-muted uppercase tracking-wide">Vista previa · Página pública</p>
           <BrandPreview
             palette={validPalette}
@@ -2876,24 +2876,27 @@ export default function Configuracion() {
 
   return (
     <Layout>
-      {/* Mobile block — panel solo disponible en computadora */}
-      <div className="xl:hidden flex flex-col items-center justify-center min-h-[60vh] text-center px-6">
-        <p className="text-4xl mb-4">🖥️</p>
-        <h2 className="font-display text-xl text-ink mb-2">Solo disponible en computadora</h2>
+      {/* Bloqueo solo en celulares (< 768 px); tablets, notebooks y PC ven el panel */}
+      <div className="md:hidden flex flex-col items-center justify-center min-h-[60vh] text-center px-6">
+        <svg className="w-10 h-10 mb-4 text-ink-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="12" rx="1.5" />
+          <path d="M2 20h20" />
+        </svg>
+        <h2 className="font-display text-xl text-ink mb-2">Necesitás una pantalla más grande</h2>
         <p className="text-sm text-ink-muted max-w-xs">
-          El panel de Configuración está diseñado para pantallas grandes.
-          Accedé desde tu computadora para personalizar la identidad de tu espacio.
+          El panel de Configuración no está disponible en celulares.
+          Accedé desde una tablet, notebook o computadora para personalizar tu espacio.
         </p>
       </div>
 
-      <div className="hidden xl:block w-full max-w-4xl">
+      <div className="hidden md:block w-full max-w-4xl">
         <h1 className="font-display text-3xl text-ink mb-1">Configuración</h1>
         <p className="text-sm text-ink-muted mb-6">{activeEspacio.nombre}</p>
 
-        <div className="flex gap-1 mb-7 border-b border-border">
+        <div className="flex gap-1 mb-7 border-b border-border overflow-x-auto">
           {TABS.map(t => (
             <button key={t.key} onClick={() => handleSetTab(t.key)}
-              className={`px-4 py-2 text-sm font-medium transition-colors border-b-2 -mb-px ${tab === t.key ? 'border-primary text-primary' : 'border-transparent text-ink-muted hover:text-ink'}`}>
+              className={`shrink-0 whitespace-nowrap px-4 py-2 text-sm font-medium transition-colors border-b-2 -mb-px ${tab === t.key ? 'border-primary text-primary' : 'border-transparent text-ink-muted hover:text-ink'}`}>
               {t.label}
             </button>
           ))}
