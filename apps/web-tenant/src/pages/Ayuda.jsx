@@ -160,21 +160,13 @@ function Soporte() {
       <p className="font-mono text-sm text-ink bg-surface-100 rounded-lg px-3 py-2 mb-3 select-all break-all">
         {SOPORTE_EMAIL}
       </p>
-      <div className="flex gap-2">
-        <a
-          href={`mailto:${SOPORTE_EMAIL}?subject=${encodeURIComponent('Consulta desde el panel')}`}
-          className="flex-1 text-center px-3 py-2 text-sm font-medium rounded-lg bg-primary text-white hover:opacity-90 transition-opacity"
-        >
-          Escribir
-        </a>
-        <button
-          type="button"
-          onClick={copiar}
-          className="flex-1 px-3 py-2 text-sm font-medium rounded-lg border border-border text-ink hover:bg-surface-100 transition-colors"
-        >
-          {copiado ? 'Copiado' : 'Copiar email'}
-        </button>
-      </div>
+      <button
+        type="button"
+        onClick={copiar}
+        className="w-full text-center px-3 py-2 text-sm font-medium rounded-lg border border-border text-ink hover:bg-primary hover:border-primary hover:text-white transition-colors"
+      >
+        {copiado ? 'Copiado' : 'Copiar email'}
+      </button>
     </aside>
   );
 }

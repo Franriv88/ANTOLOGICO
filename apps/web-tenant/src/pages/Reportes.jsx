@@ -540,7 +540,7 @@ export default function Reportes() {
             </div>
             )}
             <p className="text-[11px] text-ink-muted mt-2 pl-1">
-              * Solo se contabilizan los pagos marcados como cobrados (Mercado Pago procesado o Efectivo confirmado).
+              * Solo se contabilizan los pagos marcados como cobrados (Mercado Pago procesado automáticamente o Efectivo y Links de Pago confirmados manualmente por vos).
             </p>
           </div>
         </>
