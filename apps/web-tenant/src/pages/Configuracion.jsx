@@ -2893,10 +2893,10 @@ export default function Configuracion() {
         <h1 className="font-display text-3xl text-ink mb-1">Configuración</h1>
         <p className="text-sm text-ink-muted mb-6">{activeEspacio.nombre}</p>
 
-        <div className="flex gap-1 mb-7 border-b border-border overflow-x-auto">
+        <div className="flex gap-1 mb-7 border-b border-border overflow-x-auto overflow-y-hidden">
           {TABS.map(t => (
             <button key={t.key} onClick={() => handleSetTab(t.key)}
-              className={`shrink-0 whitespace-nowrap px-4 py-2 text-sm font-medium transition-colors border-b-2 -mb-px ${tab === t.key ? 'border-primary text-primary' : 'border-transparent text-ink-muted hover:text-ink'}`}>
+              className={`shrink-0 whitespace-nowrap px-4 py-2 text-sm font-medium transition-colors border-b-2 ${tab === t.key ? 'border-primary text-primary' : 'border-transparent text-ink-muted hover:text-ink'}`}>
               {t.label}
             </button>
           ))}
