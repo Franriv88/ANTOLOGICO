@@ -183,6 +183,7 @@ export interface ListReservasByEspacioData {
     participante?: string | null;
     participanteApellido?: string | null;
     telefono?: string | null;
+    cantidad?: number | null;
     usuario: {
       uid: string;
       nombre: string;
@@ -2432,6 +2433,7 @@ export interface AdminListAllReservasData {
     participante?: string | null;
     metodoPago?: MetodoPago | null;
     estadoPago?: EstadoPago | null;
+    cantidad?: number | null;
     usuario: {
       uid: string;
       nombre: string;

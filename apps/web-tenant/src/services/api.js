@@ -58,6 +58,7 @@ export const reservas = {
       estado:      r.estado,
       metodoPago:  r.metodoPago ?? null,
       estadoPago:  r.estadoPago ?? null,
+      cantidad:    r.cantidad ?? 1,
       fechaReserva: r.fechaReserva,
       grupoId:     null,
       workshop:    r.workshop,

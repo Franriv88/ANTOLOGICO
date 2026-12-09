@@ -440,6 +440,7 @@ export const metricas = {
       pagoExternoId: r.pagoExternoId,
       metodoPago: r.metodoPago,
       estadoPago: r.estadoPago,
+      cantidad: r.cantidad ?? 1,
       createdAt: r.createdAt,
       usuarioNombre: r.usuario?.nombre,
       usuarioEmail: r.usuario?.email,

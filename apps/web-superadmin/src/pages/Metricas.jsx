@@ -126,7 +126,7 @@ export default function Metricas() {
       const revenue = activas.reduce((sum, r) => {
         if (r.metodoPago === 'MERCADO_PAGO' && r.estadoPago === 'PAGADO') {
           const ws = workshopsList.find(w => w.id === r.workshopId);
-          return sum + (ws?.precio ?? 0);
+          return sum + (ws?.precio ?? 0) * (r.cantidad ?? 1);
         }
         return sum;
       }, 0);

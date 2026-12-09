@@ -22,7 +22,7 @@ query ListReservasByEspacio($espacioId: UUID!)
     }
     orderBy: [{ fechaReserva: DESC }]
   ) {
-    id estado canceladaPor metodoPago estadoPago fechaReserva comprobanteUrl linkPagoNombre pagoExternoId createdAt participante participanteApellido telefono
+    id estado canceladaPor metodoPago estadoPago fechaReserva comprobanteUrl linkPagoNombre pagoExternoId createdAt participante participanteApellido telefono cantidad
     usuario { uid nombre email }
     workshop { id nombre tipo fecha cuposTotales cuposDisponibles espacioId }
   }
@@ -346,7 +346,7 @@ query AdminListAllWorkshops @auth(expr: "auth.token.admin == true") {
 
 query AdminListAllReservas @auth(expr: "auth.token.admin == true") {
   reservas(orderBy: [{ fechaReserva: DESC }]) {
-    id estado fechaReserva pagoExternoId createdAt participante metodoPago estadoPago
+    id estado fechaReserva pagoExternoId createdAt participante metodoPago estadoPago cantidad
     usuario { uid nombre email }
     workshop { id nombre fecha espacio { id nombre } }
   }

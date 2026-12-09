@@ -38,7 +38,7 @@ function weekData(reservas, wsMap) {
     const value = reservas
       .filter(r => r.estadoPago === 'PAGADO' && r.estado === 'CONFIRMADA')
       .filter(r => { const d = new Date(r.fechaReserva); return d >= start && d < end; })
-      .reduce((s, r) => s + (wsMap[r.workshopId]?.precio ?? 0), 0);
+      .reduce((s, r) => s + (wsMap[r.workshopId]?.precio ?? 0) * (r.cantidad ?? 1), 0);
     return { label, value };
   });
 }
@@ -51,7 +51,7 @@ function monthData(reservas, wsMap) {
     value: reservas
       .filter(r => r.estadoPago === 'PAGADO' && r.estado === 'CONFIRMADA')
       .filter(r => { const d = new Date(r.fechaReserva); return d.getFullYear() === year && d.getMonth() === m; })
-      .reduce((s, r) => s + (wsMap[r.workshopId]?.precio ?? 0), 0),
+      .reduce((s, r) => s + (wsMap[r.workshopId]?.precio ?? 0) * (r.cantidad ?? 1), 0),
   }));
 }
 
@@ -64,7 +64,7 @@ function yearData(reservas, wsMap, startYear) {
     value: reservas
       .filter(r => r.estadoPago === 'PAGADO' && r.estado === 'CONFIRMADA')
       .filter(r => new Date(r.fechaReserva).getFullYear() === y)
-      .reduce((s, r) => s + (wsMap[r.workshopId]?.precio ?? 0), 0),
+      .reduce((s, r) => s + (wsMap[r.workshopId]?.precio ?? 0) * (r.cantidad ?? 1), 0),
   }));
 }
 
@@ -117,7 +117,7 @@ function pastData(reservas, pastWs) {
       label: `${MESES_CORTOS[m.getMonth()]} ${String(m.getFullYear()).slice(2)}`,
       value: reservas
         .filter(r => ids.has(r.workshopId) && r.estadoPago === 'PAGADO' && r.estado === 'CONFIRMADA')
-        .reduce((s, r) => s + (precio[r.workshopId] ?? 0), 0),
+        .reduce((s, r) => s + (precio[r.workshopId] ?? 0) * (r.cantidad ?? 1), 0),
     };
   });
 }
@@ -335,7 +335,7 @@ export default function Reportes() {
   const kpis = useMemo(() => {
     const pagadas     = periodReservas.filter(r => r.estadoPago === 'PAGADO' && r.estado === 'CONFIRMADA');
     const confirmadas = periodReservas.filter(r => r.estado === 'CONFIRMADA');
-    const ingresos    = pagadas.reduce((s, r) => s + (wsMap[r.workshopId]?.precio ?? 0), 0);
+    const ingresos    = pagadas.reduce((s, r) => s + (wsMap[r.workshopId]?.precio ?? 0) * (r.cantidad ?? 1), 0);
     const nonBorrador = scopeWorkshops.filter(w => w.estado !== 'BORRADOR' && (!isPastView || w.estado !== 'CANCELADO'));
     const ocupacion   = nonBorrador.length > 0
       ? nonBorrador.reduce((s, w) => {
@@ -362,7 +362,7 @@ export default function Reportes() {
       .map(w => {
         const totalRes  = reservas.filter(r => r.workshopId === w.id && r.estado === 'CONFIRMADA').length;
         const pagadas   = reservas.filter(r => r.workshopId === w.id && r.estadoPago === 'PAGADO' && r.estado === 'CONFIRMADA');
-        const ingresos  = pagadas.reduce((s, r) => s + (w.precio ?? 0), 0);
+        const ingresos  = pagadas.reduce((s, r) => s + (w.precio ?? 0) * (r.cantidad ?? 1), 0);
         const agotadoManual = w.cuposDisponibles === 0 && totalRes < (w.cuposTotales ?? 0);
         const inscritos = agotadoManual ? totalRes : (w.cuposTotales ?? 0) - (w.cuposDisponibles ?? 0);
         const ocupacion = w.cuposTotales > 0 ? (inscritos / w.cuposTotales) * 100 : 0;
