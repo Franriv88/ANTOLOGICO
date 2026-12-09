@@ -42,9 +42,9 @@ export default function RichTextEditor({ content, onChange, placeholder }) {
   if (!editor) return null;
 
   return (
-    <div className="border border-border rounded-xl overflow-hidden bg-white">
+    <div className="border border-border rounded-xl overflow-hidden bg-surface-100">
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center gap-0.5 px-2 py-1.5 border-b border-border bg-surface-50">
+      <div className="flex flex-wrap items-center gap-0.5 px-2 py-1.5 border-b border-border bg-surface-0">
         <ToolbarButton
           editor={editor}
           action={() => editor.chain().focus().toggleBold().run()}
@@ -124,22 +124,23 @@ export default function RichTextEditor({ content, onChange, placeholder }) {
       <EditorContent editor={editor} />
 
       <style>{`
-        .ProseMirror { min-height: 420px; }
+        .ProseMirror { min-height: 420px; color: rgb(var(--color-ink)); }
         .ProseMirror p.is-editor-empty:first-child::before {
           content: '${placeholder || 'Escribí tus términos y condiciones...'}';
-          float: left; color: #9C8E7A; pointer-events: none; height: 0;
+          float: left; color: rgb(var(--color-ink-muted)); pointer-events: none; height: 0;
         }
-        .ProseMirror h2 { font-size: 1.15rem; font-weight: 600; margin: 1rem 0 0.4rem; color: #2C2416; }
-        .ProseMirror h3 { font-size: 1rem; font-weight: 600; margin: 0.8rem 0 0.3rem; color: #2C2416; }
+        .ProseMirror h2 { font-size: 1.15rem; font-weight: 600; margin: 1rem 0 0.4rem; color: rgb(var(--color-ink)); }
+        .ProseMirror h3 { font-size: 1rem; font-weight: 600; margin: 0.8rem 0 0.3rem; color: rgb(var(--color-ink)); }
         .ProseMirror p { margin: 0.3rem 0; line-height: 1.6; }
         .ProseMirror ul { list-style: disc; padding-left: 1.5rem; margin: 0.4rem 0; }
         .ProseMirror ol { list-style: decimal; padding-left: 1.5rem; margin: 0.4rem 0; }
         .ProseMirror li { margin: 0.15rem 0; }
-        .ProseMirror blockquote { border-left: 3px solid #E5DDD0; padding-left: 1rem; margin: 0.5rem 0; color: #6B5D4D; }
-        .ProseMirror hr { border: none; border-top: 1px solid #E5DDD0; margin: 1rem 0; }
+        .ProseMirror blockquote { border-left: 3px solid rgb(var(--color-border)); padding-left: 1rem; margin: 0.5rem 0; color: rgb(var(--color-ink-muted)); }
+        .ProseMirror hr { border: none; border-top: 1px solid rgb(var(--color-border)); margin: 1rem 0; }
         .ProseMirror strong { font-weight: 600; }
         .ProseMirror em { font-style: italic; }
         .ProseMirror u { text-decoration: underline; }
+        .ProseMirror a { color: rgb(var(--color-primary)); text-decoration: underline; }
       `}</style>
     </div>
   );
